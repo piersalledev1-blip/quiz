@@ -1,0 +1,7 @@
+project_id = "pmltlbgaazgfkhgxsaxu"
+
+[functions.account]
+verify_jwt = false
+
+[functions.quiz]
+verify_jwt = false
