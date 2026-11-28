@@ -35,6 +35,7 @@ Rules:
   let deadline = 0;
   let timer = null;
   let lastSavedAt = 0;
+  let tabPaused = false;
   let lastResult = null;
 
   async function load() {
@@ -364,6 +365,18 @@ Rules:
     };
   }
   window.addEventListener("assessment:authenticated", () => load().catch((e) => console.error(e)));
+  document.addEventListener("visibilitychange", () => {
+    if (!active) return;
+    if (document.hidden) {
+      tabPaused = true;
+      clearInterval(timer); timer = null;
+      saveProgress().catch(() => {});
+    } else if (tabPaused) {
+      tabPaused = false;
+      deadline = Date.now() + remaining * 1000;
+      startTimer();
+    }
+  });
   window.addEventListener("beforeunload", () => {
     if (active) {
       const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
