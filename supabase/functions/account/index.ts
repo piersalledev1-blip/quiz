@@ -38,7 +38,7 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await admin.auth.signInWithPassword({ email: legacyEmail(username), password });
       if (error || !data.session || !data.user) return reply({ error: "Those older account details could not be verified." }, 401);
       const { data: profile } = await admin.from("profiles").select("display_name").eq("id", data.user.id).maybeSingle();
-      return reply({ user: { id: data.user.id, displayName: profile?.display_name || username }, session: data.session });
+      return reply({ user: { id: data.user.id, email: data.user.email, displayName: profile?.display_name || username }, session: data.session });
     }
 
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
