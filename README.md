@@ -29,7 +29,7 @@ Then visit `http://localhost:8080`.
 - Theory tests: sub-questions, indicative marks and marking guidance; optional JSON export for AI-assisted marking and report import with a review/publish step.
 - **Courses page**: upload course packs, switch courses, export, delete, reset progress.
 - **Cloud quiz library**: users can create quizzes from AI-generated JSON, upload a file or paste JSON, resume across devices, share by code, retake and review answers.
-- **Supabase accounts**: email and password sign-up, email verification, email sign-in, and email password-reset links handled by Supabase Auth.
+- **Supabase accounts**: sign-up requires a name, email and password. The email is used for verification and password recovery. A unique username is generated from the name; sign-in accepts either username or email, and the password is always verified by Supabase Auth.
 - **Cloud progress**: quiz copies, answers, remaining time, scores and attempt history are stored in Supabase.
 - **Backup**: export and import a course's progress as JSON.
 - Light and dark appearance, optional activity sounds, reduced-motion support.
@@ -39,7 +39,7 @@ Then visit `http://localhost:8080`.
 
 The project uses Supabase project `pmltlbgaazgfkhgxsaxu` in `eu-west-1`.
 
-- `profiles`: display names linked to Supabase Auth users; legacy usernames remain nullable for older accounts.
+- `profiles`: display names and unique generated usernames linked to Supabase Auth users.
 - `quizzes`: quiz originals and owner-controlled share codes.
 - `user_quizzes`: independent copies, per-user answers, timer state and scores.
 - `quiz_attempts`: retained attempt history for retakes and review.
