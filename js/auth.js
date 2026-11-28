@@ -19,12 +19,13 @@
     if (!session || !session.access_token || !session.refresh_token) return false;
     localStorage.setItem("as_user", user?.user_metadata?.display_name || user?.email || "Student");
     localStorage.setItem("as_user_id", user?.id || "");
+    if (user?.email) localStorage.setItem("as_user_email", user.email);
     localStorage.setItem("as_access_token", session.access_token);
     localStorage.setItem("as_refresh_token", session.refresh_token);
     localStorage.setItem("as_token_expiry", String(session.expires_at || Math.floor(Date.now()/1000) + session.expires_in));
     return true;
   };
-  const clearSession = () => ["as_user","as_user_id","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
+  const clearSession = () => ["as_user","as_user_id","as_user_email","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
   async function authRequest(path, method, body, token) {
     const response = await fetch(PROJECT_URL + "/auth/v1/" + path, {
       method, cache: "no-store",
@@ -46,6 +47,7 @@
     const result = await response.json();
     if (result.user?.displayName) localStorage.setItem("as_user", result.user.displayName);
     if (result.user?.id) localStorage.setItem("as_user_id", result.user.id);
+    if (result.user?.email) localStorage.setItem("as_user_email", result.user.email);
   }
   const showApp = () => location.reload();
   function renderResetPassword() {
@@ -210,6 +212,7 @@
       }
       const current = await authRequest("user", "GET", null, access);
       if (current.id !== localStorage.getItem("as_user_id")) throw new Error("Account mismatch");
+      if (current.email) localStorage.setItem("as_user_email", current.email);
       if (app) app.classList.remove("hidden");
       gate.classList.add("hidden");
       return true;
