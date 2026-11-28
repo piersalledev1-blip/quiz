@@ -323,7 +323,10 @@ Rules:
       const payload = { quizId:active.id, currentQuestion:current, answers, remainingSeconds:left, startedAt:active.started_at || new Date().toISOString() };
       const token = localStorage.getItem("as_access_token");
       const key = "sb_publishable_PLTDroAZJ0umLWZLUyzXyA_pAiMUQPg";
-      try { navigator.sendBeacon("https://pmltlbgaazgfkhgxsaxu.supabase.co/functions/v1/quiz", new Blob([JSON.stringify({action:"save_progress",...payload})],{type:"application/json"})); } catch (_e) {}
+      try { fetch("https://pmltlbgaazgfkhgxsaxu.supabase.co/functions/v1/quiz", {
+        method:"POST", keepalive:true, headers:{"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+token},
+        body:JSON.stringify({action:"save_progress",...payload})
+      }); } catch (_e) {}
     }
   });
 })();
