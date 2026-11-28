@@ -50,6 +50,7 @@ Rules:
     const host = $("cloudQuizPanel");
     if (!host) return;
     const sourceById = new Map(sources.map((s) => [s.id, s]));
+    const currentEmail = localStorage.getItem("as_user_email") || "";
     let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p></div><button class="primary" data-cloud="add">+ Add quiz</button></div>';
     html += '<div class="cloud-import"><label for="cloudCode">Have a quiz code?</label><div class="cloud-import-row"><input id="cloudCode" maxlength="8" placeholder="Enter 6–8 character code"><button data-cloud="import">Add quiz</button></div><p id="cloudMessage" class="cloud-message" role="status"></p></div>';
     if (!quizzes.length) {
@@ -81,7 +82,7 @@ Rules:
       }
       html += '</div>';
     }
-    html += '<details class="cloud-account"><summary>Account and data settings</summary><form id="cloudEmailForm" class="cloud-email-form"><label for="cloudAccountEmail">Account email</label><input id="cloudAccountEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required><button type="submit">Update email</button><p id="cloudEmailMessage" class="cloud-message">Use an email address you can access. Supabase will send a confirmation link before changing it.</p></form><form id="cloudPasswordForm" class="cloud-password-form"><label for="cloudNewPassword">Change password</label><input id="cloudNewPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="New password" required><input id="cloudConfirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm new password" required><button type="submit">Update password</button><p id="cloudAccountMessage" class="cloud-message"></p></form><div class="actions"><button class="danger-text" data-cloud="clear-data">Clear all my quiz data</button><button class="danger-text" data-cloud="delete-account">Delete account</button></div></details>';
+    html += '<details class="cloud-account"><summary>Account and data settings</summary><form id="cloudEmailForm" class="cloud-email-form"><label for="cloudAccountEmail">Account email</label><input id="cloudAccountEmail" type="email" autocomplete="email" maxlength="254" value="' + esc(currentEmail) + '" placeholder="you@example.com" required><button type="submit">Update email</button><p id="cloudEmailMessage" class="cloud-message">Use an email address you can access. Supabase will send a confirmation link before changing it.</p></form><form id="cloudPasswordForm" class="cloud-password-form"><label for="cloudNewPassword">Change password</label><input id="cloudNewPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="New password" required><input id="cloudConfirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm new password" required><button type="submit">Update password</button><p id="cloudAccountMessage" class="cloud-message"></p></form><div class="actions"><button class="danger-text" data-cloud="clear-data">Clear all my quiz data</button><button class="danger-text" data-cloud="delete-account">Delete account</button></div></details>';
     html += '</section>';
     host.innerHTML = html;
   }
@@ -301,7 +302,7 @@ Rules:
         const confirmation = prompt('Type DELETE to permanently remove your account and all its data.');
         if (confirmation !== "DELETE") return;
         await window.assessmentAccountRequest("delete_account", { confirm:"DELETE" });
-        ["as_user","as_user_id","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
+        ["as_user","as_user_id","as_user_email","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
         location.reload();
         return;
       }
