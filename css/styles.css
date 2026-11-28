@@ -366,3 +366,63 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .auth-switch button{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
 .auth-message{min-height:20px;font-size:13px;margin:0!important}
 .auth-message.error{color:#c0392b}
+
+/* Cloud quiz library and runner */
+.cloud-section{margin:26px 0 32px}
+.cloud-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.cloud-heading h2{margin:0 0 4px}
+.cloud-heading p{margin:0}
+.cloud-import{padding:15px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:15px}
+.cloud-import>label,.cloud-form>label{display:block;font-weight:650;font-size:13px;margin:8px 0}
+.cloud-import-row{display:flex;gap:8px;margin-top:8px}
+.cloud-import-row input,.cloud-form input,.cloud-form textarea{min-width:0;width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit}
+.cloud-import-row input{flex:1}
+.cloud-message{min-height:18px;font-size:12px;color:var(--muted);margin:8px 0 0}
+.cloud-message.error{color:#c0392b}
+.cloud-empty{padding:22px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.cloud-empty h3{margin:0 0 6px}
+.cloud-empty p{margin:0;color:var(--muted)}
+.cloud-list{display:grid;gap:12px}
+.cloud-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.cloud-card-main{min-width:0;flex:1}
+.cloud-card-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.cloud-card-title h3{margin:0;font-size:15px}
+.cloud-status{display:inline-flex;align-items:center;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700;background:var(--soft);color:var(--muted)}
+.cloud-status.completed{background:#e6f6ed;color:#187344}
+.cloud-status.in_progress{background:#fff4dc;color:#956000}
+.cloud-progress-label{font-size:11px;color:var(--muted);margin:6px 0 0}
+.cloud-code{font-size:12px;margin:8px 0 0}
+.cloud-code button{margin-left:6px}
+.cloud-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:250px}
+.cloud-actions button,.cloud-import-row button,.cloud-runner-top button,.cloud-form button{white-space:nowrap}
+.danger-text{color:#b42318}
+.cloud-page{max-width:850px;margin:0 auto;padding-bottom:40px}
+.cloud-page>h1{margin:18px 0 8px}
+.cloud-instructions{margin:18px 0}
+.cloud-form{display:grid;gap:8px}
+.cloud-form h3{margin:0 0 8px}
+.cloud-form textarea{resize:vertical;line-height:1.5}
+.cloud-form button[type=submit]{margin-top:12px}
+.cloud-runner-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.cloud-runner-top>div{display:flex;align-items:center;gap:16px}
+#cloudTimer{font-variant-numeric:tabular-nums;font-size:20px;font-weight:800}
+.cloud-question{margin-top:18px}
+.cloud-question h2{line-height:1.45;margin:18px 0}
+.cloud-option{display:flex;align-items:flex-start;gap:10px;padding:13px;margin:8px 0;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+.cloud-option input{margin-top:4px}
+.cloud-runner-actions{justify-content:space-between;margin-top:24px}
+.cloud-result{text-align:center;padding:32px}
+.cloud-big-score{font-size:40px;font-weight:850;margin:20px 0 6px}
+.cloud-review-q{margin:12px 0}
+.cloud-review-q h3{margin-top:0}
+@media(max-width:700px){
+ .cloud-heading{align-items:flex-start;flex-direction:column}
+ .cloud-heading>button{width:100%}
+ .cloud-card{align-items:stretch;flex-direction:column}
+ .cloud-actions{max-width:none;justify-content:stretch}
+ .cloud-actions button{flex:1}
+ .cloud-import-row{flex-direction:column}
+ .cloud-runner-top{align-items:flex-start;flex-direction:column}
+ .cloud-runner-top>div{width:100%;justify-content:space-between}
+ .cloud-big-score{font-size:34px}
+}
