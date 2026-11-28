@@ -36,6 +36,7 @@ Rules:
   let timer = null;
   let lastSavedAt = 0;
   let tabPaused = false;
+  let checkpointFinal = false;
   let lastResult = null;
 
   async function load() {
@@ -320,18 +321,37 @@ Rules:
       if (action === "next" && active) {
         const checked = document.querySelector('input[name="cloudAnswer"]:checked');
         if (checked) answers[String(active.questions[current].number)] = checked.value;
-        if (current === active.questions.length - 1) return finishQuiz();
-        current++;
-        await saveProgress();
-        if (current % 10 === 0) {
+        const lastQuestion = current === active.questions.length - 1;
+        const checkpointDue = lastQuestion || (current + 1) % 10 === 0;
+        if (checkpointDue) {
+          const batchStart = Math.floor(current / 10) * 10;
+          const batchEnd = current;
+          let batchScore = 0;
+          for (let i = batchStart; i <= batchEnd; i++) {
+            const item = active.questions[i];
+            const given = answers[String(item.number)];
+            const correct = item.type === "obj"
+              ? String(given || "").toUpperCase() === String(item.answer).toUpperCase()
+              : item.type === "truefalse" && String(given).toLowerCase() === String(item.answer).toLowerCase();
+            if (correct) batchScore++;
+          }
+          checkpointFinal = lastQuestion;
+          if (!lastQuestion) current++;
+          await saveProgress();
           clearInterval(timer); timer = null;
+          const batchCount = batchEnd - batchStart + 1;
           const host = $("content");
-          host.innerHTML = '<div class="cloud-page"><div class="card cloud-result"><span class="status">Checkpoint</span><h1>Good work. Take a breath.</h1><p>Your answers have been saved. The timer is paused.</p><button class="primary" data-cloud="continue">Continue quiz</button></div></div>';
+          host.innerHTML = '<div class="cloud-page"><div class="card cloud-result"><span class="status">Checkpoint</span><h1>' + batchScore + ' / ' + batchCount + ' correct</h1><p>' + (lastQuestion ? 'That was the final batch.' : 'Your answers are saved. The timer is paused.') + '</p><button class="primary" data-cloud="continue">' + (lastQuestion ? 'View final result' : 'Continue quiz') + '</button></div></div>';
           return;
         }
+        current++;
+        await saveProgress();
         renderRunner(); return;
       }
-      if (action === "continue" && active) { deadline = Date.now() + remaining * 1000; renderRunner(); startTimer(); return; }
+      if (action === "continue" && active) {
+        if (checkpointFinal) { checkpointFinal = false; return finishQuiz(); }
+        deadline = Date.now() + remaining * 1000; renderRunner(); startTimer(); return;
+      }
     } catch (error) { alert(error.message); }
   }
   document.addEventListener("click", (event) => {
