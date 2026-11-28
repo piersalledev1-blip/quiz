@@ -137,7 +137,7 @@ function applyBranding() {
 }
 
 /* ---------------- identity + state ---------------- */
-let user = localStorage.getItem("as_user") || "Local learner",
+let user = localStorage.getItem("as_user") || "",
   page = "dashboard",
   state = freshState();
 
@@ -1434,6 +1434,10 @@ if (user) {
   if (app) app.classList.remove("hidden");
   render();
 } else {
+  const app = document.querySelector("#app");
+  const gate = document.querySelector("#authGate");
+  if (app) app.classList.add("hidden");
+  if (gate) gate.classList.remove("hidden");
   render();
 }
 setInterval(() => {
