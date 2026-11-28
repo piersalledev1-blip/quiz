@@ -66,6 +66,18 @@
       message(error.message, true); setBusy(false);
     }
   });
+  window.assessmentAccountRequest = async (action, payload = {}) => {
+    const token = localStorage.getItem("as_access_token");
+    if (!token) throw new Error("Sign in to continue.");
+    const response = await fetch(PROJECT_URL + "/functions/v1/account", {
+      method: "POST", cache: "no-store",
+      headers: { "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token },
+      body: JSON.stringify({ action, ...payload }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Could not complete that account action.");
+    return result;
+  };
   window.assessmentCloudRequest = async (action, payload = {}) => {
     const token = localStorage.getItem("as_access_token");
     if (!token) throw new Error("Sign in to continue.");
