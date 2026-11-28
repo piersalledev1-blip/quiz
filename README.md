@@ -29,7 +29,7 @@ Then visit `http://localhost:8080`.
 - Theory tests: sub-questions, indicative marks and marking guidance; optional JSON export for AI-assisted marking and report import with a review/publish step.
 - **Courses page**: upload course packs, switch courses, export, delete, reset progress.
 - **Cloud quiz library**: users can create quizzes from AI-generated JSON, upload a file or paste JSON, resume across devices, share by code, retake and review answers.
-- **Supabase accounts**: username and password sign-in, with passwords handled by Supabase Auth.
+- **Supabase accounts**: email and password sign-up, email verification, email sign-in, and email password-reset links handled by Supabase Auth.
 - **Cloud progress**: quiz copies, answers, remaining time, scores and attempt history are stored in Supabase.
 - **Backup**: export and import a course's progress as JSON.
 - Light and dark appearance, optional activity sounds, reduced-motion support.
@@ -113,7 +113,7 @@ The built-in MAT 101 course uses the QA-reviewed bank: **106 objective** questio
 - This is a study aid. Questions and marking guidance are practice material, not official past papers or an official marking scheme.
 - Account sign-in uses a username and password. Passwords are stored by Supabase Auth, not in browser storage.
 - Cloud quizzes and attempts are stored in Supabase and follow account-level access controls. Legacy course packs and the older study/report tools still store their data in this browser; export local backups before clearing browser data.
-- Password recovery is not available yet because accounts do not collect email addresses. Users can change their password while signed in.
+- New accounts must verify an email address. Password reset emails return users to the site to choose a new password. Existing username-only accounts have a temporary sign-in compatibility path and should add a verified email address.
 - `vercel.json` sends no-store/no-cache headers for site responses. The Edge Functions also send no-store headers.
 - Theory marking is not automatic; export a submission, mark it externally, then import the report and publish it after review.
 - Automated syntax checks and browser smoke tests were run, but no guarantee of zero defects is implied. Review content before graded use.
