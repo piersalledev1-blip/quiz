@@ -194,8 +194,16 @@ Rules:
   async function startQuiz(q) {
     active = q; current = Number(q.current_question || 0); answers = { ...(q.answers || {}) };
     active.started_at = active.started_at || new Date().toISOString();
-    remaining = q.status === "in_progress" ? Number(q.remaining_seconds) : Number(q.time_limit_seconds);
-    if (remaining <= 0) remaining = Number(q.time_limit_seconds);
+    const wasInProgress = q.status === "in_progress";
+    remaining = wasInProgress ? Number(q.remaining_seconds) : Number(q.time_limit_seconds);
+    if (wasInProgress && remaining <= 0) {
+      const result = await api("complete_quiz", { quizId:q.id, answers, remainingSeconds:0 });
+      active = null;
+      await load();
+      renderResult(q, result, answers);
+      return;
+    }
+    if (!wasInProgress) remaining = Number(q.time_limit_seconds);
     deadline = Date.now() + remaining * 1000;
     await saveProgress();
     renderRunner();
