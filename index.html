@@ -14,13 +14,16 @@
       <div class="auth-brand">📚 Assessment Studio</div>
       <h1 id="authHeading">Welcome back</h1>
       <p id="authIntro">Sign in to access your quizzes and saved progress.</p>
-      <label for="authUsername">Your name</label>
-      <input id="authUsername" name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="e.g. Piersalle" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,23}">
-      <label for="authPassword">Password</label>
-      <input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="At least 8 characters">
+      <div id="authFields">
+        <label for="authEmail">Email address</label>
+        <input id="authEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        <label for="authPassword">Password</label>
+        <input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="At least 8 characters">
+      </div>
       <button id="authSubmit" class="primary auth-submit" type="submit">Sign in</button>
       <p id="authMessage" class="auth-message" role="status" aria-live="polite"></p>
-      <p class="auth-switch"><span id="authSwitchText">New here?</span> <button id="authSwitch" type="button">Create an account</button></p>
+      <p id="authForgotRow" class="auth-forgot"><button id="authForgot" type="button">Forgot password?</button></p>
+      <p id="authSwitchRow" class="auth-switch"><span id="authSwitchText">New here?</span> <button id="authSwitch" type="button">Create an account</button></p>
     </form>
   </section>
   <a class="skip-link" href="#content">Skip to main content</a>
