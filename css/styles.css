@@ -433,3 +433,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cloud-password-form label{font-size:13px;font-weight:700}
 .cloud-password-form input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit}
 .cloud-password-form button{justify-self:start}
+
+.auth-forgot{margin:8px 0;text-align:center}
+.auth-forgot button{padding:0;border:0;background:none;color:var(--primary);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.auth-fields{display:grid;gap:8px}
+.cloud-email-form{display:grid;gap:9px;max-width:440px;margin:18px 0}
+.cloud-email-form label{font-size:13px;font-weight:700}
+.cloud-email-form input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit}
