@@ -73,7 +73,7 @@
     };
   }
   function renderAuthFields() {
-    $("authFields").innerHTML = '<label for="authEmail">' + (mode === "login" ? "Email address" : "Email address") + '</label><input id="authEmail" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com">' +
+    $("authFields").innerHTML = '<label for="authEmail">' + (mode === "login" ? "Email address" : "Email address") + '</label><input id="authEmail" name="email" type="text" inputmode="email" autocomplete="email" maxlength="254" required placeholder="you@example.com">' +
       (mode === "signup" ? '<label for="authDisplayName">Your name</label><input id="authDisplayName" name="displayName" autocomplete="name" maxlength="60" placeholder="How should we address you?">' : '') +
       '<label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="' + (mode === "login" ? "current-password" : "new-password") + '" minlength="8" maxlength="128" required placeholder="At least 8 characters">';
     $("authForgotRow").classList.toggle("hidden", mode !== "login");
@@ -107,6 +107,7 @@
     event.preventDefault();
     const email = $("authEmail").value.trim().toLowerCase();
     const password = $("authPassword").value;
+    if (mode === "signup" && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return message("Enter a valid email address.", true);
     if (password.length < 8) return message("Use a password with at least 8 characters.", true);
     setBusy(true); message("");
     try {
@@ -126,6 +127,7 @@
         $("authHeading").textContent = "Check your email";
         $("authIntro").textContent = "We sent a confirmation link to " + email + ". Open it to verify your address, then sign in.";
         renderAuthFields();
+        setBusy(false);
         message("Your account is not active until you confirm your email address.");
       } else if (email.includes("@")) {
         const result = await authRequest("token?grant_type=password", "POST", { email, password });
@@ -168,7 +170,7 @@
     const token = localStorage.getItem("as_access_token");
     if (!token) throw new Error("Sign in to continue.");
     const redirect = location.origin + location.pathname;
-    return authRequest("user?email_change_redirect_to=" + encodeURIComponent(redirect), "PUT", { email }, token);
+    return authRequest("user", "PUT", { email }, token);
   };
   window.assessmentCloudRequest = async (action, payload = {}) => {
     const token = localStorage.getItem("as_access_token");
