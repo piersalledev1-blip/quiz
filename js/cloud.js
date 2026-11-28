@@ -104,38 +104,45 @@ Rules:
   function normalizeQuiz(raw) {
     if (!raw || !Array.isArray(raw.questions)) throw new Error("The quiz must contain a questions array.");
     if (raw.questions.length < 1 || raw.questions.length > 500) throw new Error("A quiz must contain between 1 and 500 questions.");
-    const cleaned = raw.questions.map((q, index) => {
-      if (!q || typeof q !== "object" || !String(q.question || "").trim()) throw new Error("Question " + (index + 1) + " is missing its question text.");
-      let type = String(q.type || "").trim().toLowerCase().replace(/[ _-]/g, "");
-      if (["multiplechoice","mcq","objective"].includes(type)) type = "obj";
-      if (["true/false","tf"].includes(type)) type = "truefalse";
-      if (!["obj","truefalse","theory"].includes(type)) throw new Error("Question " + (index + 1) + " has an unsupported type.");
-      const item = { number: index + 1, type, question: String(q.question).trim(), answer: q.answer, explanation: String(q.explanation || "").trim() };
-      if (type === "obj") {
-        let opts = q.options;
-        if (Array.isArray(opts)) {
-          const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-          opts = Object.fromEntries(opts.map((v, i) => [letters[i], String(v)]));
+    const cleaned = [];
+    const warnings = [];
+    raw.questions.forEach((q, index) => {
+      try {
+        if (!q || typeof q !== "object" || !String(q.question || "").trim()) throw new Error("missing question text");
+        let type = String(q.type || "").trim().toLowerCase().replace(/[ _-]/g, "");
+        if (["multiplechoice","mcq","objective"].includes(type)) type = "obj";
+        if (["true/false","tf"].includes(type)) type = "truefalse";
+        if (!["obj","truefalse","theory"].includes(type)) throw new Error("unsupported question type");
+        const item = { number: index + 1, type, question: String(q.question).trim(), answer: q.answer, explanation: String(q.explanation || "").trim() };
+        if (type === "obj") {
+          let opts = q.options;
+          if (Array.isArray(opts)) {
+            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            opts = Object.fromEntries(opts.map((v, i) => [letters[i], String(v)]));
+          }
+          if (!opts || typeof opts !== "object" || Array.isArray(opts) || Object.keys(opts).length < 2) throw new Error("needs at least two options");
+          const normalized = {};
+          for (const [key,value] of Object.entries(opts)) normalized[String(key).trim().toUpperCase().replace(/^OPTION\\s+/i,"").replace(/[.)]$/,"")] = String(value).trim();
+          let answer = String(q.answer || "").trim().toUpperCase().replace(/^OPTION\\s+/,"").replace(/[.)]$/,"");
+          if (/^\\d+$/.test(answer)) answer = Object.keys(normalized)[Number(answer)] || answer;
+          if (!Object.prototype.hasOwnProperty.call(normalized, answer)) throw new Error("answer does not match an option");
+          item.options = normalized; item.answer = answer;
+        } else if (type === "truefalse") {
+          item.answer = String(q.answer).trim().toLowerCase();
+          if (!["true","false"].includes(item.answer)) throw new Error("answer must be true or false");
+        } else {
+          item.answer = String(q.answer || "").trim();
+          if (!item.answer) throw new Error("missing model answer");
         }
-        if (!opts || typeof opts !== "object" || Array.isArray(opts) || Object.keys(opts).length < 2) throw new Error("Question " + (index + 1) + " needs at least two options.");
-        const normalized = {};
-        for (const [key, value] of Object.entries(opts)) normalized[String(key).trim().toUpperCase()] = String(value).trim();
-        let answer = String(q.answer || "").trim().toUpperCase();
-        if (/^\d+$/.test(answer)) answer = Object.keys(normalized)[Number(answer)] || answer;
-        if (!Object.prototype.hasOwnProperty.call(normalized, answer)) throw new Error("Question " + (index + 1) + " has an answer that does not match any option.");
-        item.options = normalized; item.answer = answer;
-      } else if (type === "truefalse") {
-        item.answer = String(q.answer).trim().toLowerCase();
-        if (!["true","false"].includes(item.answer)) throw new Error("Question " + (index + 1) + " answer must be true or false.");
-      } else {
-        item.answer = String(q.answer || "").trim();
-        if (!item.answer) throw new Error("Question " + (index + 1) + " is missing its model answer.");
+        cleaned.push(item);
+      } catch (error) {
+        warnings.push("Question " + (index + 1) + ": " + error.message);
       }
-      return item;
     });
+    if (!cleaned.length) throw new Error("None of the questions passed validation. " + warnings.slice(0,4).join("; "));
     const ordered = cleaned.filter((q) => q.type !== "theory").concat(cleaned.filter((q) => q.type === "theory"));
     ordered.forEach((q, i) => q.number = i + 1);
-    return { title: String(raw.title || "").trim(), course: String(raw.course || "").trim(), questions: ordered };
+    return { title: String(raw.title || "").trim(), course: String(raw.course || "").trim(), questions: ordered, warnings };
   }
   async function saveQuiz(event) {
     event.preventDefault();
@@ -151,7 +158,8 @@ Rules:
         title, course: $("cloudCourse").value.trim() || parsed.course,
         questions: parsed.questions, timeLimitMinutes: Number($("cloudTime").value),
       });
-      alert("Quiz saved. Your share code is " + result.shareCode);
+      alert("Quiz saved with " + parsed.questions.length + " valid questions. Your share code is " + result.shareCode +
+        (parsed.warnings.length ? "\\n\\nSkipped " + parsed.warnings.length + " question(s):\\n" + parsed.warnings.slice(0,6).join("\\n") : ""));
       await load();
       window.go("dashboard");
     } catch (error) {
