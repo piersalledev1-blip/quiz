@@ -333,3 +333,21 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Dashboard assessment cards */
+.assessment-list{display:grid;gap:12px}
+.assessment-card{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 18px;background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}
+.assessment-card-main{min-width:0;flex:1}
+.assessment-card-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.assessment-card-title h3{font-size:15px;margin:0}
+.assessment-card .muted{margin:7px 0}
+.assessment-progress{height:7px;max-width:460px;background:var(--soft);border-radius:20px;overflow:hidden;margin-top:10px}
+.assessment-progress span{display:block;height:100%;background:var(--accent);border-radius:20px}
+.assessment-progress-label{font-size:11px;color:var(--muted);margin:5px 0 0}
+.assessment-score{display:flex;align-items:baseline;gap:9px;margin-top:8px;font-size:13px;color:var(--muted)}
+.assessment-score strong{font-size:18px;color:var(--text)}
+.assessment-score span{font-weight:700;color:var(--accent)}
+.assessment-active{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.dashboard-report-link{margin-top:18px;text-align:right}
+.dashboard-report-link .text-link{border:0;background:transparent;color:var(--accent);padding:5px}
+@media(max-width:700px){.assessment-card{align-items:flex-start;flex-direction:column}.assessment-card>button{width:100%}.assessment-card-title{align-items:flex-start}.dashboard-report-link{text-align:left}}
