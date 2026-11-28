@@ -168,7 +168,7 @@
     const token = localStorage.getItem("as_access_token");
     if (!token) throw new Error("Sign in to continue.");
     const redirect = location.origin + location.pathname;
-    return authRequest("user", "PUT", { email, email_change_redirect_to: redirect }, token);
+    return authRequest("user?email_change_redirect_to=" + encodeURIComponent(redirect), "PUT", { email }, token);
   };
   window.assessmentCloudRequest = async (action, payload = {}) => {
     const token = localStorage.getItem("as_access_token");
