@@ -9,9 +9,6 @@ const corsHeaders = {
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
-function legacyEmail(username: string) {
-  return username + "@accounts.assessmentstudio.invalid";
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -28,17 +25,31 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action || "");
     const password = String(body.password || "");
 
-    // Compatibility only: this signs in accounts created before email registration existed.
-    // It does not create username-only accounts.
-    if (action === "legacy_login") {
+    // Username login resolves an existing profile, then verifies credentials against Supabase Auth.
+    // It never creates users and never returns the account email to the browser.
+    if (action === "username_login") {
       const username = String(body.username || "").trim().toLowerCase();
-      if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(username) || !password) {
-        return reply({ error: "Enter the username and password from your older account." }, 400);
+      if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(username) || password.length < 1) {
+        return reply({ error: "Those username and password details could not be verified." }, 401);
       }
-      const { data, error } = await admin.auth.signInWithPassword({ email: legacyEmail(username), password });
-      if (error || !data.session || !data.user) return reply({ error: "Those older account details could not be verified." }, 401);
-      const { data: profile } = await admin.from("profiles").select("display_name").eq("id", data.user.id).maybeSingle();
-      return reply({ user: { id: data.user.id, email: data.user.email, displayName: profile?.display_name || username }, session: data.session });
+      const { data: profile, error: profileError } = await admin
+        .from("profiles").select("id, display_name, username").eq("username", username).maybeSingle();
+      if (profileError || !profile) {
+        return reply({ error: "Those username and password details could not be verified." }, 401);
+      }
+      const { data: account, error: accountError } = await admin.auth.admin.getUserById(profile.id);
+      const email = account?.user?.email;
+      if (accountError || !email) {
+        return reply({ error: "Those username and password details could not be verified." }, 401);
+      }
+      const { data: signedIn, error: signInError } = await admin.auth.signInWithPassword({ email, password });
+      if (signInError || !signedIn.session || !signedIn.user) {
+        return reply({ error: "Those username and password details could not be verified." }, 401);
+      }
+      return reply({
+        user: { id: signedIn.user.id, displayName: profile.display_name || signedIn.user.user_metadata?.display_name || "Student", username: profile.username },
+        session: signedIn.session,
+      });
     }
 
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
@@ -47,13 +58,28 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return reply({ error: "Your session has expired. Sign in again." }, 401);
 
     if (action === "sync_profile") {
-      const displayName = String(body.displayName || authData.user.user_metadata?.display_name || authData.user.email || "Student").trim().slice(0, 60);
+      const displayName = String(authData.user.user_metadata?.display_name || body.displayName || authData.user.email?.split("@")[0] || "Student").trim().slice(0, 60);
+      const { data: existingProfile, error: existingError } = await admin
+        .from("profiles").select("username").eq("id", authData.user.id).maybeSingle();
+      if (existingError) return reply({ error: "Your profile could not be loaded." }, 500);
+      let username = existingProfile?.username || "";
+      if (!username) {
+        const base = displayName.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 15) || "student";
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const random = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+          const candidate = (base.slice(0, 17) + String(random).padStart(6, "0")).slice(0, 23);
+          const { data: taken, error: lookupError } = await admin.from("profiles").select("id").eq("username", candidate).maybeSingle();
+          if (lookupError) return reply({ error: "A username could not be assigned. Please try again." }, 500);
+          if (!taken) { username = candidate; break; }
+        }
+      }
+      if (!username) return reply({ error: "A username could not be assigned. Please try again." }, 500);
       const { error } = await admin.from("profiles").upsert(
-        { id: authData.user.id, display_name: displayName },
+        { id: authData.user.id, username, display_name: displayName },
         { onConflict: "id" },
       );
       if (error) return reply({ error: "Your account is signed in, but the profile could not be saved." }, 500);
-      return reply({ user: { id: authData.user.id, email: authData.user.email, displayName } });
+      return reply({ user: { id: authData.user.id, email: authData.user.email, displayName, username } });
     }
 
     if (action === "change_password") {
