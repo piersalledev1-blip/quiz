@@ -426,3 +426,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
  .cloud-runner-top>div{width:100%;justify-content:space-between}
  .cloud-big-score{font-size:34px}
 }
+
+.cloud-account{margin-top:26px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.cloud-account summary{font-weight:750;cursor:pointer}
+.cloud-password-form{display:grid;gap:9px;max-width:440px;margin-top:16px}
+.cloud-password-form label{font-size:13px;font-weight:700}
+.cloud-password-form input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit}
+.cloud-password-form button{justify-self:start}
