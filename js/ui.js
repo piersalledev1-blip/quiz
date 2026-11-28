@@ -1,6 +1,5 @@
-var KEY="assessment_studio_preview",data=JSON.parse(localStorage.getItem(KEY)||"null"),page="dashboard",active=null,modal=null,pending=null;
-if(!data)data={user:null,quizzes:[{id:"q1",title:"Introduction to Computing",course:"ICT 101",status:"Not started",code:"K7M2QX",questions:[{number:1,type:"obj",question:"Which component executes instructions?",options:{A:"Monitor",B:"CPU",C:"Keyboard"},answer:"B",explanation:"The CPU executes instructions."},{number:2,type:"truefalse",question:"RAM is volatile memory.",answer:"true",explanation:"RAM loses data without power."},{number:3,type:"theory",question:"Explain two differences between RAM and ROM.",answer:"RAM is volatile; ROM is non-volatile."}]}],results:[]};
-function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+var data={user:null,quizzes:[],results:[]},page="dashboard",active=null,modal=null,pending=null;
+function save(){} // Preview only: persistent user data will be stored in Supabase, never browser localStorage.
 function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function btn(t,a,k){return'<button class="btn '+(k||"")+'" data-action="'+a+'">'+t+'</button>'}
 function nav(p,t){return'<button data-page="'+p+'" class="'+(page===p?"active":"")+'">'+t+'</button>'}
