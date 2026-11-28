@@ -66,8 +66,25 @@
       message(error.message, true); setBusy(false);
     }
   });
+  window.assessmentCloudRequest = async (action, payload = {}) => {
+    const token = localStorage.getItem("as_access_token");
+    if (!token) throw new Error("Sign in to continue.");
+    const response = await fetch(PROJECT_URL + "/functions/v1/quiz", {
+      method: "POST", cache: "no-store",
+      headers: { "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token },
+      body: JSON.stringify({ action, ...payload }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Could not complete that action.");
+    return result;
+  };
   const logout = document.querySelector("#logoutBtn");
   if (logout) logout.addEventListener("click", async () => {
+    const token = localStorage.getItem("as_access_token");
+    if (token) {
+      try { await fetch(PROJECT_URL + "/auth/v1/logout", { method: "POST", cache: "no-store",
+        headers: { "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token } }); } catch (_error) {}
+    }
     ["as_user","as_user_id","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
     location.reload();
   });
@@ -77,7 +94,7 @@
     if (!access || !refresh) {
       if (app) app.classList.add("hidden");
       gate.classList.remove("hidden");
-      return;
+      return false;
     }
     try {
       const expiry = Number(localStorage.getItem("as_token_expiry") || 0);
@@ -102,12 +119,16 @@
       if (current.id !== localStorage.getItem("as_user_id")) throw new Error("Account mismatch");
       if (app) app.classList.remove("hidden");
       gate.classList.add("hidden");
+      return true;
     } catch (_error) {
       ["as_user","as_user_id","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
       if (app) app.classList.add("hidden");
       gate.classList.remove("hidden");
       message("Your session expired. Please sign in again.", true);
+      return false;
     }
   }
-  validateSession();
+  validateSession().then((valid) => {
+    if (valid) window.dispatchEvent(new Event("assessment:authenticated"));
+  });
 })();
