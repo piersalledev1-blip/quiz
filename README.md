@@ -1,6 +1,6 @@
 # Reusable Assessment Studio
 
-A static, multi-course study and assessment workspace that runs entirely in the browser (no server, no build step, no accounts backend).
+A mobile-friendly assessment website with a static frontend and a Supabase backend for accounts, cloud-saved quizzes, progress, scores and sharing. No frontend build step is required.
 
 The same interface can host any course. A **course pack** JSON file supplies the course name, branding and question banks. The name inside the uploaded file is what the site displays everywhere.
 
@@ -28,10 +28,32 @@ Then visit `http://localhost:8080`.
 - Objective tests: automatic marking, question navigator, countdown, centered submit on the final question / final minute, topic and difficulty filters, and the 25% / 15% / 30% / 30% mixed blueprint.
 - Theory tests: sub-questions, indicative marks and marking guidance; optional JSON export for AI-assisted marking and report import with a review/publish step.
 - **Courses page**: upload course packs, switch courses, export, delete, reset progress.
-- **Per-course progress**: attempts, settings and review queues are stored separately for every course, per local profile.
+- **Cloud quiz library**: users can create quizzes from AI-generated JSON, upload a file or paste JSON, resume across devices, share by code, retake and review answers.
+- **Supabase accounts**: username and password sign-in, with passwords handled by Supabase Auth.
+- **Cloud progress**: quiz copies, answers, remaining time, scores and attempt history are stored in Supabase.
 - **Backup**: export and import a course's progress as JSON.
 - Light and dark appearance, optional activity sounds, reduced-motion support.
-- Local profiles and browser-local storage; nothing is sent anywhere.
+- Legacy course-pack practice and reports still use browser-local storage. The new AI-generated quiz library uses Supabase.
+
+## Supabase backend
+
+The project uses Supabase project `pmltlbgaazgfkhgxsaxu` in `eu-west-1`.
+
+- `profiles`: unique normalized usernames linked to Supabase Auth users.
+- `quizzes`: quiz originals and owner-controlled share codes.
+- `user_quizzes`: independent copies, per-user answers, timer state and scores.
+- `quiz_attempts`: retained attempt history for retakes and review.
+- Row Level Security is enabled on every public table. Browser roles have no direct table privileges; account and quiz access goes through authenticated Edge Functions.
+- Edge Functions: `account` and `quiz`. They validate the bearer token server-side. The Supabase secret key is never included in frontend files.
+- SQL migrations and Edge Function source are tracked under `supabase/`.
+
+### Quiz JSON format
+
+The Add Quiz screen provides AI instructions and accepts either a pasted JSON object or an uploaded JSON file. Each question uses `obj`, `truefalse` or `theory`. OBJ options are letter-keyed; true/false answers are lowercase strings; theory answers contain model answers. The site validates and orders objective questions before theory questions.
+
+### Deployment caching
+
+Vercel is configured to return `Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0`, plus `Pragma`, `Expires` and `Surrogate-Control` headers, for all routes and static assets. This requires the latest `main` deployment to finish before the live site receives the headers.
 
 ## Course packs
 
@@ -89,7 +111,9 @@ The built-in MAT 101 course uses the QA-reviewed bank: **106 objective** questio
 ## Important notes
 
 - This is a study aid. Questions and marking guidance are practice material, not official past papers or an official marking scheme.
-- Sign-in is a local username only; there is no password or server authentication. Do not use it for sensitive data.
-- Profiles, course packs, attempts and photos live in this browser and can be lost if site data is cleared. Use **Profile → Export this course's progress** for backups.
+- Account sign-in uses a username and password. Passwords are stored by Supabase Auth, not in browser storage.
+- Cloud quizzes and attempts are stored in Supabase and follow account-level access controls. Legacy course packs and the older study/report tools still store their data in this browser; export local backups before clearing browser data.
+- Password recovery is not available yet because accounts do not collect email addresses. Users can change their password while signed in.
+- `vercel.json` sends no-store/no-cache headers for site responses. The Edge Functions also send no-store headers.
 - Theory marking is not automatic; export a submission, mark it externally, then import the report and publish it after review.
 - Automated syntax checks and browser smoke tests were run, but no guarantee of zero defects is implied. Review content before graded use.
