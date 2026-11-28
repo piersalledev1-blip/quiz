@@ -20,12 +20,13 @@
     localStorage.setItem("as_user", user?.user_metadata?.display_name || user?.email || "Student");
     localStorage.setItem("as_user_id", user?.id || "");
     if (user?.email) localStorage.setItem("as_user_email", user.email);
+    if (user?.user_metadata?.username) localStorage.setItem("as_user_username", user.user_metadata.username);
     localStorage.setItem("as_access_token", session.access_token);
     localStorage.setItem("as_refresh_token", session.refresh_token);
     localStorage.setItem("as_token_expiry", String(session.expires_at || Math.floor(Date.now()/1000) + session.expires_in));
     return true;
   };
-  const clearSession = () => ["as_user","as_user_id","as_user_email","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
+  const clearSession = () => ["as_user","as_user_id","as_user_email","as_user_username","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
   async function authRequest(path, method, body, token) {
     const response = await fetch(PROJECT_URL + "/auth/v1/" + path, {
       method, cache: "no-store",
@@ -48,6 +49,7 @@
     if (result.user?.displayName) localStorage.setItem("as_user", result.user.displayName);
     if (result.user?.id) localStorage.setItem("as_user_id", result.user.id);
     if (result.user?.email) localStorage.setItem("as_user_email", result.user.email);
+    if (result.user?.username) localStorage.setItem("as_user_username", result.user.username);
   }
   const showApp = () => location.reload();
   function renderResetPassword() {
@@ -75,9 +77,10 @@
     };
   }
   function renderAuthFields() {
-    $("authFields").innerHTML = '<label for="authEmail">' + (mode === "login" ? "Email address" : "Email address") + '</label><input id="authEmail" name="email" type="text" inputmode="email" autocomplete="email" maxlength="254" required placeholder="you@example.com">' +
-      (mode === "signup" ? '<label for="authDisplayName">Your name</label><input id="authDisplayName" name="displayName" autocomplete="name" maxlength="60" placeholder="How should we address you?">' : '') +
-      '<label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="' + (mode === "login" ? "current-password" : "new-password") + '" minlength="8" maxlength="128" required placeholder="At least 8 characters">';
+    const signupFields = mode === "signup"
+      ? '<label for="authDisplayName">Your name</label><input id="authDisplayName" name="displayName" autocomplete="name" maxlength="60" required placeholder="Enter your full name"><label for="authEmail">Email address</label><input id="authEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"><small class="auth-help">Your email is used to verify your account and send password-reset links if you forget your password.</small>'
+      : '<label for="authEmail">Username or email</label><input id="authEmail" name="identifier" type="text" autocomplete="username" maxlength="254" required placeholder="Enter your username or email">';
+    $("authFields").innerHTML = signupFields + '<label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="' + (mode === "login" ? "current-password" : "new-password") + '" minlength="8" maxlength="128" required placeholder="At least 8 characters">';
     $("authForgotRow").classList.toggle("hidden", mode !== "login");
     $("authSwitchText").textContent = mode === "login" ? "New here?" : "Already have an account?";
     $("authSwitch").textContent = mode === "login" ? "Create an account" : "Sign in";
@@ -88,14 +91,14 @@
     mode = mode === "login" ? "signup" : "login";
     $("authHeading").textContent = mode === "login" ? "Welcome back" : "Create your account";
     $("authIntro").textContent = mode === "login"
-      ? "Sign in with the email address linked to your account."
-      : "Create an account with your email. We'll send you a verification link.";
+      ? "Sign in with your username or email address and password."
+      : "Create your account with your name, email address and a password. We'll email you a verification link.";
     renderAuthFields(); message("");
   }
   $("authSwitch").addEventListener("click", switchMode);
   $("authForgot").addEventListener("click", async () => {
     const email = $("authEmail").value.trim();
-    if (!email) return message("Enter your email address first.", true);
+    if (!email || !email.includes("@")) return message("Enter the email address linked to your account to reset your password.", true);
     $("authForgot").disabled = true;
     try {
       const redirect = location.origin + location.pathname;
@@ -107,17 +110,19 @@
   form.addEventListener("submit", async (event) => {
     if (mode === "recovery") return;
     event.preventDefault();
-    const email = $("authEmail").value.trim().toLowerCase();
+    const identifier = $("authEmail").value.trim();
+    const email = identifier.toLowerCase();
     const password = $("authPassword").value;
-    if (mode === "signup" && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return message("Enter a valid email address.", true);
+    if (mode === "signup" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return message("Enter a valid email address.", true);
     if (password.length < 8) return message("Use a password with at least 8 characters.", true);
     setBusy(true); message("");
     try {
       if (mode === "signup") {
         const displayName = $("authDisplayName").value.trim();
+        if (!displayName) return message("Enter your name to create an account.", true);
         const redirect = location.origin + location.pathname;
         const result = await authRequest("signup?redirect_to=" + encodeURIComponent(redirect), "POST", {
-          email, password, data: { display_name: displayName || email.split("@")[0] },
+          email, password, data: { display_name: displayName },
         });
         if (result.access_token && result.refresh_token) {
           const session = result;
@@ -131,28 +136,27 @@
         renderAuthFields();
         setBusy(false);
         message("Your account is not active until you confirm your email address.");
-      } else if (email.includes("@")) {
+      } else if (identifier.includes("@")) {
         const result = await authRequest("token?grant_type=password", "POST", { email, password });
         saveSession(result, result.user);
         await syncProfile(result, result.user?.user_metadata?.display_name || email.split("@")[0]);
         showApp();
       } else {
-        // Temporary bridge for older accounts created before email became required.
-        const result = await legacyLogin(email, password);
-        saveSession(result.session, { id: result.user.id, user_metadata: { display_name: result.user.displayName } });
-        message("This is an older username-only account. Add and verify an email in Account settings so password recovery works.");
+        const result = await usernameLogin(identifier, password);
+        saveSession(result.session, { id: result.user.id, email: result.user.email, user_metadata: { display_name: result.user.displayName, username: result.user.username } });
+        await syncProfile(result.session, result.user.displayName);
         showApp();
       }
     } catch (error) { message(error.message, true); setBusy(false); }
   });
-  async function legacyLogin(username, password) {
+  async function usernameLogin(username, password) {
     const response = await fetch(PROJECT_URL + "/functions/v1/account", {
       method: "POST", cache: "no-store",
       headers: { "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY },
-      body: JSON.stringify({ action: "legacy_login", username, password }),
+      body: JSON.stringify({ action: "username_login", username, password }),
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "Could not sign in to the older account.");
+    if (!response.ok) throw new Error(result.error || "Those username and password details could not be verified.");
     return result;
   }
   window.assessmentAuthRequest = authRequest;
