@@ -11,8 +11,17 @@ function reply(body: unknown, status = 200) {
 }
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function makeCode() {
-  const bytes = crypto.getRandomValues(new Uint8Array(8));
-  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  const output: string[] = [];
+  const limit = 256 - (256 % alphabet.length);
+  while (output.length < 8) {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    for (const byte of bytes) {
+      if (byte >= limit) continue;
+      output.push(alphabet[byte % alphabet.length]);
+      if (output.length === 8) break;
+    }
+  }
+  return output.join("");
 }
 function validQuestions(input: unknown): input is Record<string, unknown>[] {
   if (!Array.isArray(input) || input.length < 1 || input.length > 500) return false;
@@ -91,7 +100,10 @@ Deno.serve(async (req: Request) => {
         user_id: userId, source_quiz_id: source.id, title: source.title, course: source.course,
         questions: source.questions, time_limit_seconds: source.time_limit_seconds, remaining_seconds: source.time_limit_seconds,
       }).select("*").single();
-      if (copyError) return reply({ error: "Could not add this quiz. Please try again." }, 500);
+      if (copyError) {
+        if (copyError.code === "23505") return reply({ error: "You already added this quiz." }, 409);
+        return reply({ error: "Could not add this quiz. Please try again." }, 500);
+      }
       return reply({ quiz: copy }, 201);
     }
 
