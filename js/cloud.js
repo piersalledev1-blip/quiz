@@ -79,6 +79,7 @@ Rules:
       }
       html += '</div>';
     }
+    html += '<details class="cloud-account"><summary>Account and data settings</summary><form id="cloudPasswordForm" class="cloud-password-form"><label for="cloudNewPassword">Change password</label><input id="cloudNewPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="New password" required><input id="cloudConfirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm new password" required><button type="submit">Update password</button><p id="cloudAccountMessage" class="cloud-message"></p></form><p class="muted small">There is no email address attached to your account. Keep your password safe; forgotten-password recovery is not available yet.</p><div class="actions"><button class="danger-text" data-cloud="clear-data">Clear all my quiz data</button><button class="danger-text" data-cloud="delete-account">Delete account</button></div></details>';
     html += '</section>';
     host.innerHTML = html;
   }
@@ -271,6 +272,21 @@ Rules:
         const a = document.createElement("a"); a.href=url; a.download="quiz-generation-instructions.txt"; a.click(); URL.revokeObjectURL(url); return;
       }
       if (action === "import") return importCode();
+      if (action === "clear-data") {
+        if (!confirm("This permanently deletes every quiz, saved answer and attempt from your account. Continue?")) return;
+        await api("clear_data", { confirm:"CLEAR" });
+        await load();
+        showMessage("Your quiz data has been cleared.");
+        return;
+      }
+      if (action === "delete-account") {
+        const confirmation = prompt('Type DELETE to permanently remove your account and all its data.');
+        if (confirmation !== "DELETE") return;
+        await window.assessmentAccountRequest("delete_account", { confirm:"DELETE" });
+        ["as_user","as_user_id","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
+        location.reload();
+        return;
+      }
       if (action === "start" && quiz) return startQuiz(quiz);
       if (action === "retake" && quiz) { await api("reset_quiz", { quizId:quiz.id }); await load(); return startQuiz(quizzes.find((q) => q.id === quiz.id)); }
       if (action === "delete" && quiz) { if (!confirm("Delete this quiz from your dashboard?")) return; await api("delete_quiz", { quizId:quiz.id }); await load(); return; }
@@ -305,8 +321,25 @@ Rules:
     const button = event.target.closest("[data-cloud]");
     if (button) handleAction(button);
   });
-  document.addEventListener("submit", (event) => {
+  document.addEventListener("submit", async (event) => {
     if (event.target.id === "cloudQuizForm") saveQuiz(event);
+    if (event.target.id === "cloudPasswordForm") {
+      event.preventDefault();
+      const next = $("cloudNewPassword").value;
+      if (next !== $("cloudConfirmPassword").value) {
+        $("cloudAccountMessage").textContent = "The passwords do not match.";
+        $("cloudAccountMessage").classList.add("error");
+        return;
+      }
+      try {
+        await window.assessmentAccountRequest("change_password", { password: next });
+        $("cloudAccountMessage").textContent = "Password updated.";
+        event.target.reset();
+      } catch (error) {
+        $("cloudAccountMessage").textContent = error.message;
+        $("cloudAccountMessage").classList.add("error");
+      }
+    }
   });
   document.addEventListener("change", (event) => {
     if (event.target.name === "cloudAnswer" && active) {
