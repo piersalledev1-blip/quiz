@@ -44,3 +44,12 @@
 .quiz-row .quiz-main{flex:1 1 220px}
 .quiz-row .btn{white-space:nowrap}
 @media(max-width:700px){.quiz-row{gap:8px}.quiz-row .quiz-main{flex-basis:calc(100% - 60px)}.quiz-row .status{margin-left:54px}.quiz-row .btn{font-size:11px;padding:8px 10px}}
+
+
+.checkpoint{max-width:620px;margin:70px auto;text-align:center;padding:30px 18px}
+.checkpoint h1{font-size:30px;letter-spacing:-.04em;margin:10px 0}
+.checkpoint p{color:var(--muted);font-size:13px;line-height:1.6;margin:10px auto 22px}
+.checkpoint-score{font-size:58px;font-weight:850;letter-spacing:-.06em;margin:22px 0;color:var(--blue)}
+.checkpoint-score span{font-size:24px;color:var(--muted);font-weight:600}
+.checkpoint .btn{min-width:210px}
+.timer{font-variant-numeric:tabular-nums}
