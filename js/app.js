@@ -319,76 +319,62 @@ function practiceExit() {
 /* ---------------- dashboard ---------------- */
 function dashboard() {
   const c = pack.course;
-  const objectiveReviews = state.attempts.filter((a) => a.type === "Objective").flatMap((a) => a.review || []);
-  let correct = 0;
-  for (let i = 0; i < objectiveReviews.length; i++) {
-    if (objectiveReviews[i].isCorrect) correct++;
-  }
-  const accuracy =
-    objectiveReviews.length
-      ? Math.round((correct / objectiveReviews.length) * 100) + "%"
-      : "—";
-  const missedCount = (state.practiceMissed || []).length;
-  const latest = state.attempts.slice().reverse()[0];
-  const activePractice = !!(state.practice && state.practice.items && state.practice.items.length);
+  const attempts = state.attempts.slice().reverse();
+  const active = state.active;
+  const answered = active
+    ? active.answers.filter((answer) => answer !== undefined && answer !== null && String(answer).trim() !== "").length
+    : 0;
+  const activePercent = active && active.questions.length
+    ? Math.round((answered / active.questions.length) * 100)
+    : 0;
 
-  let html = header("Welcome!", "Your " + esc(c.code) + " study space. Pick up where you left off or choose a new activity.");
-  html += '<div class="banner dashboard-banner">';
-  html += '<div>';
-  html += '<span class="eyebrow">' + esc(c.code) + " · ASSESSMENT STUDIO" + "</span>";
-  html += '<h2>Small steps. Stronger understanding.</h2>';
-  html += '<p>Practise, test yourself, and review what needs more work.</p>';
-  html += '<div class="banner-actions">';
-  html += '<button class="primary banner-cta" onclick="go(\'" + (bank.length ? "study" : "courses") + "\')">' + (activePractice ? "Continue studying" : (bank.length ? "Start studying" : "Add your first course")) + ' <span aria-hidden="true">→</span></button>';
-  html += '<button class="banner-secondary" onclick="go(\'assessments\')">View assessments</button>';
-  html += "</div>";
-  html += "</div>";
-  html += '<div class="banner-art" aria-hidden="true">' + esc(c.icon || "📚") + "</div>";
-  html += "</div>";
-  html += '<div class="section-title dashboard-section"><h2>Your progress</h2><span class="muted saved">Saved on this device · ' + esc(c.name) + "</span></div>";
-  html += '<div class="grid four dashboard-stats">';
-  html += '<div class="card stat-card"><span class="stat-icon">✓</span><p>Objective accuracy</p><div class="metric">' + accuracy + "</div>";
-  html += '<p class="stat-note">' + (objectiveReviews.length ? `${correct} correct out of ${objectiveReviews.length} answered` : "Complete a test to see accuracy") + "</p>";
-  html += "</div>";
-  html += '<div class="card stat-card"><span class="stat-icon">◷</span><p>Assessments</p><div class="metric">' + state.attempts.length + "</div>";
-  html += '<p class="stat-note">Completed and saved</p>';
-  html += "</div>";
-  html += '<div class="card stat-card"><span class="stat-icon">↻</span><p>Review queue</p><div class="metric">' + missedCount + "</div>";
-  html += '<p class="stat-note">Practice questions to revisit</p>';
-  html += "</div>";
-  html += '<div class="card stat-card"><span class="stat-icon">▦</span><p>Question bank</p><div class="metric">' + (bank.length + theoryBank.length) + "</div>";
-  html += '<p class="stat-note">' + bank.length + " objective · " + theoryBank.length + " written questions</p>";
-  html += "</div>";
-  html += "</div>";
-  html += '<div class="dashboard-lower">';
-  html += '<section class="dashboard-focus">';
-  html += '<div class="section-title"><h2>Study focus</h2><span class="muted small">Your next useful step</span></div>';
-  html += '<div class="card"><h3>Build understanding, then check progress</h3><p>Study a topic, complete an assessment, then review your results and explanations.</p>';
-  html += '<div class="dashboard-focus-links">';
-  html += '<button onclick="go(\'study\')">Study a topic</button>';
-  html += '<button onclick="go(\'assessments\')">Take an assessment</button>';
-  html += '<button onclick="go(\'results\')">View results</button>';
-  html += "</div>";
-  html += "</div>";
-  html += "</section>";
-  html += '<aside class="card dashboard-recent">';
-  html += '<div class="section-title"><h2>Recent activity</h2>';
-  let recentHtml = "";
-  if (latest) {
-    recentHtml += '<div class="recent-mark">' + (latest.type === "Objective" ? "✓" : "▤") + "</div>";
-    recentHtml += '<p class="recent-type">' + esc(latest.type || "Assessment") + "</p>";
-    recentHtml += '<h3>' + esc(latest.score || latest.status || "Attempt saved") + "</h3>";
-    recentHtml += '<p class="muted small">' + esc(latest.date || "Most recent attempt") + "</p>";
-    recentHtml += '<button onclick="go(\'reports\')">Review activity <span aria-hidden="true">→</span></button>';
-  } else {
-    recentHtml += '<div class="recent-empty"><span class="shortcut-icon">✦</span><h3>Your first step starts here</h3><p>Try a short practice session. Your recent activity will appear here.</p><button class="primary" onclick="go(\'study\')">Start studying</button></div>';
+  let html = header("Your study space", esc(c.name) + " · Continue a test or review your previous results.");
+  html += '<div class="section-title dashboard-section"><h2>Your assessments</h2><span class="muted small">' + attempts.length + ' completed</span></div>';
+
+  if (active) {
+    html += '<article class="assessment-card assessment-active">';
+    html += '<div class="assessment-card-main"><div class="assessment-card-title"><h3>' + esc(active.type) + ' assessment</h3><span class="status pending">In progress</span></div>';
+    html += '<p class="muted small">' + answered + ' of ' + active.questions.length + ' questions answered</p>';
+    html += '<div class="assessment-progress"><span style="width:' + activePercent + '%"></span></div>';
+    html += '<p class="assessment-progress-label">' + activePercent + '% completed</p></div>';
+    html += '<button class="primary" onclick="go(\'' + active.type.toLowerCase() + '\')">Continue</button></article>';
   }
-  html += recentHtml;
-  html += "</aside>";
-  html += "</div>";
+
+  if (attempts.length) {
+    html += '<div class="assessment-list">';
+    for (let i = 0; i < attempts.length; i++) {
+      const a = attempts[i];
+      const originalIndex = state.attempts.length - 1 - i;
+      const isObjective = a.type === "Objective";
+      const percent = isObjective && Number.isFinite(Number(a.percent)) ? Number(a.percent) : null;
+      const date = a.date ? new Date(a.date).toLocaleDateString() : "Saved assessment";
+      const score = isObjective ? (a.score || "Graded") : (a.provisionalMark == null ? "Awaiting marking" : String(a.provisionalMark));
+      html += '<article class="assessment-card">';
+      html += '<div class="assessment-card-main"><div class="assessment-card-title"><h3>' + esc(a.type) + ' assessment</h3><span class="status ' + (isObjective || a.status === "Published" ? 'completed' : 'pending') + '">' + esc(a.status || "Completed") + '</span></div>';
+      html += '<p class="muted small">' + esc(date) + ' · ' + esc(c.code) + '</p>';
+      if (isObjective) {
+        html += '<div class="assessment-score">Score <strong>' + esc(score) + '</strong>' + (percent !== null ? '<span>' + percent + '%</span>' : '') + '</div>';
+        html += '<div class="assessment-progress"><span style="width:100%"></span></div><p class="assessment-progress-label">100% completed</p>';
+      } else {
+        html += '<div class="assessment-score">' + esc(score) + '</div>';
+        html += '<div class="assessment-progress"><span style="width:100%"></span></div><p class="assessment-progress-label">100% completed · written responses submitted</p>';
+      }
+      html += '</div><button onclick="review(' + originalIndex + ')">' + (isObjective ? 'View answers' : 'View submission') + '</button></article>';
+    }
+    html += '</div>';
+  } else if (!active) {
+    html += '<div class="empty-state"><div class="empty-icon">▤</div><h3>No assessments yet</h3><p>Start an objective or written assessment. Your progress and scores will appear here.</p></div>';
+  }
+
+  html += '<div class="section-title"><h2>Start a new assessment</h2></div>';
+  html += '<div class="grid two">';
+  if (bank.length) html += '<div class="card"><h3>Objective test</h3><p>' + bank.length + ' questions available · Automatically marked</p><button class="primary" onclick="go(\'assessments\')">Choose objective test</button></div>';
+  if (theoryBank.length) html += '<div class="card"><h3>Written test</h3><p>' + theoryBank.length + ' questions available · AI-assisted marking</p><button class="primary" onclick="go(\'assessments\')">Choose written test</button></div>';
+  if (!bank.length && !theoryBank.length) html += '<div class="card"><h3>Add a course pack</h3><p>Upload a question bank to begin practising.</p><button class="primary" onclick="go(\'courses\')">Manage courses</button></div>';
+  html += '</div>';
+  html += '<p class="dashboard-report-link"><button class="text-link" onclick="go(\'reports\')">Open reports and AI marking tools →</button></p>';
   return html;
 }
-
 function assessmentsPage() {
   const hasObjective = bank.length > 0;
   const hasTheory = theoryBank.length > 0;
@@ -744,7 +730,7 @@ const a = state.active,
     record.review = [];
     for (let i = 0; i < a.questions.length; i++) {
       const q = a.questions[i];
-      review.push({
+      record.review.push({
         question: q.text,
         topic: q.topic,
         options: q.options,
@@ -763,7 +749,7 @@ const a = state.active,
   state.active = null;
   save();
   if (auto) alert("Time expired. Your saved responses have been submitted.");
-  go("reports");
+  go("dashboard");
 }
 
 /* ---------------- reports ---------------- */
