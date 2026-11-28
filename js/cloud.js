@@ -56,7 +56,7 @@ Rules:
       html += '<div class="cloud-list">';
       for (const q of quizzes) {
         const total = Array.isArray(q.questions) ? q.questions.length : 0;
-        const answered = Object.keys(q.answers || {}).length;
+        const answered = Math.max(Object.keys(q.answers || {}).length, Number(q.current_question || 0));
         const pct = total ? Math.round(answered / total * 100) : 0;
         const source = q.source_quiz_id ? sourceById.get(q.source_quiz_id) : null;
         const status = q.status || "not_started";
@@ -185,11 +185,13 @@ Rules:
     if (!active) return;
     remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     active.remaining_seconds = remaining;
-    await api("save_progress", { quizId: active.id, currentQuestion: current, answers, remainingSeconds: remaining, startedAt: active.started_at || new Date().toISOString() });
+    active.started_at = active.started_at || new Date().toISOString();
+    await api("save_progress", { quizId: active.id, currentQuestion: current, answers, remainingSeconds: remaining, startedAt: active.started_at });
     lastSavedAt = Date.now();
   }
   async function startQuiz(q) {
     active = q; current = Number(q.current_question || 0); answers = { ...(q.answers || {}) };
+    active.started_at = active.started_at || new Date().toISOString();
     remaining = q.status === "in_progress" ? Number(q.remaining_seconds) : Number(q.time_limit_seconds);
     if (remaining <= 0) remaining = Number(q.time_limit_seconds);
     deadline = Date.now() + remaining * 1000;
@@ -314,7 +316,19 @@ Rules:
   });
   const originalGo = window.go;
   if (typeof originalGo === "function") {
-    window.go = (page) => { originalGo(page); if (page === "dashboard" && window.assessmentCloudRequest) load().catch((e) => showMessage(e.message,true)); };
+    window.go = (page) => {
+      if (active) {
+        clearInterval(timer); timer = null;
+        saveProgress().catch(() => {}).finally(() => {
+          active = null;
+          originalGo(page);
+          if (page === "dashboard" && window.assessmentCloudRequest) load().catch((e) => showMessage(e.message,true));
+        });
+        return;
+      }
+      originalGo(page);
+      if (page === "dashboard" && window.assessmentCloudRequest) load().catch((e) => showMessage(e.message,true));
+    };
   }
   window.addEventListener("assessment:authenticated", () => load().catch((e) => console.error(e)));
   window.addEventListener("beforeunload", () => {
