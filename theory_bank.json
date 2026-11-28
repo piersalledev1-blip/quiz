@@ -1,0 +1,584 @@
+[
+  {
+    "id": "MAT101-TH-001",
+    "topic": "Sets",
+    "difficulty": "Intermediate",
+    "prompt": "Let U={1,2,3,4,5,6,7,8}, A={1,2,3,4} and B={3,4,5,6}. Find A∪B, A∩B, A\\B and (A∪B)′. State the universal set used.",
+    "parts": [
+      "Compute A∪B and A∩B.",
+      "Compute A\\B.",
+      "Find (A∪B)′ relative to the stated universal set."
+    ],
+    "marks": 8,
+    "marking_guidance": "List each set operation correctly (4); complement relative to U (2); clear notation (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-002",
+    "topic": "Sets",
+    "difficulty": "Intermediate",
+    "prompt": "For arbitrary sets A and B, prove De Morgan’s identity (A∪B)′=A′∩B′ using an element argument.",
+    "parts": [
+      "Let x be arbitrary and state what x∈(A∪B)′ means.",
+      "Use membership definitions and De Morgan’s laws for membership to show x∈A′∩B′.",
+      "Conclude the two sets are equal."
+    ],
+    "marks": 8,
+    "marking_guidance": "Assume arbitrary x (2); membership equivalences (4); conclude equality (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-003",
+    "topic": "Sets",
+    "difficulty": "Intermediate",
+    "prompt": "If |A|=24, |B|=19 and |A∩B|=7, find |A∪B| and the number in neither set when |U|=40.",
+    "parts": [
+      "Use inclusion–exclusion to calculate |A∪B|.",
+      "Use |U| to calculate how many elements belong to neither set."
+    ],
+    "marks": 8,
+    "marking_guidance": "Use inclusion–exclusion (3); union 36 (2); neither 4 (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-004",
+    "topic": "Real Number Systems",
+    "difficulty": "Intermediate",
+    "prompt": "Classify −√16, √7, 0.125 and 0.333… as integer/rational/irrational as appropriate. Explain repeating decimals.",
+    "parts": [
+      "Classify each number in the smallest applicable set(s).",
+      "Express 0.125 and 0.333… as fractions.",
+      "Explain why a repeating decimal is rational."
+    ],
+    "marks": 8,
+    "marking_guidance": "Correct classification (4); rational representations (2); explanation (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-005",
+    "topic": "Real Number Systems",
+    "difficulty": "Intermediate",
+    "prompt": "Simplify 3√12−√27+2√3 and state why the result is irrational.",
+    "parts": [
+      "Rewrite each radical in simplest form.",
+      "Combine like surds.",
+      "Explain why the resulting number is irrational."
+    ],
+    "marks": 8,
+    "marking_guidance": "Simplify radicals (4); result 4√3 (2); irrationality reasoning (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-006",
+    "topic": "Linear Functions",
+    "difficulty": "Intermediate",
+    "prompt": "Find the equation of the line through (−2,5) and (4,−1). Give its slope and intercepts.",
+    "parts": [
+      "Calculate the slope from the two points.",
+      "Find the line equation.",
+      "Find both intercepts."
+    ],
+    "marks": 8,
+    "marking_guidance": "Slope −1 (2); equation y=−x+3 (3); intercepts (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-007",
+    "topic": "Linear Functions",
+    "difficulty": "Intermediate",
+    "prompt": "A taxi charges a fixed 8-unit fee plus 3 units per kilometre. Write the cost function and find the cost for 12 km; interpret its slope and intercept.",
+    "parts": [
+      "Write a linear cost model in terms of distance d.",
+      "Calculate the cost for 12 km.",
+      "Interpret the slope and y-intercept in context."
+    ],
+    "marks": 8,
+    "marking_guidance": "Model C=8+3d (3); cost 44 (2); interpretations (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-008",
+    "topic": "Polynomial Functions",
+    "difficulty": "Intermediate",
+    "prompt": "Divide 2x³−3x²−11x+6 by x−3 using synthetic division. State quotient and remainder.",
+    "parts": [
+      "Set up synthetic division using the correct root.",
+      "State the quotient and remainder."
+    ],
+    "marks": 8,
+    "marking_guidance": "Correct setup (2); quotient 2x²+3x−2 (4); remainder 0 (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-009",
+    "topic": "Polynomial Functions",
+    "difficulty": "Intermediate",
+    "prompt": "Given p(x)=x³−4x²+x+6 and p(2)=0, factor p(x) completely.",
+    "parts": [
+      "Use p(2)=0 to identify a linear factor.",
+      "Divide or factor the remaining quadratic.",
+      "Write the complete factorisation."
+    ],
+    "marks": 8,
+    "marking_guidance": "Use factor theorem (2); divide by x−2 (3); factor completely (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-010",
+    "topic": "Quadratic Functions",
+    "difficulty": "Intermediate",
+    "prompt": "Complete the square for y=2x²−8x+3 and state the vertex and axis of symmetry.",
+    "parts": [
+      "Complete the square to write the function in vertex form.",
+      "Read off the vertex.",
+      "State the axis of symmetry."
+    ],
+    "marks": 8,
+    "marking_guidance": "Complete square accurately (4); vertex (2,−5) (2); axis x=2 (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-011",
+    "topic": "Quadratic Functions",
+    "difficulty": "Intermediate",
+    "prompt": "Solve x²−5x−14=0 by factoring and verify both roots.",
+    "parts": [
+      "Factor the quadratic.",
+      "State both roots.",
+      "Substitute each root to verify it."
+    ],
+    "marks": 8,
+    "marking_guidance": "Factor (x−7)(x+2) (3); roots 7,−2 (3); verification (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-012",
+    "topic": "Rational Functions",
+    "difficulty": "Intermediate",
+    "prompt": "Simplify (x²−9)/(x²−x−6), state all excluded values, and identify any removable discontinuity.",
+    "parts": [
+      "Factor numerator and denominator.",
+      "Simplify while retaining the original restrictions.",
+      "State excluded values and identify the removable discontinuity."
+    ],
+    "marks": 8,
+    "marking_guidance": "Factor numerator/denominator (3); simplify (2); exclusions x=3,−2 (2); hole at x=3 (1).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-013",
+    "topic": "Absolute Value and Radical Functions",
+    "difficulty": "Intermediate",
+    "prompt": "Solve |2x−3|=7 and represent the solution set on a number line.",
+    "parts": [
+      "Split the absolute-value equation into its two cases.",
+      "Solve both resulting equations.",
+      "Show the solution set on a number line."
+    ],
+    "marks": 8,
+    "marking_guidance": "Split into two cases (3); solutions −2,5 (3); number-line representation (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-014",
+    "topic": "Absolute Value and Radical Functions",
+    "difficulty": "Intermediate",
+    "prompt": "Determine the domain and range of f(x)=√(x−4)+2.",
+    "parts": [
+      "Apply the radicand restriction to find the domain.",
+      "Use the square-root range and vertical shift to find the range."
+    ],
+    "marks": 8,
+    "marking_guidance": "Domain x≥4 (3); range y≥2 (3); explain square-root restriction (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-015",
+    "topic": "Inequalities",
+    "difficulty": "Intermediate",
+    "prompt": "Solve −3<2x+1≤9 and express the answer in interval notation.",
+    "parts": [
+      "Isolate x in the strict lower inequality.",
+      "Isolate x in the inclusive upper inequality.",
+      "Combine the results in interval notation."
+    ],
+    "marks": 8,
+    "marking_guidance": "Isolate x without reversing sign (4); −2<x≤4 (2); interval (−2,4] (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-016",
+    "topic": "Inequalities",
+    "difficulty": "Intermediate",
+    "prompt": "Sketch the feasible region for x+y≤8, x≤5, y≤6, x,y≥0. List its vertices and evaluate P=3x+2y at each.",
+    "parts": [
+      "Draw the boundary lines and shade the feasible region.",
+      "Find all feasible vertices.",
+      "Evaluate P at each vertex and identify its maximum."
+    ],
+    "marks": 8,
+    "marking_guidance": "Correct boundary lines/region (3); vertices (3); objective evaluation (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-017",
+    "topic": "Linear Programming",
+    "difficulty": "Intermediate",
+    "prompt": "A workshop makes items A and B. Profit is 30 and 20 per item. Constraints are 2A+B≤100, A+2B≤80, A,B≥0. Find the maximum profit using corner points.",
+    "parts": [
+      "Write the objective function and constraints.",
+      "Find the feasible corner points, including the intersection of the two resource constraints.",
+      "Evaluate profit at each corner and state the maximum."
+    ],
+    "marks": 8,
+    "marking_guidance": "Model objective and constraints (2); feasible vertices (3); evaluate profit (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-018",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Intermediate",
+    "prompt": "Solve log₂(x−1)+log₂(x−3)=3, checking the domain and any extraneous roots.",
+    "parts": [
+      "State the domain restrictions before solving.",
+      "Combine the logarithms and solve the resulting equation.",
+      "Check candidates in the original equation and reject any invalid root."
+    ],
+    "marks": 8,
+    "marking_guidance": "Domain x>3 (2); combine logs and solve (4); reject invalid root (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-019",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Intermediate",
+    "prompt": "Solve 3^(2x−1)=27 and explain the exponent comparison.",
+    "parts": [
+      "Express 27 as a power of 3.",
+      "Equate exponents and solve for x.",
+      "Verify the result in the original equation."
+    ],
+    "marks": 8,
+    "marking_guidance": "Write 27=3³ (2); equate exponents (3); x=2 (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-020",
+    "topic": "Sequence and Series",
+    "difficulty": "Intermediate",
+    "prompt": "An arithmetic progression has first term 7 and common difference 4. Find its 20th term and the sum of its first 20 terms.",
+    "parts": [
+      "Calculate the 20th term of the progression.",
+      "Calculate the sum of the first 20 terms."
+    ],
+    "marks": 8,
+    "marking_guidance": "Use nth-term formula (3); term 83 (2); sum formula/result 900 (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-021",
+    "topic": "Sequence and Series",
+    "difficulty": "Intermediate",
+    "prompt": "A geometric series has first term 12 and common ratio 1/3. Find its sum to infinity and state the condition required.",
+    "parts": [
+      "State the convergence condition for a geometric series.",
+      "Apply the sum-to-infinity formula.",
+      "Give the sum and verify the condition is satisfied."
+    ],
+    "marks": 8,
+    "marking_guidance": "State |r|<1 (2); formula (3); sum 18 (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-022",
+    "topic": "Binomial Theorem",
+    "difficulty": "Intermediate",
+    "prompt": "Expand (2x−1)⁴ fully using the binomial theorem.",
+    "parts": [
+      "Identify the binomial coefficients for power 4.",
+      "Expand and simplify all terms.",
+      "Check the signs and powers in the final expansion."
+    ],
+    "marks": 8,
+    "marking_guidance": "Correct coefficients/powers (6); orderly expansion (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-023",
+    "topic": "Binomial Theorem",
+    "difficulty": "Intermediate",
+    "prompt": "Find the coefficient of x³ in (1+2x)⁵ and the first three terms of (1+x)^(1/2).",
+    "parts": [
+      "Use the general term to find the coefficient of x³.",
+      "Write the first three non-zero terms of (1+x)^(1/2).",
+      "State the range of x for which the infinite expansion is valid."
+    ],
+    "marks": 8,
+    "marking_guidance": "Coefficient 80 (3); binomial-series terms (5).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-024",
+    "topic": "Matrices",
+    "difficulty": "Intermediate",
+    "prompt": "For A=[[1,2],[3,5]], find det(A), A⁻¹ and verify AA⁻¹=I.",
+    "parts": [
+      "Calculate det(A).",
+      "Use the determinant and adjugate to find A⁻¹.",
+      "Multiply A by A⁻¹ to verify the identity matrix."
+    ],
+    "marks": 8,
+    "marking_guidance": "Determinant −1 (2); inverse correct (4); verification (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-025",
+    "topic": "Matrices",
+    "difficulty": "Intermediate",
+    "prompt": "Solve 2x+y=7 and x−y=2 using Cramer’s rule. Show determinants and check the solution.",
+    "parts": [
+      "Write the coefficient determinant.",
+      "Calculate the determinants needed for Cramer’s rule.",
+      "Find x and y and check them in both equations."
+    ],
+    "marks": 8,
+    "marking_guidance": "D,Dx,Dy (3); x=3,y=1 (3); check (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-026",
+    "topic": "Trigonometry",
+    "difficulty": "Intermediate",
+    "prompt": "Convert 225° to radians and evaluate sin, cos and tan exactly, giving the signs from its quadrant.",
+    "parts": [
+      "Convert 225° to radians.",
+      "Use the reference angle to find exact sine and cosine.",
+      "Find tangent and justify all signs using the quadrant."
+    ],
+    "marks": 8,
+    "marking_guidance": "Radians 5π/4 (2); exact values (3); quadrant signs (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-027",
+    "topic": "Trigonometry",
+    "difficulty": "Intermediate",
+    "prompt": "Solve 2cos²x−1=0 for 0≤x<2π.",
+    "parts": [
+      "Rewrite the equation using a double-angle identity.",
+      "Find the reference angles and all solutions in 0≤x<2π."
+    ],
+    "marks": 8,
+    "marking_guidance": "Use identity/equation (2); reference angles (2); all solutions π/4,3π/4,5π/4,7π/4 (4).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-028",
+    "topic": "Trigonometry",
+    "difficulty": "Intermediate",
+    "prompt": "Prove (1−cos 2x)/sin 2x=tan x where expressions are defined.",
+    "parts": [
+      "Rewrite sin 2x and 1−cos 2x using double-angle identities.",
+      "Simplify the ratio to tan x.",
+      "State the values for which the original expression is defined."
+    ],
+    "marks": 8,
+    "marking_guidance": "Use double-angle identities (4); simplify correctly (2); note domain restriction (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-029",
+    "topic": "Sets",
+    "difficulty": "Intermediate",
+    "prompt": "Let A={1,2,3}, B={2,4} and C={1,4}. Verify the distributive identity A∩(B∪C)=(A∩B)∪(A∩C) by evaluating both sides.",
+    "parts": [
+      "Evaluate B∪C and then A∩(B∪C).",
+      "Evaluate A∩B and A∩C.",
+      "Take their union and compare both sides."
+    ],
+    "marks": 6,
+    "marking_guidance": "Both sides equal {1,2}; correct unions/intersections (4); clear identity conclusion (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-030",
+    "topic": "Real Number Systems",
+    "difficulty": "Intermediate",
+    "prompt": "Arrange −√5, −2.1, −2, 0, √3 and 1.7 in ascending order. Justify the placement of the irrational numbers using decimal estimates.",
+    "parts": [
+      "Estimate the values of −√5 and √3.",
+      "Arrange all six numbers in ascending order.",
+      "Explain how the estimates establish the positions of the irrational numbers."
+    ],
+    "marks": 8,
+    "marking_guidance": "Correct ordering (4); suitable estimates or comparisons (2); clear justification (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-031",
+    "topic": "Linear Functions",
+    "difficulty": "Intermediate",
+    "prompt": "A line has x-intercept 4 and y-intercept −6. Find its equation in slope-intercept form and determine whether the point (2,−3) lies on it.",
+    "parts": [
+      "Use the intercepts to determine the line equation.",
+      "Substitute (2,−3) to test whether the point lies on the line."
+    ],
+    "marks": 8,
+    "marking_guidance": "Use intercepts to obtain slope 3/2 (3); equation y=3x/2−6 (2); substitution check (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-032",
+    "topic": "Polynomial Functions",
+    "difficulty": "Intermediate",
+    "prompt": "Use the remainder theorem to find the remainder when p(x)=2x³−x²−5x+4 is divided by x−2. Then state whether x−2 is a factor.",
+    "parts": [
+      "Apply the remainder theorem to calculate p(2).",
+      "State the remainder.",
+      "Use the result to decide whether x−2 is a factor."
+    ],
+    "marks": 10,
+    "marking_guidance": "Evaluate p(2)=6 (4); remainder 6 (2); conclude not a factor (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-033",
+    "topic": "Quadratic Functions",
+    "difficulty": "Intermediate",
+    "prompt": "For f(x)=x²+6x+5, find the roots, vertex and axis of symmetry. Explain how the roots relate to the graph.",
+    "parts": [
+      "Find and factor the quadratic to obtain its roots.",
+      "Complete the square or use the vertex formula to find the vertex.",
+      "State the axis of symmetry and explain how the roots appear on the graph."
+    ],
+    "marks": 8,
+    "marking_guidance": "Roots −1 and −5 (3); vertex (−3,−4) and axis x=−3 (3); graph interpretation (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-034",
+    "topic": "Rational Functions",
+    "difficulty": "Intermediate",
+    "prompt": "For f(x)=(x²−4)/(x²−x−2), factor and simplify the expression, state its domain, and explain the behaviour at any excluded value.",
+    "parts": [
+      "Factor and simplify the rational expression.",
+      "State the original domain restrictions.",
+      "Describe the behaviour at each excluded value, distinguishing a hole from an asymptote."
+    ],
+    "marks": 8,
+    "marking_guidance": "Factor and simplify to (x+2)/(x+1) (3); exclusions x=2,−1 (3); identify x=2 as removable hole and x=−1 as vertical asymptote (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-035",
+    "topic": "Absolute Value and Radical Functions",
+    "difficulty": "Intermediate",
+    "prompt": "Solve √(2x+3)=x. State the domain restriction, solve the resulting equation, and check every candidate in the original equation.",
+    "parts": [
+      "State the domain restriction imposed by the square root and by √(2x+3)=x.",
+      "Square carefully and solve the resulting equation.",
+      "Check every candidate in the original equation."
+    ],
+    "marks": 8,
+    "marking_guidance": "Domain x≥−3/2 and also x≥0 from equality (2); solve x²−2x−3=0 (3); retain x=3 only after checking (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-036",
+    "topic": "Inequalities",
+    "difficulty": "Intermediate",
+    "prompt": "Solve the compound inequality 2−3x<8 and 4x+1≤13. Give the intersection in interval notation and explain the endpoint inclusion.",
+    "parts": [
+      "Solve 2−3x<8, reversing the inequality when dividing by a negative.",
+      "Solve 4x+1≤13.",
+      "Intersect the solution sets and explain the endpoint inclusion."
+    ],
+    "marks": 8,
+    "marking_guidance": "Solve x>−2 (3); solve x≤3 (2); intersection (−2,3] with endpoint explanation (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-037",
+    "topic": "Linear Programming",
+    "difficulty": "Intermediate",
+    "prompt": "Maximise P=5x+4y subject to x+y≤10, 2x+y≤14, x≥0 and y≥0. Find all feasible corner points and show the objective values.",
+    "parts": [
+      "Find and list every feasible corner point.",
+      "Evaluate P=5x+4y at each corner.",
+      "State the maximum value and where it occurs."
+    ],
+    "marks": 8,
+    "marking_guidance": "Correct feasible vertices (4); objective evaluation (3); maximum P=44 at (4,6) (1).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-038",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Intermediate",
+    "prompt": "Solve log₃(x+1)−log₃(x−1)=1. State the domain, combine the logarithms and check the solution.",
+    "parts": [
+      "State the domain of both logarithms.",
+      "Use the quotient law and solve the resulting equation.",
+      "Check the candidate against the original domain."
+    ],
+    "marks": 8,
+    "marking_guidance": "Domain x>1 (2); combine and solve to x=2 (4); verify in original equation (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-039",
+    "topic": "Binomial Theorem",
+    "difficulty": "Intermediate",
+    "prompt": "Using the general term, find the term independent of x in (2x²−1/x)⁶. Show how you determine the required term.",
+    "parts": [
+      "Write the general term for the binomial expansion.",
+      "Determine which term has x-exponent zero.",
+      "Calculate the term independent of x."
+    ],
+    "marks": 8,
+    "marking_guidance": "Correct general term (3); exponent equation 12−3r=0 (3); r=4 term 240 (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-040",
+    "topic": "Sequence and Series",
+    "difficulty": "Intermediate",
+    "prompt": "A geometric progression has second term 6 and fifth term 162. Find possible common ratios and the first term, then state the sum of the first five terms for each valid progression.",
+    "parts": [
+      "Use the second and fifth terms to form equations for a and r.",
+      "Solve for all real common ratios and corresponding first terms.",
+      "Calculate the first-five-term sum for each valid progression."
+    ],
+    "marks": 8,
+    "marking_guidance": "Use ar =6 and ar⁴=162 to obtain r³=27 (3); r=3, a=2 (2); sum S₅=242 (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-041",
+    "topic": "Matrices",
+    "difficulty": "Intermediate",
+    "prompt": "For A=[[2,1],[5,3]], use the inverse-matrix method to solve 2x+y=7 and 5x+3y=18. Show the determinant, inverse and solution check.",
+    "parts": [
+      "Write the system as AX=B and calculate det(A).",
+      "Find A⁻¹ and use it to obtain the solution.",
+      "Substitute the solution into both original equations."
+    ],
+    "marks": 8,
+    "marking_guidance": "Matrix setup and determinant 1 (2); inverse (2); solution x=3,y=1 (2); verify both equations (2).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  },
+  {
+    "id": "MAT101-TH-042",
+    "topic": "Trigonometry",
+    "difficulty": "Intermediate",
+    "prompt": "Solve sin(2x)=√3/2 for 0≤x<2π. Give all solutions and explain how the interval for 2x is handled.",
+    "parts": [
+      "Find the angles 2x in the required interval.",
+      "Divide each angle by 2 and list all x in 0≤x<2π.",
+      "Explain why the interval for 2x must be 0≤2x<4π."
+    ],
+    "marks": 8,
+    "marking_guidance": "Set 2x in [0,4π) (2); reference angles and quadrants (3); four solutions x=π/6, π/3, 7π/6, 4π/3 (3).",
+    "source_note": "Original MAT 101 practice question. Subparts and indicative marking points are study guidance, not an official lecturer scheme."
+  }
+]

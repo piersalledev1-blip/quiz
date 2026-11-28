@@ -1,0 +1,1804 @@
+[
+  {
+    "id": "MAT101-RAT-01",
+    "topic": "Rational Functions",
+    "difficulty": "Easy",
+    "text": "Domain exclusion of 1/(x−3)?",
+    "options": [
+      "−3",
+      "0",
+      "1",
+      "x=3"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Domain exclusion of 1/(x−3)?",
+    "answer_text": "x=3",
+    "explanation": "Denominator is zero at x=3."
+  },
+  {
+    "id": "MAT101-RAT-02",
+    "topic": "Rational Functions",
+    "difficulty": "Easy",
+    "text": "Vertical asymptote of 2/(x+4)?",
+    "options": [
+      "x=4",
+      "y=−4",
+      "y=2",
+      "x=−4"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Vertical asymptote of 2/(x+4)?",
+    "answer_text": "x=−4",
+    "explanation": "Set denominator to zero."
+  },
+  {
+    "id": "MAT101-RAT-03",
+    "topic": "Rational Functions",
+    "difficulty": "Easy",
+    "text": "Simplify (x²−9)/(x−3), x≠3.",
+    "options": [
+      "x−3",
+      "x²+3",
+      "x+9",
+      "x+3"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Simplify (x²−9)/(x−3), x≠3.",
+    "answer_text": "x+3",
+    "explanation": "Factor and cancel."
+  },
+  {
+    "id": "MAT101-RAT-04",
+    "topic": "Rational Functions",
+    "difficulty": "Easy",
+    "text": "Horizontal asymptote of 5/(x²+1)?",
+    "options": [
+      "y=5",
+      "x=0",
+      "y=1",
+      "y=0"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Horizontal asymptote of 5/(x²+1)?",
+    "answer_text": "y=0",
+    "explanation": "Denominator degree is larger."
+  },
+  {
+    "id": "MAT101-RAT-05",
+    "topic": "Rational Functions",
+    "difficulty": "Easy",
+    "text": "x-intercept of (x−2)/(x+1)?",
+    "options": [
+      "x=−1",
+      "x=0",
+      "x=−2",
+      "x=2"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "x-intercept of (x−2)/(x+1)?",
+    "answer_text": "x=2",
+    "explanation": "Set numerator to zero."
+  },
+  {
+    "id": "MAT101-RAT-06",
+    "topic": "Rational Functions",
+    "difficulty": "Easy",
+    "text": "Vertical asymptote of (x+1)/(x−5)?",
+    "options": [
+      "x=−1",
+      "y=5",
+      "x=−5",
+      "x=5"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Vertical asymptote of (x+1)/(x−5)?",
+    "answer_text": "x=5",
+    "explanation": "Denominator zero."
+  },
+  {
+    "id": "MAT101-RAT-07",
+    "topic": "Rational Functions",
+    "difficulty": "Easy",
+    "text": "Hole in (x²−4)/(x−2)?",
+    "options": [
+      "x=−2",
+      "x=0",
+      "x=4",
+      "x=2"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Hole in (x²−4)/(x−2)?",
+    "answer_text": "x=2",
+    "explanation": "Cancellation leaves an excluded value."
+  },
+  {
+    "id": "MAT101-RAT-08",
+    "topic": "Rational Functions",
+    "difficulty": "Easy",
+    "text": "Simplify 1/x+1/(2x).",
+    "options": [
+      "2/x",
+      "1/(3x)",
+      "3/x",
+      "3/(2x)"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Simplify 1/x+1/(2x).",
+    "answer_text": "3/(2x)",
+    "explanation": "Common denominator."
+  },
+  {
+    "id": "MAT101-RAT-09",
+    "topic": "Rational Functions",
+    "difficulty": "Easy",
+    "text": "Solve 1/(x−1)=2.",
+    "options": [
+      "x=1",
+      "x=−1",
+      "x=2",
+      "x=3/2"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Solve 1/(x−1)=2.",
+    "answer_text": "x=3/2",
+    "explanation": "Solve algebraically."
+  },
+  {
+    "id": "MAT101-RAT-10",
+    "topic": "Rational Functions",
+    "difficulty": "Easy",
+    "text": "Horizontal asymptote of (3x+1)/(x−2)?",
+    "options": [
+      "y=1",
+      "y=−2",
+      "x=3",
+      "y=3"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Horizontal asymptote of (3x+1)/(x−2)?",
+    "answer_text": "y=3",
+    "explanation": "Ratio of leading coefficients."
+  },
+  {
+    "id": "MAT101-IND-01",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Easy",
+    "text": "2³×2⁴=?",
+    "options": [
+      "2¹²",
+      "2¹",
+      "2⁴",
+      "2⁷"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "2³×2⁴=?",
+    "answer_text": "2⁷",
+    "explanation": "Add exponents."
+  },
+  {
+    "id": "MAT101-IND-02",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Easy",
+    "text": "(x⁵)²=?",
+    "options": [
+      "x⁷",
+      "x³",
+      "2x⁵",
+      "x¹⁰"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "(x⁵)²=?",
+    "answer_text": "x¹⁰",
+    "explanation": "Multiply exponents."
+  },
+  {
+    "id": "MAT101-IND-03",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Easy",
+    "text": "log₂8=?",
+    "options": [
+      "2",
+      "4",
+      "8",
+      "3"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "log₂8=?",
+    "answer_text": "3",
+    "explanation": "2³=8."
+  },
+  {
+    "id": "MAT101-IND-04",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Easy",
+    "text": "log₁₀1000=?",
+    "options": [
+      "2",
+      "10",
+      "100",
+      "3"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "log₁₀1000=?",
+    "answer_text": "3",
+    "explanation": "10³=1000."
+  },
+  {
+    "id": "MAT101-IND-05",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Easy",
+    "text": "5⁰=?",
+    "options": [
+      "0",
+      "5",
+      "−1",
+      "1"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "5⁰=?",
+    "answer_text": "1",
+    "explanation": "Nonzero base power zero."
+  },
+  {
+    "id": "MAT101-IND-06",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Easy",
+    "text": "Rewrite log₃81 as exponent form.",
+    "options": [
+      "4³=81",
+      "3²=81",
+      "81³=4",
+      "3⁴=81"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Rewrite log₃81 as exponent form.",
+    "answer_text": "3⁴=81",
+    "explanation": "Logarithm defines exponent."
+  },
+  {
+    "id": "MAT101-IND-07",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Easy",
+    "text": "Solve 2ˣ=16.",
+    "options": [
+      "x=2",
+      "x=8",
+      "x=16",
+      "x=4"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Solve 2ˣ=16.",
+    "answer_text": "x=4",
+    "explanation": "16=2⁴."
+  },
+  {
+    "id": "MAT101-IND-08",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Easy",
+    "text": "9^(1/2)=?",
+    "options": [
+      "9",
+      "1/3",
+      "81",
+      "3"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "9^(1/2)=?",
+    "answer_text": "3",
+    "explanation": "Square root."
+  },
+  {
+    "id": "MAT101-IND-09",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Easy",
+    "text": "log(ab)=?",
+    "options": [
+      "log(a+b)",
+      "log a−log b",
+      "log a/log b",
+      "log a+log b"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "log(ab)=?",
+    "answer_text": "log a+log b",
+    "explanation": "Product law."
+  },
+  {
+    "id": "MAT101-IND-10",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Easy",
+    "text": "log₅1=?",
+    "options": [
+      "1",
+      "5",
+      "−1",
+      "0"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "log₅1=?",
+    "answer_text": "0",
+    "explanation": "5⁰=1."
+  },
+  {
+    "id": "MAT101-SEQ-01",
+    "topic": "Sequence and Series",
+    "difficulty": "Easy",
+    "text": "Common difference of 4,7,10,13?",
+    "options": [
+      "4",
+      "7",
+      "−3",
+      "3"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Common difference of 4,7,10,13?",
+    "answer_text": "3",
+    "explanation": "Subtract adjacent terms."
+  },
+  {
+    "id": "MAT101-SEQ-02",
+    "topic": "Sequence and Series",
+    "difficulty": "Easy",
+    "text": "6th term of AP 2,5,8,…?",
+    "options": [
+      "14",
+      "20",
+      "16",
+      "17"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "6th term of AP 2,5,8,…?",
+    "answer_text": "17",
+    "explanation": "a₆=2+5(3)."
+  },
+  {
+    "id": "MAT101-SEQ-03",
+    "topic": "Sequence and Series",
+    "difficulty": "Easy",
+    "text": "Sum of first 5 positive integers?",
+    "options": [
+      "10",
+      "20",
+      "5",
+      "15"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Sum of first 5 positive integers?",
+    "answer_text": "15",
+    "explanation": "1+2+3+4+5."
+  },
+  {
+    "id": "MAT101-SEQ-04",
+    "topic": "Sequence and Series",
+    "difficulty": "Easy",
+    "text": "Ratio of GP 3,6,12,…?",
+    "options": [
+      "3",
+      "6",
+      "−2",
+      "2"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Ratio of GP 3,6,12,…?",
+    "answer_text": "2",
+    "explanation": "Divide adjacent terms."
+  },
+  {
+    "id": "MAT101-SEQ-05",
+    "topic": "Sequence and Series",
+    "difficulty": "Easy",
+    "text": "5th term of GP 2,4,8,…?",
+    "options": [
+      "16",
+      "24",
+      "30",
+      "32"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "5th term of GP 2,4,8,…?",
+    "answer_text": "32",
+    "explanation": "2×2⁴."
+  },
+  {
+    "id": "MAT101-SEQ-06",
+    "topic": "Sequence and Series",
+    "difficulty": "Easy",
+    "text": "AP a=5,d=2, nth term?",
+    "options": [
+      "5n+2",
+      "2n+5",
+      "2n−3",
+      "2n+3"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "AP a=5,d=2, nth term?",
+    "answer_text": "2n+3",
+    "explanation": "a+(n−1)d."
+  },
+  {
+    "id": "MAT101-SEQ-07",
+    "topic": "Sequence and Series",
+    "difficulty": "Easy",
+    "text": "Sum of 1,3,9,27?",
+    "options": [
+      "36",
+      "39",
+      "30",
+      "40"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Sum of 1,3,9,27?",
+    "answer_text": "40",
+    "explanation": "Add the four terms."
+  },
+  {
+    "id": "MAT101-SEQ-08",
+    "topic": "Sequence and Series",
+    "difficulty": "Easy",
+    "text": "4th term AP a=7,d=−2?",
+    "options": [
+      "3",
+      "−1",
+      "−2",
+      "1"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "4th term AP a=7,d=−2?",
+    "answer_text": "1",
+    "explanation": "7+3(−2)."
+  },
+  {
+    "id": "MAT101-SEQ-09",
+    "topic": "Sequence and Series",
+    "difficulty": "Easy",
+    "text": "Ratio of 1,1/2,1/4,1/8?",
+    "options": [
+      "2",
+      "−1/2",
+      "1/4",
+      "1/2"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Ratio of 1,1/2,1/4,1/8?",
+    "answer_text": "1/2",
+    "explanation": "Each term halves."
+  },
+  {
+    "id": "MAT101-SEQ-10",
+    "topic": "Sequence and Series",
+    "difficulty": "Easy",
+    "text": "AP sum formula?",
+    "options": [
+      "Sₙ=arⁿ",
+      "Sₙ=a+(n−1)d",
+      "Sₙ=n(a+d)",
+      "Sₙ=n/2[2a+(n−1)d]"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "AP sum formula?",
+    "answer_text": "Sₙ=n/2[2a+(n−1)d]",
+    "explanation": "Standard sum formula."
+  },
+  {
+    "id": "MAT101-BIN-01",
+    "topic": "Binomial Theorem",
+    "difficulty": "Easy",
+    "text": "(x+1)² expansion?",
+    "options": [
+      "x²+1",
+      "x²−2x+1",
+      "2x²+1",
+      "x²+2x+1"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "(x+1)² expansion?",
+    "answer_text": "x²+2x+1",
+    "explanation": "Square identity."
+  },
+  {
+    "id": "MAT101-BIN-02",
+    "topic": "Binomial Theorem",
+    "difficulty": "Easy",
+    "text": "Coefficient of x in (1+x)³?",
+    "options": [
+      "1",
+      "2",
+      "4",
+      "3"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Coefficient of x in (1+x)³?",
+    "answer_text": "3",
+    "explanation": "Binomial coefficient."
+  },
+  {
+    "id": "MAT101-BIN-03",
+    "topic": "Binomial Theorem",
+    "difficulty": "Easy",
+    "text": "Terms in (a+b)⁴ expansion?",
+    "options": [
+      "4",
+      "6",
+      "8",
+      "5"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Terms in (a+b)⁴ expansion?",
+    "answer_text": "5",
+    "explanation": "n+1 terms."
+  },
+  {
+    "id": "MAT101-BIN-04",
+    "topic": "Binomial Theorem",
+    "difficulty": "Easy",
+    "text": "Constant term of (x+2)²?",
+    "options": [
+      "2",
+      "0",
+      "2x",
+      "4"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Constant term of (x+2)²?",
+    "answer_text": "4",
+    "explanation": "2²."
+  },
+  {
+    "id": "MAT101-BIN-05",
+    "topic": "Binomial Theorem",
+    "difficulty": "Easy",
+    "text": "Coefficient of x² in (1+x)⁴?",
+    "options": [
+      "4",
+      "5",
+      "8",
+      "6"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Coefficient of x² in (1+x)⁴?",
+    "answer_text": "6",
+    "explanation": "C(4,2)."
+  },
+  {
+    "id": "MAT101-BIN-06",
+    "topic": "Binomial Theorem",
+    "difficulty": "Easy",
+    "text": "(1−x)² expansion?",
+    "options": [
+      "1−x²",
+      "1+2x+x²",
+      "1−2x",
+      "1−2x+x²"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "(1−x)² expansion?",
+    "answer_text": "1−2x+x²",
+    "explanation": "Square identity."
+  },
+  {
+    "id": "MAT101-BIN-07",
+    "topic": "Binomial Theorem",
+    "difficulty": "Easy",
+    "text": "First three terms of (1+x)⁵?",
+    "options": [
+      "1+x+5x²",
+      "1+10x+5x²",
+      "1−5x+10x²",
+      "1+5x+10x²"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "First three terms of (1+x)⁵?",
+    "answer_text": "1+5x+10x²",
+    "explanation": "Binomial coefficients."
+  },
+  {
+    "id": "MAT101-BIN-08",
+    "topic": "Binomial Theorem",
+    "difficulty": "Easy",
+    "text": "General term of (a+b)ⁿ?",
+    "options": [
+      "C(r,n)aʳbⁿ",
+      "na+b",
+      "aⁿ+bⁿ",
+      "C(n,r)aⁿ⁻ʳbʳ"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "General term of (a+b)ⁿ?",
+    "answer_text": "C(n,r)aⁿ⁻ʳbʳ",
+    "explanation": "General binomial term."
+  },
+  {
+    "id": "MAT101-BIN-09",
+    "topic": "Binomial Theorem",
+    "difficulty": "Easy",
+    "text": "Coefficient x³ in (1+x)⁶?",
+    "options": [
+      "15",
+      "18",
+      "30",
+      "20"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Coefficient x³ in (1+x)⁶?",
+    "answer_text": "20",
+    "explanation": "C(6,3)."
+  },
+  {
+    "id": "MAT101-BIN-10",
+    "topic": "Binomial Theorem",
+    "difficulty": "Easy",
+    "text": "Terms in (a+b)ⁿ for integer n≥0?",
+    "options": [
+      "n",
+      "2n",
+      "n−1",
+      "n+1"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Terms in (a+b)ⁿ for integer n≥0?",
+    "answer_text": "n+1",
+    "explanation": "Indices from 0 to n."
+  },
+  {
+    "id": "MAT101-LIN-01",
+    "topic": "Linear Programming",
+    "difficulty": "Easy",
+    "text": "Feasible points satisfy what?",
+    "options": [
+      "Only objective",
+      "At least one constraint",
+      "No constraints",
+      "All constraints"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Feasible points satisfy what?",
+    "answer_text": "All constraints",
+    "explanation": "They satisfy all restrictions."
+  },
+  {
+    "id": "MAT101-LIN-02",
+    "topic": "Linear Programming",
+    "difficulty": "Easy",
+    "text": "Objective function is what?",
+    "options": [
+      "Quadratic expression",
+      "Nonlinear expression",
+      "Constraint only",
+      "Linear quantity to optimize"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Objective function is what?",
+    "answer_text": "Linear quantity to optimize",
+    "explanation": "Maximize or minimize."
+  },
+  {
+    "id": "MAT101-LIN-03",
+    "topic": "Linear Programming",
+    "difficulty": "Easy",
+    "text": "x≥0 is a:",
+    "options": [
+      "Objective",
+      "Equality",
+      "Slope",
+      "Non-negativity constraint"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "x≥0 is a:",
+    "answer_text": "Non-negativity constraint",
+    "explanation": "Variable constrained nonnegative."
+  },
+  {
+    "id": "MAT101-LIN-04",
+    "topic": "Linear Programming",
+    "difficulty": "Easy",
+    "text": "Boundary of x+y≤6?",
+    "options": [
+      "x−y=6",
+      "x+y≥6",
+      "xy=6",
+      "x+y=6"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Boundary of x+y≤6?",
+    "answer_text": "x+y=6",
+    "explanation": "Replace inequality with equality."
+  },
+  {
+    "id": "MAT101-LIN-05",
+    "topic": "Linear Programming",
+    "difficulty": "Easy",
+    "text": "Feasible region bounded by:",
+    "options": [
+      "Only axes",
+      "Objective alone",
+      "Random points",
+      "Constraint boundaries"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Feasible region bounded by:",
+    "answer_text": "Constraint boundaries",
+    "explanation": "Constraints define it."
+  },
+  {
+    "id": "MAT101-LIN-06",
+    "topic": "Linear Programming",
+    "difficulty": "Easy",
+    "text": "For polygonal bounded LP optimum, test:",
+    "options": [
+      "Every interior point",
+      "Only origin",
+      "Largest x only",
+      "Corner vertices"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "For polygonal bounded LP optimum, test:",
+    "answer_text": "Corner vertices",
+    "explanation": "Optimum occurs at a vertex."
+  },
+  {
+    "id": "MAT101-LIN-07",
+    "topic": "Linear Programming",
+    "difficulty": "Easy",
+    "text": "x≥0,y≥0 means first:",
+    "options": [
+      "Third",
+      "Second",
+      "Fourth",
+      "Quadrant"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "x≥0,y≥0 means first:",
+    "answer_text": "Quadrant",
+    "explanation": "Both nonnegative."
+  },
+  {
+    "id": "MAT101-LIN-08",
+    "topic": "Linear Programming",
+    "difficulty": "Easy",
+    "text": "Y-intercept of 2x+y=8?",
+    "options": [
+      "2",
+      "4",
+      "−8",
+      "8"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Y-intercept of 2x+y=8?",
+    "answer_text": "8",
+    "explanation": "Set x=0."
+  },
+  {
+    "id": "MAT101-LIN-09",
+    "topic": "Linear Programming",
+    "difficulty": "Easy",
+    "text": "Empty feasible region means:",
+    "options": [
+      "Unbounded",
+      "Optimal",
+      "Redundant",
+      "Infeasible"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Empty feasible region means:",
+    "answer_text": "Infeasible",
+    "explanation": "No solution satisfies constraints."
+  },
+  {
+    "id": "MAT101-LIN-10",
+    "topic": "Linear Programming",
+    "difficulty": "Easy",
+    "text": "Objective grows without bound means:",
+    "options": [
+      "Infeasible",
+      "Unique",
+      "Redundant",
+      "Unbounded"
+    ],
+    "answer": 3,
+    "source": "Original practice item aligned to MAT 101 topic outline; not copied from source materials.",
+    "question": "Objective grows without bound means:",
+    "answer_text": "Unbounded",
+    "explanation": "No finite optimum."
+  },
+  {
+    "id": "MAT101-IND-VAR001",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Medium",
+    "text": "Evaluate log_3(27).",
+    "options": [
+      "4",
+      "3",
+      "8",
+      "2"
+    ],
+    "answer": 1,
+    "source": "Original parameterized practice variant; needs instructor review.",
+    "question": "Evaluate log_3(27).",
+    "answer_text": "3",
+    "explanation": "Since 3^3=27, the logarithm equals 3."
+  },
+  {
+    "id": "MAT101-SET-001",
+    "topic": "Sets",
+    "difficulty": "Medium",
+    "text": "If A has 2 elements and B has 3 elements and A∩B=∅, how many elements are in A∪B?",
+    "options": [
+      "2",
+      "3",
+      "5",
+      "6"
+    ],
+    "answer": 2,
+    "source": "Original practice question aligned to topic outline; requires lecturer/source verification.",
+    "question": "If A has 2 elements and B has 3 elements and A∩B=∅, how many elements are in A∪B?",
+    "answer_text": "5",
+    "explanation": "For disjoint sets, the union cardinality is the sum of cardinalities."
+  },
+  {
+    "id": "MAT101-LIN-001",
+    "topic": "Linear Functions",
+    "difficulty": "Medium",
+    "text": "For y=-2x+(-3), find y when x=2.",
+    "options": [
+      "-5",
+      "-3",
+      "-9",
+      "-7"
+    ],
+    "answer": 3,
+    "source": "Original practice question aligned to topic outline; requires lecturer/source verification.",
+    "question": "For y=-2x+(-3), find y when x=2.",
+    "answer_text": "-7",
+    "explanation": "Substitute x=2: y=-2(2)+(-3)=-7."
+  },
+  {
+    "id": "MAT101-POL-001",
+    "topic": "Polynomial Functions",
+    "difficulty": "Medium",
+    "text": "What is the degree of the polynomial 4x^3+3x−7?",
+    "options": [
+      "2",
+      "3",
+      "7",
+      "4"
+    ],
+    "answer": 1,
+    "source": "Original practice question aligned to topic outline; requires lecturer/source verification.",
+    "question": "What is the degree of the polynomial 4x^3+3x−7?",
+    "answer_text": "3",
+    "explanation": "The degree is the highest exponent with a nonzero coefficient."
+  },
+  {
+    "id": "MAT101-QUA-002",
+    "topic": "Quadratic Functions",
+    "difficulty": "Hard",
+    "text": "Find the discriminant of x²−3x+1=0.",
+    "options": [
+      "9",
+      "-5",
+      "5",
+      "13"
+    ],
+    "answer": 2,
+    "source": "Original practice question aligned to topic outline; requires lecturer/source verification.",
+    "question": "Find the discriminant of x²−3x+1=0.",
+    "answer_text": "5",
+    "explanation": "For ax²+bx+c, the discriminant is b²−4ac."
+  },
+  {
+    "id": "MAT101-RNS-01",
+    "topic": "Real Number Systems",
+    "difficulty": "Easy",
+    "text": "Which number is irrational?",
+    "options": [
+      "0.25",
+      "√9",
+      "√2",
+      "−4"
+    ],
+    "answer": 2,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "√2 is irrational.",
+    "question": "Which number is irrational?",
+    "answer_text": "√2"
+  },
+  {
+    "id": "MAT101-RNS-02",
+    "topic": "Real Number Systems",
+    "difficulty": "Easy",
+    "text": "Which is a rational number?",
+    "options": [
+      "√5",
+      "π",
+      "0.333…",
+      "√7"
+    ],
+    "answer": 2,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Repeating decimals are rational.",
+    "question": "Which is a rational number?",
+    "answer_text": "0.333…"
+  },
+  {
+    "id": "MAT101-RNS-03",
+    "topic": "Real Number Systems",
+    "difficulty": "Easy",
+    "text": "Simplify |−8|.",
+    "options": [
+      "−8",
+      "8",
+      "0",
+      "1"
+    ],
+    "answer": 1,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Absolute value is nonnegative.",
+    "question": "Simplify |−8|.",
+    "answer_text": "8"
+  },
+  {
+    "id": "MAT101-RNS-04",
+    "topic": "Real Number Systems",
+    "difficulty": "Easy",
+    "text": "Which is an integer?",
+    "options": [
+      "2.5",
+      "√3",
+      "−6",
+      "1/4"
+    ],
+    "answer": 2,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "−6 is an integer.",
+    "question": "Which is an integer?",
+    "answer_text": "−6"
+  },
+  {
+    "id": "MAT101-RNS-05",
+    "topic": "Real Number Systems",
+    "difficulty": "Easy",
+    "text": "Compute 3/4 + 1/4.",
+    "options": [
+      "1/2",
+      "1",
+      "2",
+      "3/4"
+    ],
+    "answer": 1,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Add numerators with common denominator.",
+    "question": "Compute 3/4 + 1/4.",
+    "answer_text": "1"
+  },
+  {
+    "id": "MAT101-RNS-06",
+    "topic": "Real Number Systems",
+    "difficulty": "Easy",
+    "text": "Order −2, 0, 3 from least to greatest.",
+    "options": [
+      "0,−2,3",
+      "3,0,−2",
+      "−2,0,3",
+      "−2,3,0"
+    ],
+    "answer": 2,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "The ordering is −2, 0, 3.",
+    "question": "Order −2, 0, 3 from least to greatest.",
+    "answer_text": "−2,0,3"
+  },
+  {
+    "id": "MAT101-RNS-07",
+    "topic": "Real Number Systems",
+    "difficulty": "Easy",
+    "text": "Which is a natural number?",
+    "options": [
+      "−1",
+      "0.5",
+      "4",
+      "√2"
+    ],
+    "answer": 2,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "4 is a natural number under the usual positive-integer convention.",
+    "question": "Which is a natural number?",
+    "answer_text": "4"
+  },
+  {
+    "id": "MAT101-RNS-08",
+    "topic": "Real Number Systems",
+    "difficulty": "Easy",
+    "text": "Simplify 2−5.",
+    "options": [
+      "3",
+      "−3",
+      "7",
+      "−7"
+    ],
+    "answer": 1,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Subtracting gives −3.",
+    "question": "Simplify 2−5.",
+    "answer_text": "−3"
+  },
+  {
+    "id": "MAT101-RNS-09",
+    "topic": "Real Number Systems",
+    "difficulty": "Easy",
+    "text": "Which expression is undefined over the reals?",
+    "options": [
+      "√4",
+      "√0",
+      "√−1",
+      "√9"
+    ],
+    "answer": 2,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Negative square roots are not real.",
+    "question": "Which expression is undefined over the reals?",
+    "answer_text": "√−1"
+  },
+  {
+    "id": "MAT101-RNS-10",
+    "topic": "Real Number Systems",
+    "difficulty": "Easy",
+    "text": "Evaluate (−3)².",
+    "options": [
+      "−9",
+      "6",
+      "9",
+      "−6"
+    ],
+    "answer": 2,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Squaring a negative yields a positive.",
+    "question": "Evaluate (−3)².",
+    "answer_text": "9"
+  },
+  {
+    "id": "MAT101-RNS-11",
+    "topic": "Real Number Systems",
+    "difficulty": "Medium",
+    "text": "Simplify √50.",
+    "options": [
+      "5√2",
+      "2√5",
+      "10√5",
+      "25√2"
+    ],
+    "answer": 0,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "√50=√(25·2)=5√2.",
+    "question": "Simplify √50.",
+    "answer_text": "5√2"
+  },
+  {
+    "id": "MAT101-RNS-12",
+    "topic": "Real Number Systems",
+    "difficulty": "Medium",
+    "text": "Compute 2/3 × 9/4.",
+    "options": [
+      "3/2",
+      "2/3",
+      "6",
+      "9/8"
+    ],
+    "answer": 0,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Multiply and simplify to 3/2.",
+    "question": "Compute 2/3 × 9/4.",
+    "answer_text": "3/2"
+  },
+  {
+    "id": "MAT101-RNS-13",
+    "topic": "Real Number Systems",
+    "difficulty": "Medium",
+    "text": "Solve |x|=5.",
+    "options": [
+      "x=5 only",
+      "x=−5 only",
+      "x=±5",
+      "x=0"
+    ],
+    "answer": 2,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Both −5 and 5 have absolute value 5.",
+    "question": "Solve |x|=5.",
+    "answer_text": "x=±5"
+  },
+  {
+    "id": "MAT101-RNS-14",
+    "topic": "Real Number Systems",
+    "difficulty": "Medium",
+    "text": "Simplify 3√2+2√2.",
+    "options": [
+      "5√2",
+      "6√2",
+      "√10",
+      "5√4"
+    ],
+    "answer": 0,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Combine like radicals.",
+    "question": "Simplify 3√2+2√2.",
+    "answer_text": "5√2"
+  },
+  {
+    "id": "MAT101-RNS-15",
+    "topic": "Real Number Systems",
+    "difficulty": "Medium",
+    "text": "Evaluate 4⁻¹.",
+    "options": [
+      "−4",
+      "1/4",
+      "4",
+      "0"
+    ],
+    "answer": 1,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Negative exponent means reciprocal.",
+    "question": "Evaluate 4⁻¹.",
+    "answer_text": "1/4"
+  },
+  {
+    "id": "MAT101-RNS-16",
+    "topic": "Real Number Systems",
+    "difficulty": "Medium",
+    "text": "Which is larger?",
+    "options": [
+      "−1/2",
+      "−2/3",
+      "Equal",
+      "Cannot tell"
+    ],
+    "answer": 0,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "−1/2 is closer to zero.",
+    "question": "Which is larger?",
+    "answer_text": "−1/2"
+  },
+  {
+    "id": "MAT101-RNS-17",
+    "topic": "Real Number Systems",
+    "difficulty": "Medium",
+    "text": "Compute 0.2×0.5.",
+    "options": [
+      "0.1",
+      "1",
+      "0.25",
+      "0.7"
+    ],
+    "answer": 0,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Multiply the decimal values.",
+    "question": "Compute 0.2×0.5.",
+    "answer_text": "0.1"
+  },
+  {
+    "id": "MAT101-RNS-18",
+    "topic": "Real Number Systems",
+    "difficulty": "Medium",
+    "text": "Rationalize 1/√3.",
+    "options": [
+      "√3",
+      "3√3",
+      "√3/3",
+      "1/3"
+    ],
+    "answer": 2,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "Multiply numerator and denominator by √3.",
+    "question": "Rationalize 1/√3.",
+    "answer_text": "√3/3"
+  },
+  {
+    "id": "MAT101-RNS-19",
+    "topic": "Real Number Systems",
+    "difficulty": "Medium",
+    "text": "Simplify 7/12−1/4.",
+    "options": [
+      "1/3",
+      "1/2",
+      "2/3",
+      "1/4"
+    ],
+    "answer": 0,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "1/4=3/12; difference 4/12=1/3.",
+    "question": "Simplify 7/12−1/4.",
+    "answer_text": "1/3"
+  },
+  {
+    "id": "MAT101-RNS-20",
+    "topic": "Real Number Systems",
+    "difficulty": "Medium",
+    "text": "Evaluate √16+√25.",
+    "options": [
+      "9",
+      "41",
+      "7",
+      "10"
+    ],
+    "answer": 0,
+    "source": "Original practice item; topic aligned to MAT 101 outline.",
+    "explanation": "4+5=9.",
+    "question": "Evaluate √16+√25.",
+    "answer_text": "9"
+  },
+  {
+    "id": "MAT101-MAT-01",
+    "topic": "Matrices",
+    "difficulty": "Easy",
+    "question": "If A=[[1,2],[3,4]], what is det(A)?",
+    "text": "If A=[[1,2],[3,4]], what is det(A)?",
+    "options": [
+      "−2",
+      "2",
+      "10",
+      "−10"
+    ],
+    "answer": 0,
+    "answer_text": "−2",
+    "explanation": "det(A)=1·4−2·3=−2.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-MAT-02",
+    "topic": "Matrices",
+    "difficulty": "Medium",
+    "question": "Solve 2x+y=5 and x−y=1 using elimination.",
+    "text": "Solve 2x+y=5 and x−y=1 using elimination.",
+    "options": [
+      "x=2,y=1",
+      "x=1,y=3",
+      "x=3,y=−1",
+      "x=2,y=3"
+    ],
+    "answer": 0,
+    "answer_text": "x=2,y=1",
+    "explanation": "Add the equations: 3x=6, so x=2; then y=1.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-MAT-03",
+    "topic": "Matrices",
+    "difficulty": "Medium",
+    "question": "For A=[[2,1],[5,3]], what is A⁻¹?",
+    "text": "For A=[[2,1],[5,3]], what is A⁻¹?",
+    "options": [
+      "[[3,−1],[−5,2]]",
+      "[[2,−1],[−5,3]]",
+      "[[3,1],[5,2]]",
+      "[[−3,1],[5,−2]]"
+    ],
+    "answer": 0,
+    "answer_text": "[[3,−1],[−5,2]]",
+    "explanation": "The determinant is 6−5=1; inverse is [[d,−b],[−c,a]]/det.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-MAT-04",
+    "topic": "Matrices",
+    "difficulty": "Hard",
+    "question": "Using Cramer’s rule, solve 2x+y=7 and x−y=2.",
+    "text": "Using Cramer’s rule, solve 2x+y=7 and x−y=2.",
+    "options": [
+      "x=3,y=1",
+      "x=1,y=5",
+      "x=2,y=3",
+      "x=4,y=−1"
+    ],
+    "answer": 0,
+    "answer_text": "x=3,y=1",
+    "explanation": "D=−3, Dx=−9 and Dy=−3, hence x=3 and y=1.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-TRI-01",
+    "topic": "Trigonometry",
+    "difficulty": "Easy",
+    "question": "Convert 150° to radians.",
+    "text": "Convert 150° to radians.",
+    "options": [
+      "5π/6",
+      "3π/4",
+      "2π/3",
+      "7π/6"
+    ],
+    "answer": 0,
+    "answer_text": "5π/6",
+    "explanation": "150π/180=5π/6.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-TRI-02",
+    "topic": "Trigonometry",
+    "difficulty": "Easy",
+    "question": "What is sin(−π/6)?",
+    "text": "What is sin(−π/6)?",
+    "options": [
+      "−1/2",
+      "1/2",
+      "−√3/2",
+      "√3/2"
+    ],
+    "answer": 0,
+    "answer_text": "−1/2",
+    "explanation": "Sine is odd: sin(−θ)=−sinθ.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-TRI-03",
+    "topic": "Trigonometry",
+    "difficulty": "Medium",
+    "question": "Solve 2sin x=1 for 0≤x<2π.",
+    "text": "Solve 2sin x=1 for 0≤x<2π.",
+    "options": [
+      "π/6, 5π/6",
+      "π/6, 7π/6",
+      "π/3, 2π/3",
+      "π/2, 3π/2"
+    ],
+    "answer": 0,
+    "answer_text": "π/6, 5π/6",
+    "explanation": "sin x=1/2 in quadrants I and II.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-TRI-04",
+    "topic": "Trigonometry",
+    "difficulty": "Hard",
+    "question": "Simplify (1−cos²θ)/sinθ where sinθ≠0.",
+    "text": "Simplify (1−cos²θ)/sinθ where sinθ≠0.",
+    "options": [
+      "sinθ",
+      "cosθ",
+      "tanθ",
+      "1/sinθ"
+    ],
+    "answer": 0,
+    "answer_text": "sinθ",
+    "explanation": "Use 1−cos²θ=sin²θ, then divide by sinθ.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-INE-01",
+    "topic": "Inequalities",
+    "difficulty": "Easy",
+    "question": "Solve 3x−4<8.",
+    "text": "Solve 3x−4<8.",
+    "options": [
+      "x<4",
+      "x>4",
+      "x<−4",
+      "x>−4"
+    ],
+    "answer": 0,
+    "answer_text": "x<4",
+    "explanation": "3x<12, so x<4.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-INE-02",
+    "topic": "Inequalities",
+    "difficulty": "Medium",
+    "question": "Solve −2≤3x+1<10.",
+    "text": "Solve −2≤3x+1<10.",
+    "options": [
+      "−1≤x<3",
+      "−1<x≤3",
+      "−1≤x≤3",
+      "−1<x<3"
+    ],
+    "answer": 0,
+    "answer_text": "−1≤x<3",
+    "explanation": "Subtract 1 and divide by 3: −3≤3x<9, giving −1≤x<3.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-INE-03",
+    "topic": "Inequalities",
+    "difficulty": "Medium",
+    "question": "Which point satisfies x+y≤6, x≥0, y≥0?",
+    "text": "Which point satisfies x+y≤6, x≥0, y≥0?",
+    "options": [
+      "(2,3)",
+      "(4,3)",
+      "(−1,2)",
+      "(7,0)"
+    ],
+    "answer": 0,
+    "answer_text": "(2,3)",
+    "explanation": "(2,3) is nonnegative and 2+3=5≤6.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-INE-04",
+    "topic": "Inequalities",
+    "difficulty": "Hard",
+    "question": "For x+y≤8, x≤5, y≤6, x,y≥0, which vertex gives the maximum of P=3x+2y?",
+    "text": "For x+y≤8, x≤5, y≤6, x,y≥0, which vertex gives the maximum of P=3x+2y?",
+    "options": [
+      "(5,3)",
+      "(2,6)",
+      "(0,6)",
+      "(5,0)"
+    ],
+    "answer": 0,
+    "answer_text": "(5,3)",
+    "explanation": "Evaluate vertices: P(5,3)=21, P(2,6)=18, P(0,6)=12, P(5,0)=15.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-ABS-01",
+    "topic": "Absolute Value and Radical Functions",
+    "difficulty": "Easy",
+    "question": "Solve |x−3|=5.",
+    "text": "Solve |x−3|=5.",
+    "options": [
+      "x=−2 or 8",
+      "x=2 or 8",
+      "x=−8 or 2",
+      "x=−2 or 5"
+    ],
+    "answer": 0,
+    "answer_text": "x=−2 or 8",
+    "explanation": "x−3=±5, so x=−2 or x=8.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-ABS-02",
+    "topic": "Absolute Value and Radical Functions",
+    "difficulty": "Medium",
+    "question": "What is the domain of f(x)=√(2x−6)?",
+    "text": "What is the domain of f(x)=√(2x−6)?",
+    "options": [
+      "x≥3",
+      "x≤3",
+      "x>3",
+      "all real x"
+    ],
+    "answer": 0,
+    "answer_text": "x≥3",
+    "explanation": "The radicand must be nonnegative: 2x−6≥0.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-ABS-03",
+    "topic": "Absolute Value and Radical Functions",
+    "difficulty": "Medium",
+    "question": "Solve |2x+1|<5.",
+    "text": "Solve |2x+1|<5.",
+    "options": [
+      "−3<x<2",
+      "−2<x<3",
+      "x<−3 or x>2",
+      "−3≤x≤2"
+    ],
+    "answer": 0,
+    "answer_text": "−3<x<2",
+    "explanation": "−5<2x+1<5 gives −6<2x<4, hence −3<x<2.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-ABS-04",
+    "topic": "Absolute Value and Radical Functions",
+    "difficulty": "Hard",
+    "question": "Find the domain of f(x)=√(x+2)/(x−1).",
+    "text": "Find the domain of f(x)=√(x+2)/(x−1).",
+    "options": [
+      "x≥−2, x≠1",
+      "x>−2, x≠1",
+      "x≤−2, x≠1",
+      "all real x except 1"
+    ],
+    "answer": 0,
+    "answer_text": "x≥−2, x≠1",
+    "explanation": "Require x+2≥0 and denominator x−1≠0.",
+    "source_note": "Original item checked by direct calculation; aligned to MAT 101 course outline."
+  },
+  {
+    "id": "MAT101-HX-001",
+    "topic": "Sets",
+    "difficulty": "Hard",
+    "text": "In a class of 48 students, 29 study Algebra, 24 study Trigonometry, and 11 study both. If 6 study neither, how many study exactly one of the two subjects?",
+    "question": "In a class of 48 students, 29 study Algebra, 24 study Trigonometry, and 11 study both. If 6 study neither, how many study exactly one of the two subjects?",
+    "options": [
+      "24",
+      "31",
+      "36",
+      "42"
+    ],
+    "answer": 1,
+    "answer_text": "31",
+    "explanation": "Exactly one = (29−11)+(24−11)=18+13=31. The total check gives 29+24−11=42 studying at least one; 48−6=42.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-002",
+    "topic": "Real Number Systems",
+    "difficulty": "Hard",
+    "text": "Simplify √(75)−2√(12)+√(27), giving the exact value.",
+    "question": "Simplify √(75)−2√(12)+√(27), giving the exact value.",
+    "options": [
+      "2√3",
+      "3√3",
+      "4√3",
+      "5√3"
+    ],
+    "answer": 1,
+    "answer_text": "3√3",
+    "explanation": "√75=5√3, √12=2√3 and √27=3√3. Thus 5√3−4√3+3√3=4√3.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-003",
+    "topic": "Linear Functions",
+    "difficulty": "Hard",
+    "text": "A linear function f satisfies f(2)=7 and f(−3)=−8. Find f(5).",
+    "question": "A linear function f satisfies f(2)=7 and f(−3)=−8. Find f(5).",
+    "options": [
+      "13",
+      "16",
+      "19",
+      "22"
+    ],
+    "answer": 1,
+    "answer_text": "16",
+    "explanation": "The slope is (7−(−8))/(2−(−3))=3. Hence f(x)=3x+1 and f(5)=16.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-004",
+    "topic": "Polynomial Functions",
+    "difficulty": "Hard",
+    "text": "A monic cubic has roots −2 and 1, with 1 a repeated root. What is its constant term?",
+    "question": "A monic cubic has roots −2 and 1, with 1 a repeated root. What is its constant term?",
+    "options": [
+      "−2",
+      "−1",
+      "2",
+      "4"
+    ],
+    "answer": 2,
+    "answer_text": "2",
+    "explanation": "The polynomial is (x+2)(x−1)². Its constant term is 2·1=2.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-005",
+    "topic": "Quadratic Functions",
+    "difficulty": "Hard",
+    "text": "The equation x²−(k+2)x+2k=0 has roots whose difference is 3. Find the positive value of k.",
+    "question": "The equation x²−(k+2)x+2k=0 has roots whose difference is 3. Find the positive value of k.",
+    "options": [
+      "1",
+      "3",
+      "5",
+      "7"
+    ],
+    "answer": 2,
+    "answer_text": "5",
+    "explanation": "For roots r,s, (r−s)²=(r+s)²−4rs=(k+2)²−8k=(k−2)². Thus |k−2|=3, so k=5 or −1. The positive value is k=5.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-006",
+    "topic": "Rational Functions",
+    "difficulty": "Hard",
+    "text": "For f(x)=(x²−4)/(x²−x−2), identify the removable discontinuity.",
+    "question": "For f(x)=(x²−4)/(x²−x−2), identify the removable discontinuity.",
+    "options": [
+      "x=−2",
+      "x=1",
+      "x=2",
+      "There is none"
+    ],
+    "answer": 2,
+    "answer_text": "x=2",
+    "explanation": "Factor: (x−2)(x+2)/[(x−2)(x+1)]. The common factor creates a hole at x=2.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-007",
+    "topic": "Absolute Value and Radical Functions",
+    "difficulty": "Hard",
+    "text": "Solve |2x−1|=x+5 over the reals.",
+    "question": "Solve |2x−1|=x+5 over the reals.",
+    "options": [
+      "x=−4/3 only",
+      "x=6 only",
+      "x=−4/3 or 6",
+      "No real solution"
+    ],
+    "answer": 2,
+    "answer_text": "x=−4/3 or 6",
+    "explanation": "Require x+5≥0. Cases: 2x−1=x+5 gives x=6; −(2x−1)=x+5 gives x=−4/3. Both satisfy.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-008",
+    "topic": "Inequalities",
+    "difficulty": "Hard",
+    "text": "Solve (x−2)(x+1)≤0 and state the interval.",
+    "question": "Solve (x−2)(x+1)≤0 and state the interval.",
+    "options": [
+      "(−∞,−1]∪[2,∞)",
+      "[−1,2]",
+      "(−1,2)",
+      "(−∞,−1)∪(2,∞)"
+    ],
+    "answer": 1,
+    "answer_text": "[−1,2]",
+    "explanation": "The product is nonpositive between the roots, including the zeros: −1≤x≤2.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-009",
+    "topic": "Linear Programming",
+    "difficulty": "Hard",
+    "text": "Maximize P=5x+4y subject to x+y≤8, 2x+y≤10, x≥0, y≥0. What is the maximum?",
+    "question": "Maximize P=5x+4y subject to x+y≤8, 2x+y≤10, x≥0, y≥0. What is the maximum?",
+    "options": [
+      "32",
+      "34",
+      "36",
+      "40"
+    ],
+    "answer": 1,
+    "answer_text": "34",
+    "explanation": "Vertices are (0,0),(5,0),(2,6),(0,8). P values are 0,25,34,32; maximum is 34 at (2,6).",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-010",
+    "topic": "Indices and Logarithms",
+    "difficulty": "Hard",
+    "text": "Solve log₂(x−1)+log₂(x−3)=3.",
+    "question": "Solve log₂(x−1)+log₂(x−3)=3.",
+    "options": [
+      "4",
+      "5",
+      "−1",
+      "4 or −1"
+    ],
+    "answer": 1,
+    "answer_text": "5",
+    "explanation": "Domain x>3. Combine logs: (x−1)(x−3)=8, so x²−4x−5=0 gives x=5 or −1. Only x=5 is in domain.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-011",
+    "topic": "Sequence and Series",
+    "difficulty": "Hard",
+    "text": "An arithmetic sequence has a₄=11 and a₉=31. Find the sum of its first 12 terms.",
+    "question": "An arithmetic sequence has a₄=11 and a₉=31. Find the sum of its first 12 terms.",
+    "options": [
+      "252",
+      "276",
+      "288",
+      "300"
+    ],
+    "answer": 0,
+    "answer_text": "252",
+    "explanation": "d=(31−11)/5=4, a₁=11−3·4=−1. S₁₂=12/2[2(−1)+11·4]=6·42=252.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-012",
+    "topic": "Binomial Theorem",
+    "difficulty": "Hard",
+    "text": "What is the coefficient of x³ in (2x−1)⁵?",
+    "question": "What is the coefficient of x³ in (2x−1)⁵?",
+    "options": [
+      "−80",
+      "−40",
+      "40",
+      "80"
+    ],
+    "answer": 3,
+    "answer_text": "80",
+    "explanation": "Choose k=3 factors of 2x: C(5,3)(2x)³(−1)² gives 10·8=80; coefficient is +80.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-013",
+    "topic": "Matrices",
+    "difficulty": "Hard",
+    "text": "For A=[[1,2],[3,5]], what is det(A⁻¹), if the inverse exists?",
+    "question": "For A=[[1,2],[3,5]], what is det(A⁻¹), if the inverse exists?",
+    "options": [
+      "−1",
+      "1",
+      "2",
+      "5"
+    ],
+    "answer": 0,
+    "answer_text": "−1",
+    "explanation": "det(A)=1·5−2·3=−1, so det(A⁻¹)=1/det(A)=−1.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-014",
+    "topic": "Trigonometry",
+    "difficulty": "Hard",
+    "text": "If sin θ=3/5 and θ is in quadrant II, find tan θ.",
+    "question": "If sin θ=3/5 and θ is in quadrant II, find tan θ.",
+    "options": [
+      "−3/4",
+      "3/4",
+      "−4/3",
+      "4/3"
+    ],
+    "answer": 0,
+    "answer_text": "−3/4",
+    "explanation": "In quadrant II, cos θ=−4/5. Therefore tan θ=(3/5)/(−4/5)=−3/4.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  },
+  {
+    "id": "MAT101-HX-015",
+    "topic": "Trigonometry",
+    "difficulty": "Hard",
+    "text": "Solve 2sin²x−1=0 for 0≤x<2π.",
+    "question": "Solve 2sin²x−1=0 for 0≤x<2π.",
+    "options": [
+      "π/4, 3π/4",
+      "π/4, 5π/4",
+      "π/4, 3π/4, 5π/4, 7π/4",
+      "π/2, 3π/2"
+    ],
+    "answer": 2,
+    "answer_text": "π/4, 3π/4, 5π/4, 7π/4",
+    "explanation": "sin²x=1/2, so sin x=±√2/2. In [0,2π), the four angles are π/4, 3π/4, 5π/4, 7π/4.",
+    "source": "Original higher-standard practice item aligned to the supplied MAT 101 syllabus."
+  }
+]

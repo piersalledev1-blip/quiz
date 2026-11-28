@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "course": {
+    "id": "demo101",
+    "name": "DEMO 101 Assessment Studio",
+    "code": "DEMO 101",
+    "title": "Example Course",
+    "icon": "✦",
+    "description": "A tiny example pack you can edit or use as a template.",
+    "topics": ["Sample Topic"]
+  },
+  "objective": [
+    {
+      "id": "DEMO-O1",
+      "topic": "Sample Topic",
+      "difficulty": "Easy",
+      "text": "Which of these is a prime number?",
+      "options": ["4", "7", "9", "15"],
+      "answer": 1,
+      "explanation": "7 has no factors other than 1 and itself."
+    },
+    {
+      "id": "DEMO-O2",
+      "topic": "Sample Topic",
+      "difficulty": "Hard",
+      "text": "If 2x + 3 = 11, what is x?",
+      "options": ["2", "3", "4", "5"],
+      "answer": 2,
+      "explanation": "2x = 8, so x = 4."
+    }
+  ],
+  "theory": [
+    {
+      "id": "DEMO-T1",
+      "topic": "Sample Topic",
+      "difficulty": "Intermediate",
+      "prompt": "Explain, in your own words, why 1 is not a prime number.",
+      "parts": [
+        "Give the definition of a prime number.",
+        "Apply it to 1."
+      ],
+      "marks": 4,
+      "marking_guidance": "2 marks for the definition, 2 marks for applying it correctly."
+    }
+  ]
+}

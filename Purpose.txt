@@ -1,0 +1,42 @@
+Purpose: Multi-Course Assessment Studio
+
+This site is a static, browser-based assessment workspace designed to serve ANY course or program, not just mathematics.
+
+Core Purpose:
+- Allow users to upload course packs (JSON files) and have the site display that course name everywhere
+- Provide objective and theory tests with automatic marking and reporting
+- Store progress per course in browser localStorage (no server required)
+- Enable switching between multiple courses, each with independent data
+- Provide export/import backups and per-course reset/clear functionality
+
+Key Features:
+- Upload course packs (JSON with course name, code, icon, description, topics, objective and theory questions)
+- Take objective tests (auto-marked with 25/15/30/30 mixed blueprint)
+- Take theory tests (sub-questions, marks, marking guidance, AI export/import)
+- Per-course progress isolation (switch between courses, each keeps its own data)
+- Clear this course or clear all site data
+- Light/dark theme, sound toggle, reduced-motion support
+- Local profile (username only, no server authentication)
+
+How It Works:
+1. Open the site or serve with python3 -m http.server
+2. Use "Courses & Data" page to upload a course pack JSON, or use the built-in generic course
+3. The course name from the uploaded file is displayed everywhere on the site
+4. Take tests - progress saves automatically per course
+5. Switch between courses - each keeps its own data
+6. Use Profile → "Reset this course" or "Clear all site data" to manage stored data
+
+Target Users:
+- Educators creating practice assessments for their course
+- Students wanting to practice with custom questions
+- Anyone needing a multi-course assessment tool without server requirements
+
+Data Storage:
+- All data stored in browser localStorage
+- Keys prefixed with "as_" (as_course_packs_v1, as_active_course_v1, as_state__username__courseid, etc.)
+- Can be cleared via Profile page buttons or browser settings
+
+Deployment:
+- Serve with any static web server (python3 -m http.server, serve, etc.)
+- Deploy to Vercel with "Other" framework preset, blank build/output commands
+- No backend, no database, no API keys required

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#14243b">
+  <meta name="description" content="A reusable assessment platform for courses and subjects. Practise, take assessments and review progress.">
+  <title>Assessment Studio</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to main content</a>
+  <div id="app" class="app">
+    <div class="sidebar-backdrop" aria-hidden="true"></div>
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">📚</div>
+        <div><b>Assessment Studio</b><small>Multi-course learning</small></div>
+      </div>
+      <nav id="nav" aria-label="Main navigation">
+        <button data-page="dashboard" class="active"><span aria-hidden="true">⌂</span> Dashboard</button>
+        <button data-page="study"><span aria-hidden="true">◉</span> Study</button>
+        <button data-page="assessments"><span aria-hidden="true">▣</span> Assessments</button>
+        <button data-page="results"><span aria-hidden="true">▤</span> Results</button>
+        <button data-page="courses"><span aria-hidden="true">◈</span> Courses</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button data-page="help"><span aria-hidden="true">?</span> Help</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button id="menuToggle" class="icon-btn menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+        <div class="top-title" aria-live="polite"></div>
+        <button id="themeToggle" class="icon-btn" type="button" title="Switch colour theme" aria-label="Switch colour theme">◐</button>
+      </header>
+      <div id="content" class="content" tabindex="-1"></div>
+    </main>
+  </div>
+  <script src="js/app.js"></script>
+</body>
+</html>
