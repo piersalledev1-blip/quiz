@@ -39,7 +39,7 @@ Then visit `http://localhost:8080`.
 
 The project uses Supabase project `pmltlbgaazgfkhgxsaxu` in `eu-west-1`.
 
-- `profiles`: unique normalized usernames linked to Supabase Auth users.
+- `profiles`: display names linked to Supabase Auth users; legacy usernames remain nullable for older accounts.
 - `quizzes`: quiz originals and owner-controlled share codes.
 - `user_quizzes`: independent copies, per-user answers, timer state and scores.
 - `quiz_attempts`: retained attempt history for retakes and review.
@@ -111,9 +111,11 @@ The built-in MAT 101 course uses the QA-reviewed bank: **106 objective** questio
 ## Important notes
 
 - This is a study aid. Questions and marking guidance are practice material, not official past papers or an official marking scheme.
-- Account sign-in uses a username and password. Passwords are stored by Supabase Auth, not in browser storage.
+- Account sign-in uses a verified email address and password. Passwords are stored by Supabase Auth, not in browser storage.
 - Cloud quizzes and attempts are stored in Supabase and follow account-level access controls. Legacy course packs and the older study/report tools still store their data in this browser; export local backups before clearing browser data.
-- New accounts must verify an email address. Password reset emails return users to the site to choose a new password. Existing username-only accounts have a temporary sign-in compatibility path and should add a verified email address.
+
+- Supabase's default email sender is best-effort and limited to 2 emails per hour. Configure custom SMTP before public rollout. The production site URL must also be set in Supabase Auth URL Configuration, and the exact site URL must be on the Redirect URLs allow list so verification and recovery links return to the website.
+- New accounts must verify an email address. Password reset emails return users to the site to choose a new password. Existing username-only accounts have a temporary sign-in compatibility path; their old synthetic email may require manual migration.
 - `vercel.json` sends no-store/no-cache headers for site responses. The Edge Functions also send no-store headers.
 - Theory marking is not automatic; export a submission, mark it externally, then import the report and publish it after review.
 - Automated syntax checks and browser smoke tests were run, but no guarantee of zero defects is implied. Review content before graded use.
