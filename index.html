@@ -9,8 +9,22 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <section id="authGate" class="auth-gate">
+    <form id="authForm" class="auth-panel">
+      <div class="auth-brand">📚 Assessment Studio</div>
+      <h1 id="authHeading">Welcome back</h1>
+      <p id="authIntro">Sign in to access your quizzes and saved progress.</p>
+      <label for="authUsername">Your name</label>
+      <input id="authUsername" name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="e.g. Piersalle" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,23}">
+      <label for="authPassword">Password</label>
+      <input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="At least 8 characters">
+      <button id="authSubmit" class="primary auth-submit" type="submit">Sign in</button>
+      <p id="authMessage" class="auth-message" role="status" aria-live="polite"></p>
+      <p class="auth-switch"><span id="authSwitchText">New here?</span> <button id="authSwitch" type="button">Create an account</button></p>
+    </form>
+  </section>
   <a class="skip-link" href="#content">Skip to main content</a>
-  <div id="app" class="app">
+  <div id="app" class="app hidden">
     <div class="sidebar-backdrop" aria-hidden="true"></div>
     <aside class="sidebar" aria-label="Main navigation">
       <div class="brand">
@@ -32,10 +46,12 @@
         <button id="menuToggle" class="icon-btn menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
         <div class="top-title" aria-live="polite"></div>
         <button id="themeToggle" class="icon-btn" type="button" title="Switch colour theme" aria-label="Switch colour theme">◐</button>
+        <button id="logoutBtn" class="icon-btn" type="button" title="Sign out" aria-label="Sign out">↪</button>
       </header>
       <div id="content" class="content" tabindex="-1"></div>
     </main>
   </div>
   <script src="js/app.js"></script>
+  <script src="js/auth.js"></script>
 </body>
 </html>
