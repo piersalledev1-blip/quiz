@@ -302,7 +302,7 @@ Rules:
         const confirmation = prompt('Type DELETE to permanently remove your account and all its data.');
         if (confirmation !== "DELETE") return;
         await window.assessmentAccountRequest("delete_account", { confirm:"DELETE" });
-        ["as_user","as_user_id","as_user_email","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
+        ["as_user","as_user_id","as_user_email","as_user_username","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
         location.reload();
         return;
       }
