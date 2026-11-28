@@ -1431,7 +1431,6 @@ if (user) {
   const login = document.querySelector("#login");
   const app = document.querySelector("#app");
   if (login) login.classList.add("hidden");
-  if (app) app.classList.remove("hidden");
   render();
 } else {
   const app = document.querySelector("#app");
