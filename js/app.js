@@ -328,7 +328,10 @@ function dashboard() {
     ? Math.round((answered / active.questions.length) * 100)
     : 0;
 
-  let html = header("Your study space", esc(c.name) + " · Continue a test or review your previous results.");
+  const displayName = localStorage.getItem("as_user") || "Student";
+  const username = localStorage.getItem("as_user_username");
+  const welcomeText = (username ? "Username: @" + esc(username) + " · " : "") + esc(c.name) + " · Continue a test or review your previous results.";
+  let html = header("Welcome, " + esc(displayName), welcomeText);
   html += '<div id="cloudQuizPanel"></div>';
   html += '<div class="section-title dashboard-section"><h2>Your assessments</h2><span class="muted small">' + attempts.length + ' completed</span></div>';
 
