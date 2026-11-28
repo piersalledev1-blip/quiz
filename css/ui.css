@@ -53,3 +53,17 @@
 .checkpoint-score span{font-size:24px;color:var(--muted);font-weight:600}
 .checkpoint .btn{min-width:210px}
 .timer{font-variant-numeric:tabular-nums}
+
+
+/* Dashboard quiz cards: completion first, score only after grading */
+.quiz-row{align-items:flex-start;padding:18px 18px;gap:12px}
+.quiz-row .quiz-main{min-width:180px;flex:1 1 280px}
+.quiz-row .quiz-meta{margin-top:5px}
+.quiz-progress{height:7px;background:var(--soft);border-radius:99px;overflow:hidden;margin:12px 0 5px;max-width:440px}
+.quiz-progress span{display:block;height:100%;background:var(--blue);border-radius:99px;transition:width .2s ease}
+.quiz-progress-label{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.quiz-score{font-size:12px;color:var(--muted);margin-top:8px}
+.quiz-score strong{font-size:14px;color:var(--text);margin-left:4px}
+.quiz-score span{margin-left:3px}
+.quiz-row .status{flex:0 0 auto}
+@media(max-width:700px){.quiz-row{padding:14px}.quiz-row .quiz-main{flex-basis:calc(100% - 54px)}.quiz-progress{max-width:none}.quiz-row .status{margin-left:52px}.quiz-row .btn{margin-top:2px}}
