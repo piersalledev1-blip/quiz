@@ -81,7 +81,7 @@ Rules:
       }
       html += '</div>';
     }
-    html += '<details class="cloud-account"><summary>Account and data settings</summary><form id="cloudPasswordForm" class="cloud-password-form"><label for="cloudNewPassword">Change password</label><input id="cloudNewPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="New password" required><input id="cloudConfirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm new password" required><button type="submit">Update password</button><p id="cloudAccountMessage" class="cloud-message"></p></form><p class="muted small">There is no email address attached to your account. Keep your password safe; forgotten-password recovery is not available yet.</p><div class="actions"><button class="danger-text" data-cloud="clear-data">Clear all my quiz data</button><button class="danger-text" data-cloud="delete-account">Delete account</button></div></details>';
+    html += '<details class="cloud-account"><summary>Account and data settings</summary><form id="cloudEmailForm" class="cloud-email-form"><label for="cloudAccountEmail">Account email</label><input id="cloudAccountEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required><button type="submit">Update email</button><p id="cloudEmailMessage" class="cloud-message">Use an email address you can access. Supabase will send a confirmation link before changing it.</p></form><form id="cloudPasswordForm" class="cloud-password-form"><label for="cloudNewPassword">Change password</label><input id="cloudNewPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="New password" required><input id="cloudConfirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Confirm new password" required><button type="submit">Update password</button><p id="cloudAccountMessage" class="cloud-message"></p></form><div class="actions"><button class="danger-text" data-cloud="clear-data">Clear all my quiz data</button><button class="danger-text" data-cloud="delete-account">Delete account</button></div></details>';
     html += '</section>';
     host.innerHTML = html;
   }
@@ -363,6 +363,18 @@ Rules:
   });
   document.addEventListener("submit", async (event) => {
     if (event.target.id === "cloudQuizForm") saveQuiz(event);
+    if (event.target.id === "cloudEmailForm") {
+      event.preventDefault();
+      const email = $("cloudAccountEmail").value.trim();
+      try {
+        await window.assessmentChangeEmail(email);
+        $("cloudEmailMessage").textContent = "Confirmation sent if the address can be updated. Check the new inbox and follow the link.";
+        event.target.reset();
+      } catch (error) {
+        $("cloudEmailMessage").textContent = error.message;
+        $("cloudEmailMessage").classList.add("error");
+      }
+    }
     if (event.target.id === "cloudPasswordForm") {
       event.preventDefault();
       const next = $("cloudNewPassword").value;
