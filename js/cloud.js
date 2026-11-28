@@ -322,7 +322,10 @@ Rules:
         const checked = document.querySelector('input[name="cloudAnswer"]:checked');
         if (checked) answers[String(active.questions[current].number)] = checked.value;
         const lastQuestion = current === active.questions.length - 1;
-        const checkpointDue = lastQuestion || (current + 1) % 10 === 0;
+        const objectiveCount = active.questions.filter((item) => item.type !== "theory").length;
+        const objectiveBoundary = objectiveCount > 0 && current + 1 === objectiveCount;
+        const checkpointDue = objectiveCount > 0 && (objectiveBoundary || ((current + 1) % 10 === 0 && current + 1 < objectiveCount));
+        if (lastQuestion && !checkpointDue) return finishQuiz();
         if (checkpointDue) {
           const batchStart = Math.floor(current / 10) * 10;
           const batchEnd = current;
@@ -341,7 +344,7 @@ Rules:
           clearInterval(timer); timer = null;
           const batchCount = batchEnd - batchStart + 1;
           const host = $("content");
-          host.innerHTML = '<div class="cloud-page"><div class="card cloud-result"><span class="status">Checkpoint</span><h1>' + batchScore + ' / ' + batchCount + ' correct</h1><p>' + (lastQuestion ? 'That was the final batch.' : 'Your answers are saved. The timer is paused.') + '</p><button class="primary" data-cloud="continue">' + (lastQuestion ? 'View final result' : 'Continue quiz') + '</button></div></div>';
+          host.innerHTML = '<div class="cloud-page"><div class="card cloud-result"><span class="status">Objective checkpoint</span><h1>' + batchScore + ' / ' + batchCount + ' correct</h1><p>' + (lastQuestion ? 'That was the final objective batch.' : 'Your answers are saved. The timer is paused.') + '</p><button class="primary" data-cloud="continue">' + (lastQuestion ? 'View final result' : 'Continue quiz') + '</button></div></div>';
           return;
         }
         current++;
