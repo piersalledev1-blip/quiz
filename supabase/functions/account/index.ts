@@ -129,11 +129,10 @@ Deno.serve(async (req: Request) => {
         answerHash(String(body.answerTwo || ""), record.answer_two_salt),
       ]);
       if (!safeEqual(hash1, record.answer_one_hash) || !safeEqual(hash2, record.answer_two_hash)) {
-        const attempts = Number(record.failed_attempts || 0) + 1;
-        await admin.from("account_recovery_questions").update({
-          failed_attempts: attempts, locked_until: attempts >= 5 ? new Date(Date.now() + 30 * 60 * 1000).toISOString() : null,
-        }).eq("user_id", profile.id);
-        return reply({ error: attempts >= 5 ? "Too many incorrect answers. Recovery is locked for 30 minutes." : "Those answers do not match. Check them and try again." }, 401);
+        const { data: lockState, error: lockError } = await admin.rpc("record_recovery_failure", { p_user_id: profile.id }).maybeSingle();
+        if (lockError || !lockState) return reply({ error: "Recovery is temporarily unavailable. Please try again." }, 503);
+        const locked = !!lockState.locked_until && new Date(lockState.locked_until).getTime() > Date.now();
+        return reply({ error: locked ? "Too many incorrect answers. Recovery is locked for 30 minutes." : "Those answers do not match. Check them and try again." }, locked ? 429 : 401);
       }
       const token = randomHex(32);
       await admin.from("account_recovery_questions").update({
@@ -150,16 +149,16 @@ Deno.serve(async (req: Request) => {
       if (!profile || token.length !== 64 || newPassword.length < 8 || newPassword.length > 128) {
         return reply({ error: "The recovery session is invalid or has expired. Start recovery again." }, 400);
       }
-      const { data: record } = await admin.from("account_recovery_questions").select("reset_token_hash, reset_token_expires").eq("user_id", profile.id).maybeSingle();
-      if (!record?.reset_token_hash || !record.reset_token_expires || new Date(record.reset_token_expires).getTime() < Date.now()
-        || !safeEqual(await sha256Hex(token), record.reset_token_hash)) {
-        return reply({ error: "The recovery session is invalid or has expired. Start recovery again." }, 400);
-      }
+      const tokenHash = await sha256Hex(token);
+      // Consume the short-lived recovery token atomically before changing the password.
+      // A concurrent replay can no longer pass the same token check.
+      const { data: consumed, error: consumeError } = await admin.from("account_recovery_questions")
+        .update({ reset_token_hash: null, reset_token_expires: null, failed_attempts: 0, locked_until: null, updated_at: new Date().toISOString() })
+        .eq("user_id", profile.id).eq("reset_token_hash", tokenHash).gt("reset_token_expires", new Date().toISOString())
+        .select("user_id").maybeSingle();
+      if (consumeError || !consumed) return reply({ error: "The recovery session is invalid or has expired. Start recovery again." }, 400);
       const { error } = await admin.auth.admin.updateUserById(profile.id, { password: newPassword });
-      if (error) return reply({ error: "The password could not be updated. Please try again." }, 400);
-      await admin.from("account_recovery_questions").update({
-        reset_token_hash: null, reset_token_expires: null, failed_attempts: 0, locked_until: null,
-      }).eq("user_id", profile.id);
+      if (error) return reply({ error: "The password could not be updated. Start recovery again." }, 400);
       return reply({ success: true });
     }
 
@@ -261,6 +260,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "set_security_questions") {
+      const currentPassword = String(body.currentPassword || "");
+      const { error: verifyError } = await admin.auth.signInWithPassword({ email: String(authData.user.email || ""), password: currentPassword });
+      if (!currentPassword || verifyError) return reply({ error: "Your current password could not be verified." }, 401);
       const q1 = String(body.questionOne || "").trim().slice(0, 140);
       const q2 = String(body.questionTwo || "").trim().slice(0, 140);
       const a1 = String(body.answerOne || "").trim();
@@ -304,7 +306,10 @@ Deno.serve(async (req: Request) => {
     if (action === "update_contact_email") return reply({ error: "Use the verified recovery email option in Settings." }, 400);
 
     if (action === "change_password") {
-      if (password.length < 8 || password.length > 128) return reply({ error: "Your new password must be at least 8 characters." }, 400);
+      const currentPassword = String(body.currentPassword || "");
+      if (!currentPassword || password.length < 8 || password.length > 128) return reply({ error: "Enter your current password and a new password of at least 8 characters." }, 400);
+      const { error: verifyError } = await admin.auth.signInWithPassword({ email: String(authData.user.email || ""), password: currentPassword });
+      if (verifyError) return reply({ error: "Your current password could not be verified." }, 401);
       const { error } = await admin.auth.admin.updateUserById(authData.user.id, { password });
       if (error) return reply({ error: "Could not update the password." }, 400);
       return reply({ success: true });
