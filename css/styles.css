@@ -1485,3 +1485,7 @@ body.dark .cloud-card:hover{border-color:#59769c!important}
 body.dark .cloud-filter{background:var(--dash-card);border-color:var(--dash-line);box-shadow:var(--dash-shadow)}
 body.dark .cloud-filter label{color:var(--dash-text)}
 body.dark .cloud-import-copy label{color:var(--dash-text)}
+
+/* Single-card grid: span the available row, then cap the card at 560px. */
+.cloud-card:only-child{grid-column:1/-1;justify-self:start}
+.cloud-share-code button{min-height:44px}
