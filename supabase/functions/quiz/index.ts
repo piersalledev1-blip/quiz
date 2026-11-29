@@ -224,10 +224,10 @@ Deno.serve(async (req: Request) => {
         .map((q) => {
           const item = { ...q };
           if (String(item.type).toLowerCase() === "obj" && item.options && typeof item.options === "object") {
-            const entries = secureShuffle(Object.entries(item.options).map(([key, value]) => ({ value, correct: key === item.answer })));
-            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            const optionKeys = Object.keys(item.options);
+            const entries = secureShuffle(optionKeys.map((key) => ({ value: item.options[key], correct: key === item.answer })));
             const options: Record<string, string> = {};
-            entries.forEach((entry, index) => { options[letters[index]] = String(entry.value); if (entry.correct) item.answer = letters[index]; });
+            entries.forEach((entry, index) => { const key = optionKeys[index]; options[key] = String(entry.value); if (entry.correct) item.answer = key; });
             item.options = options;
           }
           return item;
