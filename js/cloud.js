@@ -42,6 +42,7 @@ Rules:
   let remainingObjective = 0;
   let remainingTheory = 0;
   let courseFilter = "all";
+  let checkpointPaused = false;
 
   async function load() {
     const result = await api("list_quizzes");
@@ -225,7 +226,7 @@ Rules:
   function fmtTime(sec) { return Math.floor(Math.max(0,sec)/60) + ":" + String(Math.max(0,sec)%60).padStart(2,"0"); }
   async function saveProgress() {
     if (!active) return;
-    remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    if (!checkpointPaused) remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     if (section === "objective") remainingObjective = remaining;
     else remainingTheory = remaining;
     active.remaining_seconds = remaining;
@@ -244,7 +245,10 @@ Rules:
     const objectiveCount = q.questions.filter((item) => item.type !== "theory").length;
     remainingObjective = wasInProgress ? Number(q.remaining_objective_seconds ?? q.objective_time_limit_seconds ?? q.time_limit_seconds) : Number(q.objective_time_limit_seconds ?? q.time_limit_seconds);
     remainingTheory = wasInProgress ? Number(q.remaining_theory_seconds ?? q.theory_time_limit_seconds ?? 0) : Number(q.theory_time_limit_seconds || 0);
-    section = q.current_section || (objectiveCount > 0 && current < objectiveCount ? "objective" : "theory");
+    checkpointPaused = false;
+    section = objectiveCount > 0 && current >= objectiveCount && remainingTheory > 0
+      ? "theory"
+      : (q.current_section || (objectiveCount > 0 && current < objectiveCount ? "objective" : "theory"));
     if (section === "objective" && remainingObjective <= 0 && remainingTheory > 0) section = "theory";
     remaining = section === "objective" ? remainingObjective : remainingTheory;
     if (wasInProgress && remaining <= 0) {
@@ -394,6 +398,7 @@ Rules:
           if (!lastQuestion) current++;
           await saveProgress();
           clearInterval(timer); timer = null;
+          checkpointPaused = true;
           const batchCount = batchEnd - batchStart + 1;
           const host = $("content");
           const perfect = batchScore === batchCount;
@@ -405,7 +410,8 @@ Rules:
         renderRunner(); return;
       }
       if (action === "continue" && active) {
-        if (checkpointFinal) { checkpointFinal = false; return finishQuiz(); }
+        if (checkpointFinal) { checkpointFinal = false; checkpointPaused = false; return finishQuiz(); }
+        checkpointPaused = false;
         const objectiveCount = active.questions.filter((item) => item.type !== "theory").length;
         if (section === "objective" && current >= objectiveCount && remainingTheory > 0) {
           section = "theory";
@@ -483,7 +489,7 @@ Rules:
   }
   window.addEventListener("assessment:authenticated", () => load().catch((e) => console.error(e)));
   document.addEventListener("visibilitychange", () => {
-    if (!active) return;
+    if (!active || checkpointPaused) return;
     if (document.hidden) {
       tabPaused = true;
       clearInterval(timer); timer = null;
@@ -496,7 +502,7 @@ Rules:
   });
   window.addEventListener("beforeunload", () => {
     if (active) {
-      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      const left = checkpointPaused ? remaining : Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       const objLeft = section === "objective" ? left : remainingObjective;
       const theoryLeft = section === "theory" ? left : remainingTheory;
       const payload = {
