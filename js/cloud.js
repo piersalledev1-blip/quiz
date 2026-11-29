@@ -562,7 +562,15 @@ RULES:
             nextLabel = hasTheory ? "Start theory section" : "View final result";
           }
           const displayedLevel = objectiveBoundary ? (function(){let total=0;for(let i=0;i<objectiveCount;i++){const item=active.questions[i];const given=answers[String(item.number)];if(item.type==="obj"?String(given||"").toUpperCase()===String(item.answer).toUpperCase():item.type==="truefalse"&&String(given).toLowerCase()===String(item.answer).toLowerCase())total++;}const ratio=total/objectiveCount;return ratio>=1?"ELITE":ratio>=.8?"STRONG":ratio>=.6?"SOLID":ratio>=.4?"DEVELOPING":"REVIEW NEEDED";})() : level;
-          host.innerHTML = '<div class="cloud-page"><div class="card cloud-result ' + (perfect ? 'cloud-perfect' : '') + '"><span class="status">' + heading + '</span><h1>' + scoreLine + '</h1><p class="cloud-level">' + displayedLevel + '</p><p>' + detailLine + '</p><button class="primary" data-cloud="continue">' + nextLabel + '</button></div></div>';
+          checkpointState = {
+            start: batchStart, end: batchEnd, final: lastQuestion,
+            objectiveBoundary: objectiveBoundary, score: batchScore, total: batchCount,
+            heading: heading, scoreLine: scoreLine, level: displayedLevel,
+            message: detailLine, nextLabel: nextLabel, perfect: perfect
+          };
+          checkpointPaused = true;
+          await saveProgress();
+          renderCheckpoint(checkpointState);
           return;
         }
         current++;
@@ -570,7 +578,16 @@ RULES:
         renderRunner(); return;
       }
       if (action === "continue" && active) {
-        if (checkpointFinal) { checkpointFinal = false; return finishQuiz(); }
+        if (checkpointFinal || (checkpointState && checkpointState.final)) {
+          checkpointFinal = false;
+          checkpointState = null;
+          checkpointPaused = false;
+          remaining = section === "objective" ? remainingObjective : remainingTheory;
+          deadline = Date.now() + remaining * 1000;
+          await saveProgress();
+          return finishQuiz();
+        }
+        checkpointState = null;
         if (objectiveTimedOut) {
           objectiveTimedOut = false;
           checkpointPaused = false;
