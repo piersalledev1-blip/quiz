@@ -7,14 +7,14 @@
   const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const instructions = `You are a quiz-question generator. Follow these instructions exactly.
 
-FIRST, ask me these questions one at a time and wait for my answers:
-1. What course is this quiz for?
-2. Which topics should the quiz cover?
-3. How many objective (OBJ) questions do I want?
-4. Should the quiz include theory questions? If yes, how many?
-5. Should each OBJ question have 2, 3, 4 or 5 options? True/false questions may also be included.
+CONVERSATION CONTEXT:
+- First inspect the conversation. This may be an ongoing chat where I have already stated the course, topic, question type, question count, option count or difficulty.
+- Reuse decisions and requirements that are already clear. Do not ask me to repeat information that is already in the conversation.
+- Ask only for details that are genuinely missing. Ask one short question at a time and wait for the answer.
+- If this is a new chat, or the needed details have not been given, ask about the course/subject, topics, whether I want OBJ questions, theory questions or both, how many of each, the number of OBJ options, and difficulty as needed.
+- For example, if I already said “Maths, OBJ only”, accept that context and continue without asking those questions again.
 
-AFTER I ANSWER, return ONLY one valid JSON object. Do not include a greeting, explanation, markdown code fence or commentary before or after it.
+When the requirements are clear, return ONLY one valid JSON object. Do not include a greeting, explanation, markdown code fence or commentary before or after it.
 
 Use this exact structure:
 {
@@ -31,6 +31,7 @@ Use this exact structure:
 RULES:
 - The type must be exactly one of: obj, truefalse, theory.
 - Number every question sequentially, starting at 1.
+- The course field must name the course or subject understood from the conversation. The website supplies no course or topic form field, so include this metadata in the JSON.
 - Add up to 10 short topic tags in the tags array. If tags are not useful, use an empty array.
 - OBJ questions must have an options object with at least two lettered options. Use the number of options I requested. The answer must be the correct option letter in uppercase.
 - True/false answers must be exactly true or false in lowercase. Include a short explanation.
@@ -301,7 +302,7 @@ RULES:
     const host = $("content");
     if (!host) return;
     pendingQuiz = null;
-    host.innerHTML = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>Add a quiz</h1><p class="muted">Generate your questions with any AI, then paste the JSON or upload the file.</p><div class="card cloud-instructions"><h3>Step 1 · Give these instructions to your AI</h3><p>They tell the AI exactly how to format the questions so the website can mark them.</p><div class="actions"><button data-cloud="copy-instructions">Copy instructions</button><button data-cloud="download-instructions">Download instructions</button></div></div><form id="cloudQuizForm" class="card cloud-form"><h3>Step 2 · Add the generated quiz</h3><label for="cloudTitle">Quiz title</label><input id="cloudTitle" maxlength="140" placeholder="e.g. Introduction to Computing"><label for="cloudCourse">Course (optional)</label><input id="cloudCourse" maxlength="120" placeholder="e.g. Software Suite"><label for="cloudJson">Paste quiz JSON</label><textarea id="cloudJson" rows="12" placeholder="Paste the AI-generated JSON here..."></textarea><label for="cloudFile">Or upload a JSON file</label><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudFormMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate questions</button><div id="cloudTimerSetup" class="card cloud-timer-setup hidden" aria-live="polite"></div></form></div>';
+    host.innerHTML = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>Add a quiz</h1><p class="muted">Continue the AI conversation, then paste the generated JSON. The AI supplies the course, topics and question details.</p><div class="card cloud-instructions"><h3>Step 1 · Give these instructions to your AI</h3><p>They preserve decisions already made in the chat and ask only for missing details. Copy them into a new chat or an ongoing conversation.</p><div class="actions"><button data-cloud="copy-instructions">Copy instructions</button><button data-cloud="download-instructions">Download instructions</button></div></div><form id="cloudQuizForm" class="card cloud-form"><h3>Step 2 · Add the generated quiz</h3><label for="cloudTitle">Quiz name</label><input id="cloudTitle" maxlength="140" placeholder="e.g. Introduction to Computing"><p class="muted small">Course, topics and question mix come from the AI-generated JSON.</p><label for="cloudJson">Paste quiz JSON</label><textarea id="cloudJson" rows="12" placeholder="Paste the AI-generated JSON here..."></textarea><label for="cloudFile">Or upload a JSON file</label><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudFormMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate questions</button><div id="cloudTimerSetup" class="card cloud-timer-setup hidden" aria-live="polite"></div></form></div>';
   }
   function extractJson(text) {
     let value = String(text || "").trim().replace(/^\uFEFF/, "");
@@ -394,9 +395,10 @@ RULES:
       const parsed = normalizeQuiz(extractJson(rawText));
       const title = $("cloudTitle").value.trim() || parsed.title;
       if (!title) throw new Error("Enter a quiz title.");
+      if (!parsed.course) throw new Error("The AI output must include a course or subject in the course field.");
       const hasObjective = parsed.questions.some((q) => q.type !== "theory");
       const hasTheory = parsed.questions.some((q) => q.type === "theory");
-      pendingQuiz = { title, course: $("cloudCourse").value.trim() || parsed.course, tags: parsed.tags, questions: parsed.questions, warnings: parsed.warnings };
+      pendingQuiz = { title, course: parsed.course, tags: parsed.tags, questions: parsed.questions, warnings: parsed.warnings };
       let fields = '<h3>Step 3 · Set the time limit</h3><p class="muted small">The timer starts only when you start the quiz. You can leave and resume later.</p>';
       if (hasObjective) fields += '<label for="cloudObjTime">Objective time (minutes)</label><input id="cloudObjTime" type="number" min="1" max="1440" value="30" required>';
       if (hasTheory) fields += '<label for="cloudTheoryTime">Theory time (minutes)</label><input id="cloudTheoryTime" type="number" min="1" max="1440" value="30" required>';
@@ -425,7 +427,7 @@ RULES:
     }
     if (objectiveMinutes + theoryMinutes > 1440) throw new Error("The combined time limit cannot exceed 1,440 minutes.");
     const title = $("cloudTitle").value.trim() || pendingQuiz.title;
-    const course = $("cloudCourse").value.trim() || pendingQuiz.course;
+    const course = pendingQuiz.course;
     const result = await api("create_quiz", {
       title, course, tags: pendingQuiz.tags, questions: pendingQuiz.questions,
       objectiveTimeLimitMinutes: objectiveMinutes, theoryTimeLimitMinutes: theoryMinutes,
