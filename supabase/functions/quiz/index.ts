@@ -10,6 +10,14 @@ function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function secureShuffle<T>(items: T[]): T[] {
+  const result = items.slice();
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
 function makeCode() {
   const output: string[] = [];
   const limit = 256 - (256 % alphabet.length);
@@ -62,15 +70,29 @@ Deno.serve(async (req: Request) => {
       const title = String(body.title || "").trim().slice(0, 140);
       const course = String(body.course || "").trim().slice(0, 120) || null;
       const questions = body.questions;
-      const minutes = Math.floor(Number(body.timeLimitMinutes));
       if (!title || !validQuestions(questions)) return reply({ error: "The quiz title or question data is invalid. Check each question, answer and option." }, 400);
-      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) return reply({ error: "Choose a time limit from 1 to 1,440 minutes." }, 400);
+      const objectiveCount = questions.filter((q: any) => String(q.type).toLowerCase() !== "theory").length;
+      const theoryCount = questions.length - objectiveCount;
+      const objectiveMinutes = objectiveCount ? Math.floor(Number(body.objectiveTimeLimitMinutes ?? body.timeLimitMinutes ?? 0)) : 0;
+      const theoryMinutes = theoryCount ? Math.floor(Number(body.theoryTimeLimitMinutes ?? (objectiveCount ? 0 : body.timeLimitMinutes) ?? 0)) : 0;
+      if ((objectiveCount && (!Number.isInteger(objectiveMinutes) || objectiveMinutes < 1)) ||
+          (theoryCount && (!Number.isInteger(theoryMinutes) || theoryMinutes < 1))) {
+        return reply({ error: "Set a time limit of at least 1 minute for each section in this quiz." }, 400);
+      }
+      const totalMinutes = objectiveMinutes + theoryMinutes;
+      if (totalMinutes < 1 || totalMinutes > 1440) return reply({ error: "The combined time limit cannot exceed 1,440 minutes." }, 400);
+      const objectiveSeconds = objectiveMinutes * 60;
+      const theorySeconds = theoryMinutes * 60;
+      const totalSeconds = objectiveSeconds + theorySeconds;
+      const firstSection = objectiveCount ? "objective" : "theory";
 
       let source: any = null;
       for (let attempt = 0; attempt < 4; attempt++) {
         const code = makeCode();
         const { data, error } = await admin.from("quizzes").insert({
-          owner_id: userId, title, course, questions, time_limit_seconds: minutes * 60, share_code: code, sharing_enabled: true,
+          owner_id: userId, title, course, questions, time_limit_seconds: totalSeconds,
+          objective_time_limit_seconds: objectiveSeconds, theory_time_limit_seconds: theorySeconds,
+          share_code: code, sharing_enabled: true,
         }).select("id,share_code").single();
         if (!error) { source = data; break; }
         if (error.code !== "23505") return reply({ error: "Could not save this quiz. Please try again." }, 500);
@@ -79,7 +101,10 @@ Deno.serve(async (req: Request) => {
 
       const { data: copy, error: copyError } = await admin.from("user_quizzes").insert({
         user_id: userId, source_quiz_id: source.id, title, course, questions,
-        time_limit_seconds: minutes * 60, remaining_seconds: minutes * 60,
+        time_limit_seconds: totalSeconds, remaining_seconds: objectiveSeconds || theorySeconds,
+        objective_time_limit_seconds: objectiveSeconds, theory_time_limit_seconds: theorySeconds,
+        remaining_objective_seconds: objectiveSeconds, remaining_theory_seconds: theorySeconds,
+        current_section: firstSection,
       }).select("*").single();
       if (copyError) {
         await admin.from("quizzes").delete().eq("id", source.id).eq("owner_id", userId);
@@ -91,14 +116,20 @@ Deno.serve(async (req: Request) => {
     if (action === "import_code") {
       const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!/^[A-HJ-NP-Z2-9]{6,8}$/.test(code)) return reply({ error: "Enter a valid 6–8 character quiz code." }, 400);
-      const { data: source, error } = await admin.from("quizzes").select("id,title,course,questions,time_limit_seconds,owner_id").eq("share_code", code).eq("sharing_enabled", true).maybeSingle();
+      const { data: source, error } = await admin.from("quizzes").select("id,title,course,questions,time_limit_seconds,objective_time_limit_seconds,theory_time_limit_seconds,owner_id").eq("share_code", code).eq("sharing_enabled", true).maybeSingle();
       if (error || !source) return reply({ error: "That code is invalid or sharing has been turned off." }, 404);
       if (source.owner_id === userId) return reply({ error: "This quiz is already in your dashboard." }, 409);
       const { data: existing } = await admin.from("user_quizzes").select("id").eq("user_id", userId).eq("source_quiz_id", source.id).maybeSingle();
       if (existing) return reply({ error: "You already added this quiz." }, 409);
       const { data: copy, error: copyError } = await admin.from("user_quizzes").insert({
         user_id: userId, source_quiz_id: source.id, title: source.title, course: source.course,
-        questions: source.questions, time_limit_seconds: source.time_limit_seconds, remaining_seconds: source.time_limit_seconds,
+        questions: source.questions, time_limit_seconds: source.time_limit_seconds,
+        objective_time_limit_seconds: source.objective_time_limit_seconds,
+        theory_time_limit_seconds: source.theory_time_limit_seconds,
+        remaining_seconds: source.objective_time_limit_seconds || source.theory_time_limit_seconds,
+        remaining_objective_seconds: source.objective_time_limit_seconds,
+        remaining_theory_seconds: source.theory_time_limit_seconds,
+        current_section: source.objective_time_limit_seconds > 0 ? "objective" : "theory",
       }).select("*").single();
       if (copyError) {
         if (copyError.code === "23505") return reply({ error: "You already added this quiz." }, 409);
@@ -117,13 +148,26 @@ Deno.serve(async (req: Request) => {
       const quizId = String(body.quizId || "");
       const currentQuestion = Math.max(0, Math.floor(Number(body.currentQuestion) || 0));
       const remaining = Math.max(0, Math.floor(Number(body.remainingSeconds) || 0));
+      const currentSection = body.currentSection === "theory" ? "theory" : "objective";
       const answers = body.answers && typeof body.answers === "object" && !Array.isArray(body.answers) ? body.answers : null;
       if (!quizId || !answers) return reply({ error: "Progress data is invalid." }, 400);
-      const { data: ownedQuiz, error: ownedError } = await admin.from("user_quizzes").select("id,time_limit_seconds,questions").eq("id", quizId).eq("user_id", userId).maybeSingle();
+      const { data: ownedQuiz, error: ownedError } = await admin.from("user_quizzes")
+        .select("id,time_limit_seconds,questions,objective_time_limit_seconds,theory_time_limit_seconds,remaining_objective_seconds,remaining_theory_seconds")
+        .eq("id", quizId).eq("user_id", userId).maybeSingle();
       if (ownedError || !ownedQuiz) return reply({ error: "Quiz not found." }, 404);
-      if (currentQuestion >= ownedQuiz.questions.length || remaining > ownedQuiz.time_limit_seconds) return reply({ error: "Progress values are outside the quiz limits." }, 400);
+      const objectiveRemaining = Math.max(0, Math.floor(Number(body.remainingObjectiveSeconds ?? (currentSection === "objective" ? remaining : ownedQuiz.remaining_objective_seconds)) || 0));
+      const theoryRemaining = Math.max(0, Math.floor(Number(body.remainingTheorySeconds ?? (currentSection === "theory" ? remaining : ownedQuiz.remaining_theory_seconds)) || 0));
+      const sectionLimit = currentSection === "objective" ? ownedQuiz.objective_time_limit_seconds : ownedQuiz.theory_time_limit_seconds;
+      if (currentQuestion >= ownedQuiz.questions.length || remaining > sectionLimit ||
+          objectiveRemaining > ownedQuiz.objective_time_limit_seconds || theoryRemaining > ownedQuiz.theory_time_limit_seconds ||
+          (currentSection === "objective" && ownedQuiz.objective_time_limit_seconds === 0) ||
+          (currentSection === "theory" && ownedQuiz.theory_time_limit_seconds === 0)) {
+        return reply({ error: "Progress values are outside the quiz limits." }, 400);
+      }
       const { data, error } = await admin.from("user_quizzes").update({
-        answers, current_question: currentQuestion, remaining_seconds: remaining, status: "in_progress",
+        answers, current_question: currentQuestion, current_section: currentSection,
+        remaining_seconds: remaining, remaining_objective_seconds: objectiveRemaining,
+        remaining_theory_seconds: theoryRemaining, status: "in_progress",
         started_at: body.startedAt || new Date().toISOString(),
       }).eq("id", quizId).eq("user_id", userId).select("id").maybeSingle();
       if (error || !data) return reply({ error: "Could not save progress." }, 500);
@@ -135,6 +179,8 @@ Deno.serve(async (req: Request) => {
       const { data: quiz, error: getError } = await admin.from("user_quizzes").select("*").eq("id", quizId).eq("user_id", userId).single();
       if (getError || !quiz) return reply({ error: "Quiz not found." }, 404);
       const answers = body.answers && typeof body.answers === "object" ? body.answers : quiz.answers;
+      const remainingObjective = Math.min(quiz.objective_time_limit_seconds, Math.max(0, Math.floor(Number(body.remainingObjectiveSeconds ?? quiz.remaining_objective_seconds) || 0)));
+      const remainingTheory = Math.min(quiz.theory_time_limit_seconds, Math.max(0, Math.floor(Number(body.remainingTheorySeconds ?? quiz.remaining_theory_seconds) || 0)));
       let score = 0, graded = 0;
       for (const q of quiz.questions as Record<string, any>[]) {
         const type = String(q.type || "").toLowerCase();
@@ -151,12 +197,13 @@ Deno.serve(async (req: Request) => {
       const { error: attemptError } = await admin.from("quiz_attempts").insert({
         user_quiz_id: quizId, user_id: userId, attempt_number: attemptNumber, questions_snapshot: quiz.questions,
         answers, score: graded ? score : null, graded_count: graded || null, percentage: percent,
-        started_at: quiz.started_at, duration_seconds: Math.max(0, quiz.time_limit_seconds - Number(body.remainingSeconds || 0)),
+        started_at: quiz.started_at, duration_seconds: Math.max(0, quiz.time_limit_seconds - remainingObjective - remainingTheory),
       });
       if (attemptError) return reply({ error: "Could not save the completed attempt." }, 500);
       const { error: updateError } = await admin.from("user_quizzes").update({
         answers, score: graded ? score : null, graded_count: graded || null, percentage: percent,
         status: "completed", completed_at: new Date().toISOString(), remaining_seconds: 0,
+        remaining_objective_seconds: 0, remaining_theory_seconds: 0,
       }).eq("id", quizId).eq("user_id", userId);
       if (updateError) return reply({ error: "Your score was saved, but the quiz status could not be updated." }, 500);
       return reply({ score, gradedCount: graded, percentage: percent });
@@ -164,10 +211,30 @@ Deno.serve(async (req: Request) => {
 
     if (action === "reset_quiz") {
       const quizId = String(body.quizId || "");
-      const { data: existing, error: findError } = await admin.from("user_quizzes").select("time_limit_seconds").eq("id", quizId).eq("user_id", userId).maybeSingle();
+      const { data: existing, error: findError } = await admin.from("user_quizzes")
+        .select("time_limit_seconds,objective_time_limit_seconds,theory_time_limit_seconds,questions")
+        .eq("id", quizId).eq("user_id", userId).maybeSingle();
       if (findError || !existing) return reply({ error: "Quiz not found." }, 404);
+      const objective = secureShuffle((existing.questions as Record<string, any>[]).filter((q) => String(q.type).toLowerCase() !== "theory"))
+        .map((q) => {
+          const item = { ...q };
+          if (String(item.type).toLowerCase() === "obj" && item.options && typeof item.options === "object") {
+            const entries = secureShuffle(Object.entries(item.options).map(([key, value]) => ({ value, correct: key === item.answer })));
+            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            const options: Record<string, string> = {};
+            entries.forEach((entry, index) => { options[letters[index]] = String(entry.value); if (entry.correct) item.answer = letters[index]; });
+            item.options = options;
+          }
+          return item;
+        });
+      const theory = secureShuffle((existing.questions as Record<string, any>[]).filter((q) => String(q.type).toLowerCase() === "theory"));
+      const questions = objective.concat(theory).map((q, index) => ({ ...q, number: index + 1 }));
+      const firstSection = existing.objective_time_limit_seconds > 0 ? "objective" : "theory";
+      const firstRemaining = existing.objective_time_limit_seconds || existing.theory_time_limit_seconds;
       const { error } = await admin.from("user_quizzes").update({
-        status: "not_started", answers: {}, current_question: 0, remaining_seconds: existing.time_limit_seconds,
+        questions, status: "not_started", answers: {}, current_question: 0, current_section: firstSection,
+        remaining_seconds: firstRemaining, remaining_objective_seconds: existing.objective_time_limit_seconds,
+        remaining_theory_seconds: existing.theory_time_limit_seconds,
         score: null, graded_count: null, percentage: null, started_at: null, completed_at: null,
       }).eq("id", quizId).eq("user_id", userId);
       if (error) return reply({ error: "Could not reset this quiz." }, 400);
