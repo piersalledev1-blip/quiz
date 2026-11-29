@@ -531,35 +531,7 @@ RULES:
   });
   document.addEventListener("submit", async (event) => {
     if (event.target.id === "cloudQuizForm") saveQuiz(event);
-    if (event.target.id === "cloudEmailForm") {
-      event.preventDefault();
-      const email = $("cloudAccountEmail").value.trim();
-      try {
-        await window.assessmentUpdateContactEmail(email);
-        $("cloudEmailMessage").textContent = email ? "Contact email saved. It is not verified and cannot be used for password recovery." : "Contact email removed.";
-        $("cloudAccountEmail").value = email;
-      } catch (error) {
-        $("cloudEmailMessage").textContent = error.message;
-        $("cloudEmailMessage").classList.add("error");
-      }
-    }
-    if (event.target.id === "cloudPasswordForm") {
-      event.preventDefault();
-      const next = $("cloudNewPassword").value;
-      if (next !== $("cloudConfirmPassword").value) {
-        $("cloudAccountMessage").textContent = "The passwords do not match.";
-        $("cloudAccountMessage").classList.add("error");
-        return;
-      }
-      try {
-        await window.assessmentAccountRequest("change_password", { password: next });
-        $("cloudAccountMessage").textContent = "Password updated.";
-        event.target.reset();
-      } catch (error) {
-        $("cloudAccountMessage").textContent = error.message;
-        $("cloudAccountMessage").classList.add("error");
-      }
-    }
+
   });
   document.addEventListener("input", (event) => {
     if (event.target.id === "cloudJson" && pendingQuiz) {
