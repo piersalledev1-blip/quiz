@@ -110,6 +110,13 @@ Deno.serve(async (req: Request) => {
       if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
         return reply({ error: "Enter a valid email address or leave it blank." }, 400);
       }
+      // The name students enter is also accepted at sign-in, so it must be unique
+      // regardless of letter casing. The database index closes signup race conditions.
+      const namePattern = displayName.replace(/[\\%_]/g, (character) => "\\" + character);
+      const { data: existingName, error: nameCheckError } = await admin.from("profiles")
+        .select("id").ilike("display_name", namePattern).limit(1).maybeSingle();
+      if (nameCheckError) return reply({ error: "We could not check that username. Please try again." }, 503);
+      if (existingName) return reply({ error: "That username already exists. Please choose a different name." }, 409);
       const username = await availableUsername(admin, displayName);
       const authEmail = username + "@accounts.assessment-studio.invalid";
       const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -122,6 +129,9 @@ Deno.serve(async (req: Request) => {
       });
       if (profileError) {
         await admin.auth.admin.deleteUser(created.user.id);
+        if (profileError.code === "23505" || /profiles_display_name_ci_unique/i.test(profileError.message || "")) {
+          return reply({ error: "That username already exists. Please choose a different name." }, 409);
+        }
         return reply({ error: "Your account profile could not be created. Please try again." }, 500);
       }
       const { data: signedIn, error: signInError } = await admin.auth.signInWithPassword({ email: authEmail, password });
