@@ -138,13 +138,13 @@ function providerResult(provider: string, raw: unknown, requestedTitle: string, 
 async function generateWithProviders(messages: ChatMessage[], requestedTitle: string) {
   const failures: string[] = [];
   const nimKey = Deno.env.get("NVIDIA_NIM_API_KEY");
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
   if (nimKey && !geminiKey) {
     try {
       const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", { method: "POST", headers: { "Authorization": `Bearer ${nimKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: Deno.env.get("NVIDIA_NIM_MODEL") || "meta/llama-3.1-70b-instruct", temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: quizSystemPrompt }, ...messages] }) });
       return providerResult("NVIDIA NIM", await readProviderResponse(response, "NVIDIA NIM"), requestedTitle, messages);
     } catch (error) { failures.push(error instanceof Error ? error.message : "NVIDIA NIM failed"); }
   }
-  const geminiKey = Deno.env.get("GEMINI_API_KEY");
   if (geminiKey) {
     try {
       const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
