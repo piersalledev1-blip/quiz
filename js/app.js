@@ -1299,6 +1299,7 @@ function render() {
   else if (page === "objective" || page === "theory") contentHtml = active(page === "objective" ? "Objective" : "Theory");
   else if (page === "results" || page === "reports") contentHtml = reports();
   else if (page === "solutions") contentHtml = solutions();
+  else if (page === "settings" && window.assessmentSettingsPage) contentHtml = window.assessmentSettingsPage();
   else contentHtml = help();
   const contentEl = document.querySelector("#content");
   if (contentEl) {
@@ -1306,6 +1307,7 @@ function render() {
     contentEl.classList.remove("page-enter");
     void contentEl.offsetWidth;
     contentEl.classList.add("page-enter");
+    if (page === "settings" && window.assessmentLoadSettings) window.assessmentLoadSettings();
   }
 }
 
