@@ -1264,13 +1264,23 @@ async function importBackup(file) {
 function help() {
   let html = header("Help & Support", "How this studio works");
   html += '<div class="card">';
-  html += '<h2>Courses</h2>';
-  html += '<p>This is a general-purpose assessment platform for different subjects and programmes. Add course packs containing topics, objective questions and written questions. You can store several courses and switch between them; progress is kept separately for each course.</p>';
-  html += '<h2>Assessments</h2>';
-  html += '<p>Objective tests are marked automatically. Theory submissions can be exported as JSON for AI-assisted marking, then the report is imported and published after review.</p>';
-  html += '<h2>Data</h2>';
-  html += '<p>Everything is stored in this browser on this device. Use the progress backup controls on the Courses page before changing devices or clearing browser data. This version does not synchronise progress between devices.</p>';
+  html += '<h2>Cloud quizzes</h2>';
+  html += '<p>Quizzes added through the AI quiz library are saved to your account. Your answers, timers, scores and attempts sync through Supabase, so you can continue on another device after signing in.</p>';
+  html += '<h2>Course packs</h2>';
+  html += '<p>The older Courses, Study and local assessment tools store their progress in this browser. Use the Courses page to export a backup before changing devices or clearing browser data.</p>';
+  html += '<h2>Marking</h2>';
+  html += '<p>Multiple-choice and true/false questions are marked automatically. Theory questions are not marked by the site; model answers are shown for review.</p>';
+  html += '<h2>Sharing</h2>';
+  html += '<p>Use a quiz share code to add an independent copy to your dashboard. Turning off sharing prevents new copies from being created; it does not delete copies already added by other students.</p>';
   html += "</div>";
+  return html;
+}
+function aboutPage() {
+  let html = header("About Assessment Studio", "One website. Any course. Any quiz.");
+  html += '<section class="card about-story"><p>We built Assessment Studio because creating a separate webpage for every quiz was repetitive. We wanted one place where students can add AI-generated questions, practise with a timer, save progress and return to their work from any device.</p><p>It is designed by UCC students, for students, but it is an independent project and is <b>not an official University of Cape Coast website</b>.</p></section>';
+  html += '<div class="about-builders"><article class="card about-builder"><div class="about-avatar" aria-hidden="true">P</div><h2>Piersalle</h2><p>Worked on the Supabase backend, accounts, cloud quiz library, recovery and sharing features.</p></article>';
+  html += '<article class="card about-builder"><div class="about-avatar" aria-hidden="true">G</div><h2>Godfred</h2><p>Designed the original interface and visual starting point for the platform.</p></article></div>';
+  html += '<section class="card about-feedback"><h2>Feedback</h2><p>Found a problem or have an idea? Send feedback through the project issue tracker.</p><a href="https://github.com/piersalledev1-blip/quiz/issues" target="_blank" rel="noopener noreferrer">Send feedback</a></section>';
   return html;
 }
 function go(p) {
@@ -1300,6 +1310,7 @@ function render() {
   else if (page === "results" || page === "reports") contentHtml = reports();
   else if (page === "solutions") contentHtml = solutions();
   else if (page === "settings" && window.assessmentSettingsPage) contentHtml = window.assessmentSettingsPage();
+  else if (page === "about") contentHtml = aboutPage();
   else contentHtml = help();
   const contentEl = document.querySelector("#content");
   if (contentEl) {
