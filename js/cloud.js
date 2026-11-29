@@ -344,6 +344,10 @@ RULES:
         assistantMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, text) || "Tell me a little more about the quiz you want." });
         return;
       }
+      if (result.message && !result.quiz) {
+        assistantMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, text) });
+        return;
+      }
       const normalized = normalizeQuiz(result.quiz);
       assistantQuiz = { title: normalized.title || $("cloudTitle")?.value?.trim() || "", course: normalized.course, tags: normalized.tags, questions: normalized.questions };
       pendingQuiz = { title: assistantQuiz.title, course: assistantQuiz.course, tags: assistantQuiz.tags, questions: assistantQuiz.questions, warnings: normalized.warnings || [] };
@@ -469,8 +473,10 @@ RULES:
       if (result.needsInput) {
         aiWidgetFaceState = "needsInfo";
         aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message) || "Tell me a little more about what you need.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
-      }
-      else {
+      } else if (result.message && !result.quiz) {
+        aiWidgetFaceState = "success";
+        aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message), sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
+      } else {
         aiWidgetFaceState = "success";
         const normalized = normalizeQuiz(result.quiz);
         aiWidgetQuiz = { title: normalized.title || "Generated quiz", course: normalized.course, tags: normalized.tags, questions: normalized.questions };
