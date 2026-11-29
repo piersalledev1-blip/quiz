@@ -714,7 +714,7 @@ RULES:
       const token = localStorage.getItem("as_access_token");
       const key = "sb_publishable_PLTDroAZJ0umLWZLUyzXyA_pAiMUQPg";
       try { fetch("https://pmltlbgaazgfkhgxsaxu.supabase.co/functions/v1/quiz", {
-        method:"POST", keepalive:true, headers:{"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+token},
+        method:"POST", keepalive:true, cache:"no-store", headers:{"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+token},
         body:JSON.stringify({action:"save_progress",...payload})
       }); } catch (_e) {}
     }
