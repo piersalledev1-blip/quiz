@@ -306,7 +306,7 @@ RULES:
     if (!host) return;
     const title = assistantQuiz?.title || "";
     let html = '<div class="cloud-page assistant-page"><button class="text-link" data-cloud="back">← Dashboard</button><div class="assistant-intro"><span class="assistant-kicker">ASSESSMENT STUDIO AI</span><h1>Build a quiz by talking it through</h1><p>Tell the assistant what you want. It remembers this conversation, asks only for missing details, and prepares a quiz for your dashboard.</p></div><div class="assistant-layout"><section class="card assistant-chat"><div class="assistant-chat-head"><div><h2>Quiz assistant</h2><p class="muted small">NVIDIA NIM first · Gemini next · OpenRouter fallback</p></div><button type="button" data-cloud="assistant-reset">New conversation</button></div><div class="assistant-messages" aria-live="polite">';
-    if (!assistantMessages.length) html += '<div class="assistant-empty"><span>✦</span><p>Start with something like “Create 10 maths questions on quadratic equations, OBJ only, medium difficulty.”</p></div>';
+    if (!assistantMessages.length) html += '<div class="assistant-empty"><span>✦</span><p>Try “Create 10 maths questions on quadratic equations, OBJ only, medium difficulty.”</p></div>';
     assistantMessages.forEach((message) => { html += '<div class="assistant-message ' + message.role + '"><span>' + (message.role === "user" ? "You" : "Assistant") + '</span><p>' + esc(message.content) + '</p></div>'; });
     if (assistantBusy) html += '<div class="assistant-message assistant"><span>Assistant</span><p class="assistant-thinking">Thinking through the requirements…</p></div>';
     html += '</div><form id="cloudAssistantForm" class="assistant-composer"><label class="sr-only" for="assistantPrompt">Message the quiz assistant</label><textarea id="assistantPrompt" rows="3" maxlength="6000" placeholder="Describe the quiz you want…" ' + (assistantBusy ? "disabled" : "") + '></textarea><div class="assistant-composer-foot"><span class="muted small">The course and topics come from the conversation.</span><button class="primary" type="submit" ' + (assistantBusy ? "disabled" : "") + '>' + (assistantBusy ? "Generating…" : "Send request") + '</button></div></form></section>';
@@ -319,7 +319,7 @@ RULES:
     const messages = host.querySelector('.assistant-messages');
     if (messages) messages.scrollTop = messages.scrollHeight;
   }
-  function assistantReset() { assistantMessages = []; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
+  function assistantReset() { assistantMessages = [{ role: "assistant", content: "Hey there 😎 I’m your Assessment Studio quiz assistant. Tell me what you’re studying and what kind of questions would help you most, and I’ll shape a quiz for your dashboard." }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
   async function sendAssistantMessage(event) {
     event.preventDefault();
     const input = $("assistantPrompt");
@@ -336,7 +336,7 @@ RULES:
       const normalized = normalizeQuiz(result.quiz);
       assistantQuiz = { title: normalized.title || $("cloudTitle")?.value?.trim() || "", course: normalized.course, tags: normalized.tags, questions: normalized.questions };
       pendingQuiz = { title: assistantQuiz.title, course: assistantQuiz.course, tags: assistantQuiz.tags, questions: assistantQuiz.questions, warnings: normalized.warnings || [] };
-      assistantMessages.push({ role: "assistant", content: "I prepared a " + assistantQuiz.questions.length + "-question " + assistantQuiz.course + " quiz. Review the draft, name it, and set the timer before saving." });
+      assistantMessages.push({ role: "assistant", content: "Nice 😎 I prepared a " + assistantQuiz.questions.length + "-question " + assistantQuiz.course + " quiz tailored to your request. Review the draft, name it, and set the timer before saving it to your dashboard." });
     } catch (error) { assistantMessages.push({ role: "assistant", content: error.message || "I could not generate that quiz. Try again with a little more detail." }); }
     finally { assistantBusy = false; renderAssistant(); }
   }
@@ -351,7 +351,7 @@ RULES:
     fields += '<button class="primary" type="button" data-cloud="save-validated">Save quiz to my dashboard</button>';
     timerSetup.innerHTML = fields; timerSetup.classList.remove("hidden");
   }
-  function addPage() { assistantMessages = []; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
+  function addPage() { assistantMessages = [{ role: "assistant", content: "Hey there 😎 I’m your Assessment Studio quiz assistant. Tell me what you’re studying and what kind of questions would help you most, and I’ll shape a quiz for your dashboard." }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
   function extractJson(text) {
     let value = String(text || "").trim().replace(/^\uFEFF/, "");
     value = value.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
