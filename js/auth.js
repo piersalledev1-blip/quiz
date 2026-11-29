@@ -31,7 +31,7 @@
   async function authRequest(path, method, body, token) {
     const response = await fetch(PROJECT_URL + "/auth/v1/" + path, {
       method, cache: "no-store",
-      headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY,
+      headers: { "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY,
         ...(token ? { "Authorization": "Bearer " + token } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
@@ -42,7 +42,7 @@
   async function syncProfile(session, displayName) {
     const response = await fetch(PROJECT_URL + "/functions/v1/account", {
       method: "POST", cache: "no-store",
-      headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + session.access_token },
+      headers: { "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + session.access_token },
       body: JSON.stringify({ action: "sync_profile", displayName }),
     });
     if (!response.ok) throw new Error("Signed in, but your profile could not be loaded. Please try again.");
@@ -157,7 +157,7 @@
     if (!token) throw new Error("Sign in to continue.");
     const response = await fetch(PROJECT_URL + "/functions/v1/account", {
       method: "POST", cache: "no-store",
-      headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token },
+      headers: { "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token },
       body: JSON.stringify({ action, ...payload }),
     });
     const result = await response.json().catch(() => ({}));
@@ -169,7 +169,7 @@
     if (!token) throw new Error("Sign in to continue.");
     const response = await fetch(PROJECT_URL + "/functions/v1/quiz", {
       method: "POST", cache: "no-store",
-      headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token },
+      headers: { "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token },
       body: JSON.stringify({ action, ...payload }),
     });
     const result = await response.json().catch(() => ({}));
@@ -181,7 +181,7 @@
     const token = localStorage.getItem("as_access_token");
     if (token) {
       try { await fetch(PROJECT_URL + "/auth/v1/logout", { method: "POST", cache: "no-store",
-        headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token } }); } catch (_error) {}
+        headers: { "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token } }); } catch (_error) {}
     }
     clearSession(); location.reload();
   });
