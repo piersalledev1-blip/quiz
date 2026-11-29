@@ -154,6 +154,12 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   throw new Error("All configured AI providers were unavailable. Please try again.");
 }
 
+async function recordChatMessage(admin: any, userId: string, conversationId: string, role: "user" | "assistant", content: string) {
+  const text = String(content || "").trim().slice(0, 20000);
+  if (!text) return;
+  await admin.from("ai_chat_messages").insert({ user_id: userId, conversation_id: conversationId, role, content: text });
+}
+
 async function checkQuizAvailability(admin: any, userId: string, quizId: string) {
   const { data: quiz, error } = await admin.from("user_quizzes").select("*").eq("id", quizId).eq("user_id", userId).maybeSingle();
   if (error) return { ok: false, status: 503, error: "Quiz availability could not be checked. Please try again." };
@@ -185,13 +191,31 @@ Deno.serve(async (req: Request) => {
     if (authError || !auth.user) return reply({ error: "Your session has expired. Sign in again." }, 401);
     const userId = auth.user.id;
 
+    if (action === "list_ai_chat") {
+      const requestedConversation = String(body.conversationId || "").trim();
+      let conversationId = requestedConversation;
+      if (!conversationId) {
+        const { data: latest } = await admin.from("ai_chat_messages").select("conversation_id").eq("user_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        conversationId = latest?.conversation_id || "";
+      }
+      if (!conversationId) return reply({ conversationId: null, messages: [] });
+      const { data, error } = await admin.from("ai_chat_messages").select("role,content,created_at").eq("user_id", userId).eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(100);
+      if (error) return reply({ error: "Could not load your assistant history." }, 500);
+      return reply({ conversationId, messages: data || [] });
+    }
+
     if (action === "ai_generate") {
+      const conversationId = String(body.conversationId || crypto.randomUUID());
       const rawMessages = Array.isArray(body.messages) ? body.messages : [];
       const messages: ChatMessage[] = rawMessages.slice(-20).map((message: any) => ({ role: message?.role === "assistant" ? "assistant" : "user", content: String(message?.content || "").trim().slice(0, 20000) })).filter((message: ChatMessage) => message.content);
-      if (!messages.length || messages[messages.length - 1].role !== "user") return reply({ error: "Write a request for the quiz assistant first." }, 400);
+      const lastUserMessage = messages[messages.length - 1];
+      if (!messages.length || !lastUserMessage || lastUserMessage.role !== "user") return reply({ error: "Write a request for the quiz assistant first." }, 400);
       try {
+        await recordChatMessage(admin, userId, conversationId, "user", lastUserMessage.content);
         const result = await generateWithProviders(messages, String(body.title || "").trim());
-        return reply(result);
+        const assistantText = result.needsInput ? result.message : result.quiz ? "I prepared a " + result.quiz.questions.length + "-question " + result.quiz.course + " quiz draft for you." : "I’m ready to help.";
+        await recordChatMessage(admin, userId, conversationId, "assistant", assistantText);
+        return reply({ ...result, conversationId });
       } catch (error) {
         return reply({ error: error instanceof Error ? error.message : "The AI assistant could not create a quiz." }, 503);
       }

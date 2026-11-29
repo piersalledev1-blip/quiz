@@ -356,6 +356,8 @@ RULES:
   let aiWidgetBusy = false;
   let aiWidgetMessages = [{ role: "assistant", content: "Hey there 😎 Tell me what you’re studying and I’ll help shape the right questions for you." }];
   let aiWidgetQuiz = null;
+  let aiWidgetConversationId = "";
+  let aiWidgetHistoryLoaded = false;
   function renderAiWidget() {
     const root = $("aiWidgetRoot");
     if (!root) return;
@@ -374,12 +376,29 @@ RULES:
     const messages = root.querySelector('.ai-widget-messages');
     if (messages) messages.scrollTop = messages.scrollHeight;
   }
+  async function loadAiWidgetHistory() {
+    if (aiWidgetHistoryLoaded || !window.assessmentCloudRequest) return;
+    aiWidgetHistoryLoaded = true;
+    const userId = localStorage.getItem("as_user_id") || "unknown";
+    const storageKey = "assessment-ai-conversation:" + userId;
+    aiWidgetConversationId = localStorage.getItem(storageKey) || "";
+    try {
+      const result = await api("list_ai_chat", { conversationId: aiWidgetConversationId || undefined });
+      if (result.conversationId) { aiWidgetConversationId = result.conversationId; localStorage.setItem(storageKey, aiWidgetConversationId); }
+      if (Array.isArray(result.messages) && result.messages.length) aiWidgetMessages = result.messages.map((message) => ({ role: message.role === "assistant" ? "assistant" : "user", content: message.content }));
+      renderAiWidget();
+    } catch (_error) { /* Keep the welcoming local greeting if history is unavailable. */ }
+  }
   async function requestAiWidget(text) {
     if (!text || aiWidgetBusy) return;
     aiWidgetMessages.push({ role: "user", content: text });
     aiWidgetBusy = true; renderAiWidget();
     try {
-      const result = await api("ai_generate", { title: $("aiWidgetTitle")?.value?.trim() || "", messages: aiWidgetMessages });
+      const result = await api("ai_generate", { title: $("aiWidgetTitle")?.value?.trim() || "", conversationId: aiWidgetConversationId || undefined, messages: aiWidgetMessages });
+      if (result.conversationId) {
+        aiWidgetConversationId = result.conversationId;
+        localStorage.setItem("assessment-ai-conversation:" + (localStorage.getItem("as_user_id") || "unknown"), aiWidgetConversationId);
+      }
       if (result.needsInput) aiWidgetMessages.push({ role: "assistant", content: result.message || "Tell me a little more about what you need." });
       else {
         const normalized = normalizeQuiz(result.quiz);
@@ -1130,7 +1149,7 @@ RULES:
     };
   }
   renderAiWidget();
-  window.addEventListener("assessment:authenticated", () => load().catch((e) => console.error(e)));
+  window.addEventListener("assessment:authenticated", () => { loadAiWidgetHistory(); load().catch((e) => console.error(e)); });
   const refreshVisibleDashboard = () => {
     if (document.hidden || active || page !== "dashboard" || !window.assessmentCloudRequest || !$("cloudQuizPanel")) return;
     load().catch((error) => console.warn("Dashboard sync failed:", error));
