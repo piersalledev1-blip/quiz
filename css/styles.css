@@ -1239,3 +1239,41 @@ body.dark select:focus-visible,body.dark summary:focus-visible{
     background:#111d2d;box-shadow:12px 0 36px rgba(0,0,0,.42);
   }
 }
+
+
+/* Dashboard heading: remove the boxed/divider treatment and let its contents breathe. */
+.cloud-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px 20px;
+  margin:0 0 22px;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+.cloud-heading h2{
+  margin:0;
+}
+.cloud-heading>.actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:10px;
+  margin:0;
+}
+@media(max-width:420px){
+  .cloud-heading{
+    flex-direction:row;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .cloud-heading>.actions,
+  .cloud-heading>.actions button{
+    width:auto;
+  }
+  .cloud-heading h2{font-size:19px}
+  .cloud-heading>.actions button{padding-inline:13px}
+}
