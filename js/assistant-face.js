@@ -13,6 +13,8 @@
   let doubleBlink = false;
   let nextBlink = 0;
   let nextGlance = 0;
+  let nextStunt = 0;
+  let stunt = null;
   let raf = 0;
   let hidden = document.hidden;
   let reducedMotion = false;
@@ -29,6 +31,10 @@
 
   function setNextGlance() {
     nextGlance = now() + random(2000, 6000);
+  }
+
+  function setNextStunt() {
+    nextStunt = now() + random(12000, 24000);
   }
 
   function visibleFace() {
@@ -55,6 +61,7 @@
   function setState(next) {
     const normalized = STATES.has(next) ? next : "idle";
     state = normalized;
+    if (normalized !== "idle") stunt = null;
     lastActivity = Date.now();
     stateUntil = now() + (normalized === "success" || normalized === "error" ? 1800 : 0);
     if (normalized !== "asleep") {
@@ -130,6 +137,43 @@
     }
   }
 
+  function lerp(a, b, amount) {
+    return a + (b - a) * amount;
+  }
+
+  function pathPoint(points, progress) {
+    const scaled = clamp(progress, 0, 1) * (points.length - 1);
+    const index = Math.min(points.length - 2, Math.floor(scaled));
+    const amount = scaled - index;
+    return { x: lerp(points[index].x, points[index + 1].x, amount), y: lerp(points[index].y, points[index + 1].y, amount) };
+  }
+
+  function chooseStunt() {
+    if (state !== "idle" || typingUntil > now() || reducedMotion || stunt) return;
+    const names = ["dart", "peek", "orbit", "bounce"];
+    const name = names[Math.floor(Math.random() * names.length)];
+    const duration = name === "orbit" ? 1500 : 1250;
+    stunt = { name, started: now(), until: now() + duration, side: Math.random() < 0.5 ? -1 : 1 };
+    setNextStunt();
+  }
+
+  function updateStunt(timestamp) {
+    if (!stunt || timestamp >= stunt.until) { stunt = null; return false; }
+    const progress = (timestamp - stunt.started) / (stunt.until - stunt.started);
+    const eased = progress < 0.5 ? progress * 2 : (1 - progress) * 2;
+    if (stunt.name === "dart") {
+      const point = pathPoint([{ x: 0, y: 0 }, { x: stunt.side * .82, y: -.54 }, { x: -stunt.side * .7, y: .36 }, { x: 0, y: 0 }], progress);
+      target.x = point.x; target.y = point.y;
+    } else if (stunt.name === "peek") {
+      target.x = stunt.side * lerp(.05, .88, eased); target.y = lerp(.05, -.22, eased);
+    } else if (stunt.name === "orbit") {
+      target.x = Math.cos(progress * Math.PI * 4) * .62; target.y = Math.sin(progress * Math.PI * 4) * .42;
+    } else if (stunt.name === "bounce") {
+      target.x = Math.sin(progress * Math.PI * 2) * .22; target.y = -.18 - Math.sin(progress * Math.PI) * .7;
+    }
+    return true;
+  }
+
   function startBlink() {
     if (state === "asleep" || typingUntil > now()) return;
     blinkUntil = now() + (reducedMotion ? 620 : 150);
@@ -150,6 +194,12 @@
     face.classList.toggle("is-blinking", blink);
     face.classList.toggle("is-droopy", droop);
     face.classList.toggle("is-double-blink", doubleBlink && now() < blinkUntil);
+    face.classList.toggle("is-stunting", Boolean(stunt));
+    face.dataset.stunt = stunt?.name || "none";
+    const stuntProgress = stunt ? clamp((now() - stunt.started) / (stunt.until - stunt.started)) : 0;
+    face.style.setProperty("--stunt-rotate", stunt?.name === "orbit" ? `${Math.round(stuntProgress * 720)}deg` : "0deg");
+    face.style.setProperty("--stunt-y", stunt?.name === "bounce" ? `${Math.round(-Math.sin(stuntProgress * Math.PI) * 8)}px` : "0px");
+    face.style.setProperty("--stunt-scale", stunt?.name === "bounce" ? `${(1 + Math.sin(stuntProgress * Math.PI) * .06).toFixed(3)}` : "1");
   }
 
   function tick() {
@@ -158,14 +208,17 @@
     const timestamp = now();
     updateSleepState();
     if (stateUntil && timestamp > stateUntil && (state === "success" || state === "error")) setState("idle");
+    if (timestamp > nextStunt) chooseStunt();
     if (state === "asleep") { target.x = 0; target.y = 0; }
     else if (interactionTarget && timestamp < interactionTarget.until) { target.x = interactionTarget.x; target.y = interactionTarget.y; }
     else if (!setGazeFromPointer()) {
-      if (timestamp > nextGlance) chooseIdleGlance();
-      neutralizeIdleGlance();
-      if (state === "needsInfo") { target.x = 0; target.y = -0.55; }
-      if (state === "thinking" && !reducedMotion) target.x = Math.sin(timestamp / 1000) * 0.45;
-      if (state === "success") { target.x *= 0.88; target.y = -0.18; }
+      if (!updateStunt(timestamp)) {
+        if (timestamp > nextGlance) chooseIdleGlance();
+        neutralizeIdleGlance();
+        if (state === "needsInfo") { target.x = 0; target.y = -0.55; }
+        if (state === "thinking" && !reducedMotion) target.x = Math.sin(timestamp / 1000) * 0.45;
+        if (state === "success") { target.x *= 0.88; target.y = -0.18; }
+      }
     }
     if (!reducedMotion && timestamp > nextBlink && typingUntil < timestamp) startBlink();
     if (doubleBlink && timestamp > blinkUntil + 180) { doubleBlink = false; blinkUntil = timestamp + 120; }
@@ -204,7 +257,7 @@
   document.addEventListener("visibilitychange", () => { hidden = document.hidden; if (hidden) { cancelAnimationFrame(raf); raf = 0; } else { wake(); refresh(); } });
   window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", (event) => { reducedMotion = event.matches; });
   reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  setNextBlink(); setNextGlance();
+  setNextBlink(); setNextGlance(); setNextStunt();
 
   window.assistantFace = { setState, lookAt, refresh, wake };
   const observer = new MutationObserver(refresh);

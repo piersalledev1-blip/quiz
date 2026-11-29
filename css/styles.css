@@ -1231,6 +1231,12 @@ body, body.dark{
 
 /* Dashboard layout is maintained in css/dashboard.css. */
 /* Animated assistant face */
+.assistant-face.is-stunting {
+  transform: translateY(var(--stunt-y, 0px)) rotate(var(--stunt-rotate, 0deg)) scale(var(--stunt-scale, 1));
+  transition: transform .12s cubic-bezier(.2,.8,.3,1);
+}
+.assistant-face[data-stunt="peek"]::after { opacity: 1; transform: scale(1.16); }
+
 .assistant-face {
   --gaze-x: 0;
   --gaze-y: 0;
