@@ -52,6 +52,7 @@ RULES:
   let deadline = 0;
   let timer = null;
   let lastSavedAt = 0;
+  let lastLocalSavedAt = 0;
   let tabPaused = false;
   let checkpointFinal = false;
   let lastResult = null;
@@ -168,7 +169,7 @@ RULES:
     if (!host) return;
     const sourceById = new Map(sources.map((s) => [s.id, s]));
     const currentEmail = localStorage.getItem("as_user_contact_email") || "";
-    let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p><p id="cloudSyncStatus" class="cloud-sync-status" role="status">Progress syncs automatically.</p></div><div class="actions"><button data-cloud="sync-now" ' + (syncInProgress ? "disabled" : "") + '>Sync now</button><button class="primary" data-cloud="add">+ Add quiz</button></div></div>';
+    let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p><p id="cloudSyncStatus" class="cloud-sync-status" role="status">Progress syncs every 10 questions. Your latest answers are also saved on this device.</p></div><div class="actions"><button data-cloud="sync-now" ' + (syncInProgress ? "disabled" : "") + '>Sync now</button><button class="primary" data-cloud="add">+ Add quiz</button></div></div>';
     html += '<div class="cloud-import"><label for="cloudCode">Have a quiz code?</label><div class="cloud-import-row"><input id="cloudCode" maxlength="8" placeholder="Enter 6–8 character code"><button data-cloud="import">Add quiz</button></div><p id="cloudMessage" class="cloud-message" role="status"></p></div>';
     const courseNames = [...new Set(quizzes.map((q) => String(q.course || "General").trim() || "General"))].sort((a,b) => a.localeCompare(b));
     html += '<div class="cloud-filter"><label for="cloudCourseFilter">Filter by course</label><select id="cloudCourseFilter"><option value="all">All courses</option>' +
@@ -399,9 +400,9 @@ RULES:
     html += '<div class="assessment-progress"><span style="width:' + ((current+1)/total*100) + '%"></span></div><p class="muted small">Question ' + (current+1) + ' of ' + total + ' · ' + answered + ' answered</p>';
     html += '<article class="card cloud-question"><span class="status">' + esc(q.type === "theory" ? "Theory" : q.type === "truefalse" ? "True or false" : "Multiple choice") + '</span><h2>' + esc(q.question) + '</h2>';
     if (q.type === "obj") {
-      for (const [key,value] of Object.entries(q.options)) html += '<label class="cloud-option"><input type="radio" name="cloudAnswer" value="' + esc(key) + '" ' + (answers[String(q.number)] === key ? "checked" : "") + '> <b>' + esc(key) + '.</b> ' + esc(value) + '</label>';
+      for (const [key,value] of Object.entries(q.options)) { const selected = answers[String(q.number)] === key; html += '<label class="cloud-option' + (selected ? ' selected' : '') + '"><input type="radio" name="cloudAnswer" value="' + esc(key) + '" ' + (selected ? "checked" : "") + '><span class="cloud-option-text"><b>' + esc(key) + '.</b> ' + esc(value) + '</span></label>'; }
     } else if (q.type === "truefalse") {
-      for (const value of ["true","false"]) html += '<label class="cloud-option"><input type="radio" name="cloudAnswer" value="' + value + '" ' + (answers[String(q.number)] === value ? "checked" : "") + '> ' + (value === "true" ? "True" : "False") + '</label>';
+      for (const value of ["true","false"]) { const selected = answers[String(q.number)] === value; html += '<label class="cloud-option' + (selected ? ' selected' : '') + '"><input type="radio" name="cloudAnswer" value="' + value + '" ' + (selected ? "checked" : "") + '><span class="cloud-option-text">' + (value === "true" ? "True" : "False") + '</span></label>'; }
     } else {
       html += '<p class="muted">Think through your answer or write it on paper. The model answer will be available after you submit.</p>';
     }
@@ -414,10 +415,8 @@ RULES:
     host.innerHTML = '<div class="cloud-page"><div class="card cloud-result ' + (data.perfect ? "cloud-perfect" : "") + '><span class="status">' + esc(data.heading || "Objective checkpoint") + '</span><h1>' + esc(data.scoreLine || (data.score + " / " + data.total + " correct")) + '</h1><p class="cloud-level">' + esc(data.level || "") + '</p><p>' + esc(data.message || "") + '</p><button class="primary" data-cloud="continue">' + esc(data.nextLabel || "Continue quiz") + '</button></div></div>';
   }
   function fmtTime(sec) { return Math.floor(Math.max(0,sec)/60) + ":" + String(Math.max(0,sec)%60).padStart(2,"0"); }
-  async function saveProgress() {
-    if (!active || active.status === "completed") return;
-    while (savePromise) { try { await savePromise; } catch (_error) {} }
-    if (!active) return;
+  function saveLocalProgress() {
+    if (!active || active.status === "completed") return null;
     if (!checkpointPaused) remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     if (section === "objective") remainingObjective = remaining; else remainingTheory = remaining;
     active.remaining_seconds = remaining;
@@ -428,7 +427,16 @@ RULES:
       remainingSeconds: remaining, remainingObjectiveSeconds: remainingObjective,
       remainingTheorySeconds: remainingTheory, startedAt: active.started_at,
     };
-    const draft = writeProgressDraft(payload, active.progress_revision);
+    return { payload, draft: writeProgressDraft(payload, active.progress_revision) };
+  }
+  async function saveProgress() {
+    if (!active || active.status === "completed") return;
+    while (savePromise) { try { await savePromise; } catch (_error) {} }
+    if (!active) return;
+    const local = saveLocalProgress();
+    if (!local) return;
+    const payload = local.payload;
+    const draft = local.draft;
     const performSave = async (baseRevision) => {
       const request = api("save_progress", { ...payload, baseRevision });
       savePromise = request;
@@ -526,7 +534,7 @@ RULES:
       remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       const label = $("cloudTimer");
       if (label) label.textContent = fmtTime(remaining);
-      if (Date.now() - lastSavedAt > 12000) { try { await saveProgress(); } catch (_e) {} }
+      if (Date.now() - lastLocalSavedAt > 15000) { saveLocalProgress(); lastLocalSavedAt = Date.now(); }
       if (remaining <= 0) {
         if (section === "objective" && remainingTheory > 0) finishObjectiveSection();
         else finishQuiz();
@@ -568,7 +576,6 @@ RULES:
     checkpointPaused = true;
     objectiveTimedOut = true;
     deadline = Date.now() + remainingTheory * 1000;
-    await saveProgress();
     const ratio = score / objectiveCount;
     const level = ratio >= 1 ? "ELITE" : ratio >= .8 ? "STRONG" : ratio >= .6 ? "SOLID" : ratio >= .4 ? "DEVELOPING" : "REVIEW NEEDED";
     const message = level === "ELITE" ? "Perfect run. Elite level." : level === "STRONG" ? "Strong work. Keep the pressure on." : level === "SOLID" ? "Good progress. Tighten the weak spots." : level === "DEVELOPING" ? "You found some gaps. Fix them." : "Review this section carefully.";
@@ -716,7 +723,7 @@ RULES:
       }
       if (action === "review-result" && window.__lastCloudReview) return reviewQuiz(button.dataset.id);
       if (action === "pause") return pauseQuiz();
-      if (action === "previous" && active) { current = Math.max(0,current-1); await saveProgress(); renderRunner(); return; }
+      if (action === "previous" && active) { current = Math.max(0,current-1); saveLocalProgress(); renderRunner(); return; }
       if (action === "next" && active) {
         const checked = document.querySelector('input[name="cloudAnswer"]:checked');
         if (checked) answers[String(active.questions[current].number)] = checked.value;
@@ -744,7 +751,6 @@ RULES:
           else remainingTheory = remaining;
           deadline = Date.now() + remaining * 1000;
           clearInterval(timer); timer = null;
-          await saveProgress();
           checkpointPaused = true;
           const batchCount = batchEnd - batchStart + 1;
           const host = $("content");
@@ -788,7 +794,8 @@ RULES:
           return;
         }
         current++;
-        await saveProgress();
+        if ((current % 10) === 0) await saveProgress();
+        else saveLocalProgress();
         renderRunner(); return;
       }
       if (action === "continue" && active) {
@@ -855,11 +862,7 @@ RULES:
     }
     if (event.target.name === "cloudAnswer" && active) {
       answers[String(active.questions[current].number)] = event.target.value;
-      saveProgress().catch((error) => {
-        const label = $("cloudTimer");
-        if (label) label.title = "Progress sync failed. Your latest answer may not be saved yet.";
-        console.error("Progress sync failed:", error);
-      });
+      saveLocalProgress();
     }
   });
   const originalGo = window.go;
@@ -896,7 +899,7 @@ RULES:
       if (document.hidden) {
         tabPaused = true;
         clearInterval(timer); timer = null;
-        saveProgress().catch((error) => console.error("Progress could not be saved:", error));
+        saveLocalProgress();
       } else if (tabPaused) {
         tabPaused = false;
         deadline = Date.now() + remaining * 1000;
