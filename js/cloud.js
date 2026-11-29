@@ -366,7 +366,13 @@ RULES:
   let aiWidgetDurationChosen = false;
   let aiWidgetConversationId = "";
   let aiWidgetHistoryLoaded = false;
+  function syncAiWidgetViewport() {
+    const viewport = window.visualViewport;
+    const height = viewport ? viewport.height : window.innerHeight;
+    document.documentElement.style.setProperty("--ai-viewport-height", Math.max(240, height) + "px");
+  }
   function renderAiWidget() {
+    syncAiWidgetViewport();
     const root = $("aiWidgetRoot");
     if (!root) return;
     let html = '<button class="ai-widget-launcher" type="button" data-ai-widget="toggle" aria-expanded="' + (aiWidgetOpen ? "true" : "false") + '" aria-controls="aiWidgetPanel"><span class="ai-widget-launcher-icon" aria-hidden="true">AI</span><span class="ai-widget-launcher-label">Talk to AI</span></button>';
@@ -1199,6 +1205,11 @@ RULES:
     };
   }
   renderAiWidget();
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncAiWidgetViewport);
+    window.visualViewport.addEventListener("scroll", syncAiWidgetViewport);
+  }
+  window.addEventListener("resize", syncAiWidgetViewport);
   window.addEventListener("assessment:authenticated", () => { loadAiWidgetHistory(); load().catch((e) => console.error(e)); });
   const refreshVisibleDashboard = () => {
     if (document.hidden || active || page !== "dashboard" || !window.assessmentCloudRequest || !$("cloudQuizPanel")) return;
