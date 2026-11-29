@@ -284,6 +284,7 @@ Rules:
     const quiz = card ? quizzes.find((q) => q.id === card.dataset.quizId) : null;
     try {
       if (action === "add") return addPage();
+      if (action === "settings") { window.go("settings"); return; }
       if (action === "back") { window.go("dashboard"); await load(); return; }
       if (action === "copy-instructions") { await navigator.clipboard.writeText(instructions); button.textContent = "Copied"; return; }
       if (action === "download-instructions") {
