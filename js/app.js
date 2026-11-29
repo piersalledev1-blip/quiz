@@ -53,7 +53,7 @@ const DEFAULT_COURSE = {
   schemaVersion: 1,
   course: {
     id: "gen101",
-    code: "GEN 101",
+    code: "AS 101",
     name: "Assessment Studio",
     title: "Study Smart",
     icon: "📚",
