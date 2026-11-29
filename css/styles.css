@@ -549,8 +549,18 @@ body.dark .practice-option.wrong-option,body.dark .feedback-wrong{background:var
 .cloud-question{will-change:transform,opacity}
 .cloud-question.question-enter-from-right{opacity:0;transform:translateX(52px)}
 .cloud-question.question-enter-from-left{opacity:0;transform:translateX(-52px)}
-.cloud-question.question-enter-active{opacity:1;transform:translateX(0);transition:transform .23s cubic-bezier(.22,.72,.25,1),opacity .23s ease}
-.cloud-question.question-exit-to-left{opacity:0;transform:translateX(-52px);transition:transform .23s cubic-bezier(.55,.05,.75,.35),opacity .23s ease}
+.cloud-question.question-enter-active{opacity:1;transform:translateX(0);transition:transform .13s cubic-bezier(.22,.72,.25,1),opacity .13s ease}
+.cloud-question.question-exit-to-left{opacity:0;transform:translateX(-52px);transition:transform .13s cubic-bezier(.55,.05,.75,.35),opacity .13s ease}
 @media(prefers-reduced-motion:reduce){.cloud-question.question-enter-active,.cloud-question.question-exit-to-left{transition:none}.cloud-question.question-enter-from-right,.cloud-question.question-enter-from-left{opacity:1;transform:none}}
 @media(max-width:600px){.cloud-question{padding:18px}.cloud-option{min-height:54px;padding:13px 14px}.cloud-option.selected{padding:12.5px 13.5px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Compact sync control: blue when clean, progressively red as unsynced work grows. */
+.sync-button{--sync-progress:0;min-width:94px;border:1px solid transparent!important;border-radius:10px!important;font-weight:700!important;transition:background .18s ease,color .18s ease,border-color .18s ease}
+.sync-button.is-synced{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+.sync-button.is-dirty{background:linear-gradient(90deg,#2563eb 0%,#dc2626 calc(var(--sync-progress)*100%),#dc2626 100%)!important;color:#fff!important;border-color:#dc2626!important}
+.sync-button.is-syncing{background:#d97706!important;color:#fff!important;border-color:#d97706!important}
+.sync-button:disabled{opacity:.9;cursor:wait}
+.cloud-runner-actions{gap:10px;flex-wrap:wrap}
+.cloud-runner-actions [data-cloud="skip"]{margin-inline:auto}
+@media(max-width:600px){.cloud-runner-actions [data-cloud="skip"]{margin-inline:0}}
