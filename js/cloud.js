@@ -360,7 +360,9 @@ RULES:
   function addPage() { assistantMessages = [{ role: "assistant", content: "Hi! 👋 I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
   let aiWidgetOpen = false;
   let aiWidgetBusy = false;
-  let aiWidgetMessages = [{ role: "assistant", content: "Hi! 👋 I’m your quiz-building partner. Tell me your course, topic, and the kind of questions you need. We can work through the details together before creating anything." }];
+  const aiLearnerDisplayName = String(localStorage.getItem("as_user") || "").trim();
+  const aiWidgetWelcome = "Hello" + (aiLearnerDisplayName ? " " + aiLearnerDisplayName : "") + "! 👋 I’m your quiz-building partner. Tell me what you’re working on, and we’ll work through it together.";
+  let aiWidgetMessages = [{ role: "assistant", content: aiWidgetWelcome }];
   let aiWidgetQuiz = null;
   let aiWidgetDuration = 30;
   let aiWidgetDurationChosen = false;
@@ -498,7 +500,7 @@ RULES:
     finally { aiWidgetBusy = false; renderAiWidget(); }
   }
   function resetAiWidget() {
-    aiWidgetMessages = [{ role: "assistant", content: "Fresh start! What course or topic should we build a quiz around?" }];
+    aiWidgetMessages = [{ role: "assistant", content: "Hello" + (aiLearnerDisplayName ? " " + aiLearnerDisplayName : "") + "! 👋 What course or topic should we build a quiz around?" }];
     aiWidgetQuiz = null; aiWidgetDurationChosen = false; aiWidgetDuration = 30;
     renderAiWidget();
   }
