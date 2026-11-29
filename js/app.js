@@ -32,8 +32,9 @@ function freshState() {
 }
 const enc = (n) => encodeURIComponent(String(n || "").trim().toLowerCase());
 const stateKeyFor = (name, courseId) => "as_state__" + enc(name) + "__" + courseId;
-function loadProfileState(name, courseId) {
-  return normalizeState(readState(stateKeyFor(name, courseId)));
+function loadProfileState() {
+  // Never hydrate quiz answers, attempts or progress from browser storage.
+  return freshState();
 }
 
 /* ---------------- course packs ---------------- */
@@ -63,9 +64,8 @@ const DEFAULT_COURSE = {
   theory: [],
 };
 
-let packs = readJSON(AS_PACKS, []);
-if (!Array.isArray(packs)) packs = [];
-packs = packs.filter((p) => p && p.course && p.course.id);
+// Legacy browser-only course packs are no longer loaded; Supabase is the source of truth.
+let packs = [];
 
 let pack = DEFAULT_COURSE,
   bank = [],
@@ -82,16 +82,9 @@ function allPacks() {
     ...packs.filter((p) => p.course.id !== DEFAULT_COURSE.course.id),
   ];
 }
-function writePacks(list) {
-  try {
-    localStorage.setItem(AS_PACKS, JSON.stringify(list));
-    return true;
-  } catch (e) {
-    alert(
-      "Could not save the course pack: browser storage is full. Remove a stored course pack or clear old attempts, then try again."
-    );
-    return false;
-  }
+function writePacks() {
+  // Course packs are stored in Supabase through the cloud quiz workflow.
+  return false;
 }
 
 function applyPack(p) {
@@ -142,17 +135,8 @@ let user = localStorage.getItem("as_user") || "",
   state = freshState();
 
 function save() {
-  if (!user) return true;
-  try {
-    localStorage.setItem(stateKeyFor(user, pack.course.id), JSON.stringify(state));
-    return true;
-  } catch (e) {
-    console.error(e);
-    alert(
-      "Save failed: browser storage may be full. Export a backup and remove old attempts, then try again."
-    );
-    return false;
-  }
+  // Quiz progress must be acknowledged by Supabase; never persist it locally.
+  return true;
 }
 
 /* ---------------- helpers ---------------- */
@@ -1389,7 +1373,7 @@ window.normalizePack = normalizePack;
 window.loadCourseFile = loadCourseFile;
 
 /* ---------------- boot ---------------- */
-applyPack(findPack(localStorage.getItem(AS_ACTIVE)) || DEFAULT_COURSE);
+applyPack(DEFAULT_COURSE);
 applyBranding();
 if (localStorage.getItem(AS_THEME) === "dark") document.body.classList.add("dark");
 if (user) {
