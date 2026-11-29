@@ -248,10 +248,10 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "get_recovery_settings") {
-      const { data: profile } = await admin.from("profiles").select("contact_email, contact_email_verified, pending_contact_email").eq("id", authData.user.id).maybeSingle();
+      const { data: profile } = await admin.from("profiles").select("username, contact_email, contact_email_verified, pending_contact_email").eq("id", authData.user.id).maybeSingle();
       const { data: questions } = await admin.from("account_recovery_questions").select("question_one, question_two").eq("user_id", authData.user.id).maybeSingle();
       return reply({
-        contactEmail: profile?.contact_email || null,
+        username: profile?.username || authData.user.user_metadata?.username || null,\n        contactEmail: profile?.contact_email || null,
         emailVerified: !!profile?.contact_email_verified,
         pendingEmail: profile?.pending_contact_email || null,
         questionsConfigured: !!questions,
