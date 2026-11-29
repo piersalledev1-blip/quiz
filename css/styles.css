@@ -559,7 +559,7 @@ body.dark .practice-option.wrong-option,body.dark .feedback-wrong{background:var
 .sync-button{--sync-progress:0;min-width:94px;border:1px solid transparent!important;border-radius:10px!important;font-weight:700!important;transition:background .18s ease,color .18s ease,border-color .18s ease}
 .sync-button.is-clean{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
 .sync-button.is-synced{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}
-.sync-button.is-dirty{background-color:#2563eb!important;background-image:linear-gradient(90deg,#2563eb,#dc2626)!important;background-size:calc(var(--sync-progress)*100%) 100%!important;background-repeat:no-repeat!important;color:#fff!important;border-color:#dc2626!important}
+.sync-button.is-dirty{background-color:#2563eb!important;background-image:linear-gradient(90deg,#dc2626,#dc2626)!important;background-size:calc(var(--sync-progress)*100%) 100%!important;background-repeat:no-repeat!important;color:#fff!important;border-color:#dc2626!important}
 .sync-button.is-syncing{background:#d97706!important;color:#fff!important;border-color:#d97706!important}
 .sync-button:disabled{opacity:.9;cursor:wait}
 .cloud-runner-actions{gap:10px;flex-wrap:wrap}
