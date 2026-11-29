@@ -318,67 +318,13 @@ function practiceExit() {
 
 /* ---------------- dashboard ---------------- */
 function dashboard() {
-  const c = pack.course;
-  const attempts = state.attempts.slice().reverse();
-  const active = state.active;
-  const answered = active
-    ? active.answers.filter((answer) => answer !== undefined && answer !== null && String(answer).trim() !== "").length
-    : 0;
-  const activePercent = active && active.questions.length
-    ? Math.round((answered / active.questions.length) * 100)
-    : 0;
-
   const displayName = localStorage.getItem("as_user") || "Student";
   const username = localStorage.getItem("as_user_username");
-  const welcomeText = (username ? "Username: @" + esc(username) + " · " : "") + esc(c.name) + " · Continue a test or review your previous results.";
   const initial = esc((displayName.trim().charAt(0) || "S").toUpperCase());
-  let html = '<div class="dashboard-identity"><div class="user-avatar" aria-hidden="true">' + initial + '</div>' + header("Welcome, " + esc(displayName), welcomeText) + '</div>';
-  html += '<div id="cloudQuizPanel"></div>';
-  html += '<div class="section-title dashboard-section"><h2>Your assessments</h2><span class="muted small">' + attempts.length + ' completed</span></div>';
-
-  if (active) {
-    html += '<article class="assessment-card assessment-active">';
-    html += '<div class="assessment-card-main"><div class="assessment-card-title"><h3>' + esc(active.type) + ' assessment</h3><span class="status pending">In progress</span></div>';
-    html += '<p class="muted small">' + answered + ' of ' + active.questions.length + ' questions answered</p>';
-    html += '<div class="assessment-progress"><span style="width:' + activePercent + '%"></span></div>';
-    html += '<p class="assessment-progress-label">' + activePercent + '% completed</p></div>';
-    html += '<button class="primary" onclick="go(\'' + active.type.toLowerCase() + '\')">Continue</button></article>';
-  }
-
-  if (attempts.length) {
-    html += '<div class="assessment-list">';
-    for (let i = 0; i < attempts.length; i++) {
-      const a = attempts[i];
-      const originalIndex = state.attempts.length - 1 - i;
-      const isObjective = a.type === "Objective";
-      const percent = isObjective && Number.isFinite(Number(a.percent)) ? Number(a.percent) : null;
-      const date = a.date ? new Date(a.date).toLocaleDateString() : "Saved assessment";
-      const score = isObjective ? (a.score || "Graded") : (a.provisionalMark == null ? "Awaiting marking" : String(a.provisionalMark));
-      html += '<article class="assessment-card">';
-      html += '<div class="assessment-card-main"><div class="assessment-card-title"><h3>' + esc(a.type) + ' assessment</h3><span class="status ' + (isObjective || a.status === "Published" ? 'completed' : 'pending') + '">' + esc(a.status || "Completed") + '</span></div>';
-      html += '<p class="muted small">' + esc(date) + ' · ' + esc(c.code) + '</p>';
-      if (isObjective) {
-        html += '<div class="assessment-score">Score <strong>' + esc(score) + '</strong>' + (percent !== null ? '<span>' + percent + '%</span>' : '') + '</div>';
-        html += '<div class="assessment-progress"><span style="width:100%"></span></div><p class="assessment-progress-label">100% completed</p>';
-      } else {
-        html += '<div class="assessment-score">' + esc(score) + '</div>';
-        html += '<div class="assessment-progress"><span style="width:100%"></span></div><p class="assessment-progress-label">100% completed · written responses submitted</p>';
-      }
-      html += '</div><button onclick="review(' + originalIndex + ')">' + (isObjective ? 'View answers' : 'View submission') + '</button></article>';
-    }
-    html += '</div>';
-  } else if (!active) {
-    html += '<div class="empty-state"><div class="empty-icon">▤</div><h3>No assessments yet</h3><p>Start an objective or written assessment. Your progress and scores will appear here.</p></div>';
-  }
-
-  html += '<div class="section-title"><h2>Start a new assessment</h2></div>';
-  html += '<div class="grid two">';
-  if (bank.length) html += '<div class="card"><h3>Objective test</h3><p>' + bank.length + ' questions available · Automatically marked</p><button class="primary" onclick="go(\'assessments\')">Choose objective test</button></div>';
-  if (theoryBank.length) html += '<div class="card"><h3>Written test</h3><p>' + theoryBank.length + ' questions available · AI-assisted marking</p><button class="primary" onclick="go(\'assessments\')">Choose written test</button></div>';
-  if (!bank.length && !theoryBank.length) html += '<div class="card"><h3>Add a course pack</h3><p>Upload a question bank to begin practising.</p><button class="primary" onclick="go(\'courses\')">Manage courses</button></div>';
-  html += '</div>';
-  html += '<p class="dashboard-report-link"><button class="text-link" onclick="go(\'reports\')">Open reports and AI marking tools →</button></p>';
-  return html;
+  const subtitle = (username ? "Username: @" + esc(username) + " · " : "") + "Your quizzes and saved progress are synchronised with your account.";
+  return '<div class="dashboard-identity"><div class="user-avatar" aria-hidden="true">' + initial + '</div>' +
+    header("Welcome, " + esc(displayName), subtitle) +
+    '</div><div id="cloudQuizPanel"></div>';
 }
 function assessmentsPage() {
   const hasObjective = bank.length > 0;
@@ -1271,6 +1217,8 @@ function aboutPage() {
   return html;
 }
 function go(p) {
+  // The old browser-only course-pack screens are retired. Assessment data is cloud-backed.
+  if (["study","practice","assessments","courses","objective","theory","results","reports","solutions"].includes(p)) p = "dashboard";
   page = p;
   setActiveNav();
   const sidebar = document.querySelector(".sidebar");
@@ -1457,14 +1405,4 @@ if (user) {
   if (gate) gate.classList.remove("hidden");
   render();
 }
-setInterval(() => {
-  if (state.active) {
-    capture();
-    save();
-    const t = document.querySelector("#timer");
-    if (t) t.textContent = timeFmt(state.active.deadline - Date.now());
-    const sb = document.querySelector(".submit-center");
-    if (sb) sb.classList.toggle("hidden", !submitVisible(state.active));
-    if (Date.now() >= state.active.deadline) submitAttempt(true);
-  }
-}, 1000);
+// Cloud quiz timing and progress are handled by js/cloud.js. The retired local-only timer is intentionally disabled.
