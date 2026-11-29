@@ -504,3 +504,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .dashboard-identity .welcome{margin:0;min-width:0}
 .user-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:50%;background:var(--soft);color:var(--accent);font-size:19px;font-weight:850}
 @media(max-width:520px){.dashboard-identity{align-items:flex-start}.user-avatar{width:42px;height:42px;flex-basis:42px}}
+
+/* Founder profile photo */
+.about-avatar-photo{display:block;object-fit:cover;object-position:center;width:68px;height:68px;border-radius:50%;margin:0 auto;background:var(--soft);padding:0}
