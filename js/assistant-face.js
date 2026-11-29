@@ -8,6 +8,7 @@
   let idleTargetUntil = 0;
   let interactionTarget = null;
   let pointer = null;
+  let pointerExpiresAt = 0;
   let lastActivity = Date.now();
   let blinkUntil = 0;
   let doubleBlink = false;
@@ -106,19 +107,25 @@
   }
 
   function setGazeFromPointer() {
-    if (reducedMotion || !pointer || isMobile() || typingUntil > now()) return false;
-    const face = visibleFace();
-    if (!face) return false;
-    const rect = face.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const dx = pointer.x - cx;
-    const dy = pointer.y - cy;
-    const distance = Math.hypot(dx, dy);
-    if (distance > 220) return false;
+    if (reducedMotion || !pointer || pointerExpiresAt < now() || typingUntil > now()) return false;
+    // Only react around the collapsed launcher. Do not track movement across the page
+    // or the face/avatar while the assistant panel is open.
+    if (document.body.classList.contains("ai-widget-open")) return false;
+    const launcher = document.querySelector(".ai-widget-launcher");
+    const face = launcher?.querySelector(".assistant-face-launcher");
+    if (!launcher || !face) return false;
+    const launcherRect = launcher.getBoundingClientRect();
+    const cx = launcherRect.left + launcherRect.width / 2;
+    const cy = launcherRect.top + launcherRect.height / 2;
+    const nearX = clamp(pointer.x, launcherRect.left - 150, launcherRect.right + 150);
+    const nearY = clamp(pointer.y, launcherRect.top - 150, launcherRect.bottom + 150);
+    if (Math.hypot(pointer.x - nearX, pointer.y - nearY) > 150) return false;
+    const faceRect = face.getBoundingClientRect();
+    const dx = pointer.x - (faceRect.left + faceRect.width / 2);
+    const dy = pointer.y - (faceRect.top + faceRect.height / 2);
     stunt = null;
-    target.x = clamp(dx / 160);
-    target.y = clamp(dy / 140);
+    target.x = clamp(dx / 150);
+    target.y = clamp(dy / 130);
     return true;
   }
 
@@ -244,14 +251,26 @@
     if (!raf && !hidden) raf = requestAnimationFrame(tick);
   }
 
-  document.addEventListener("pointermove", (event) => { pointer = { x: event.clientX, y: event.clientY }; wake(); });
+  document.addEventListener("pointermove", (event) => {
+    // Pointer movement is sampled only as a short-lived target; gaze logic decides
+    // whether it is close enough to the closed launcher to respond.
+    pointer = { x: event.clientX, y: event.clientY };
+    pointerExpiresAt = now() + (event.pointerType === "touch" ? 900 : 1400);
+  }, { passive: true });
   document.addEventListener("pointerdown", (event) => {
     const face = event.target.closest?.(".assistant-face, .ai-widget-launcher");
-    if (face) {
-      pointer = { x: event.clientX, y: event.clientY };
-      setState("attentive");
-      if (!reducedMotion) interactionTarget = { x: clamp((event.clientX - innerWidth / 2) / (innerWidth / 2)), y: clamp((event.clientY - innerHeight / 2) / (innerHeight / 2)), until: now() + 900 };
+    if (!face) return;
+    pointer = { x: event.clientX, y: event.clientY };
+    pointerExpiresAt = now() + 1800;
+    setState("attentive");
+    if (!reducedMotion) {
+      interactionTarget = { x: clamp((event.clientX - innerWidth / 2) / (innerWidth / 2)), y: clamp((event.clientY - innerHeight / 2) / (innerHeight / 2)), until: now() + 650 };
+      // A small blink-and-bounce makes a direct tap feel acknowledged.
+      blinkUntil = now() + 150;
+      doubleBlink = false;
+      stunt = { name: "bounce", started: now(), until: now() + 520, side: 1 };
     }
+    lastActivity = Date.now();
   });
   document.addEventListener("focusin", (event) => { if (event.target.matches?.("#aiWidgetPrompt, #assistantPrompt")) { typingUntil = now() + 1200; setState("listening"); lookAt(event.target); } });
   document.addEventListener("input", (event) => { if (event.target.matches?.("#aiWidgetPrompt, #assistantPrompt")) { typingUntil = now() + 1600; setState("listening"); lookAt(event.target); } });
