@@ -52,7 +52,7 @@ RULES:
   let deadline = 0;
   let timer = null;
   let accessCheckTimer = null;
-  let handlingUnavailableQuiz = false;
+  const unavailableQuizIds = new Set();
   let lastSavedAt = 0;
   let lastLocalSavedAt = 0;
   let runnerEntryDirection = null;
@@ -118,7 +118,7 @@ RULES:
       let draft; try { draft = JSON.parse(localStorage.getItem(key) || "null"); } catch (_e) { localStorage.removeItem(key); continue; }
       if (!draft || !draft.payload || !draft.payload.quizId) { localStorage.removeItem(key); continue; }
       const server = byId.get(draft.payload.quizId);
-      if (!server) continue;
+      if (!server) { localStorage.removeItem(key); continue; }
       if (server.status === "completed") { localStorage.removeItem(key); continue; }
       if (Number(draft.baseRevision || 0) !== Number(server.progress_revision || 0) && Date.parse(draft.updatedAt || 0) <= Date.parse(server.updated_at || 0)) { localStorage.removeItem(key); continue; }
       const payload = { ...draft.payload, baseRevision:Number(server.progress_revision || 0) };
@@ -484,8 +484,8 @@ RULES:
     return { payload, draft: writeProgressDraft(payload, active.progress_revision) };
   }
   async function handleUnavailableQuiz(quizId) {
-    if (!quizId || handlingUnavailableQuiz) return;
-    handlingUnavailableQuiz = true;
+    if (!quizId || unavailableQuizIds.has(quizId)) return;
+    unavailableQuizIds.add(quizId);
     clearInterval(timer); timer = null;
     clearInterval(accessCheckTimer); accessCheckTimer = null;
     if (active && active.id === quizId) active = null;
@@ -501,8 +501,6 @@ RULES:
     } catch (_error) {
       const host = $("cloudQuizPanel");
       if (host) host.innerHTML = '<section class="cloud-section"><div class="cloud-empty"><h3>This quiz is no longer available</h3><p>Its owner may have deleted it. Refresh to sync your dashboard.</p><button class="primary" data-cloud="refresh" type="button">Refresh dashboard</button></div></section>';
-    } finally {
-      handlingUnavailableQuiz = false;
     }
   }
   function startAccessChecks() {
