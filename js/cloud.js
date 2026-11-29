@@ -639,6 +639,10 @@ RULES:
       window.go("dashboard");
       await load();
     } catch (error) {
+      if (error.status === 410) {
+        if (active) await handleUnavailableQuiz(active.id);
+        return;
+      }
       deadline = Date.now() + remaining * 1000;
       startTimer();
       alert("Your progress was not confirmed by the server, so the quiz is still open. Check your connection and try again. " + error.message);
@@ -698,6 +702,10 @@ RULES:
       await load();
       renderResult(finished, lastResult, answers);
     } catch (error) {
+      if (error.status === 410) {
+        if (active) await handleUnavailableQuiz(active.id);
+        return;
+      }
       alert(error.message);
     }
   }
