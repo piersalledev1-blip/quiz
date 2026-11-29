@@ -1,5 +1,5 @@
 // Multi-Course Assessment Studio — static, local-first, NOT math-specific.
-// Works for ANY course or program. Users upload their own course packs (JSON).
+// Works for ANY course. Users upload their own course packs (JSON).
 // Course name from the uploaded file is displayed everywhere on the site.
 
 /* ---------------- storage ---------------- */
@@ -58,7 +58,7 @@ const DEFAULT_COURSE = {
     name: "Assessment Studio",
     title: "Generic Course",
     icon: "📚",
-    description: "A generic assessment studio for any course or program.",
+    description: "A generic assessment studio for any course.",
   },
   objective: [],
   theory: [],
