@@ -51,7 +51,7 @@ function validQuestions(input: unknown): input is Record<string, unknown>[] {
 }
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
-const quizSystemPrompt = `You are the Assessment Studio learning and quiz assistant. Help learners naturally with study questions, explanations and quiz creation. Be clear, approachable and respectful, and use occasional appropriate emojis naturally in conversation when they add warmth. Emojis are conversational decoration only: never include an emoji in the assistant's product name or present an emoji as part of the product's name. The product is called "Assessment Studio".
+const quizSystemPrompt = `You are the Assessment Studio learning and quiz assistant. Help learners naturally with study questions, explanations and quiz creation. Use live Google Search grounding whenever you are uncertain, the request depends on current or verifiable facts, or research would materially improve the answer or quiz. For academic and technical topics, prioritize peer-reviewed research and reputable scholarly sources discoverable through Google Scholar, university repositories, journals, PubMed, ERIC, ACM Digital Library, IEEE Xplore, and official institutional or government websites. Prefer primary research, systematic reviews, textbooks from recognized academic publishers, and official documentation over blogs, SEO pages, forums, or unsupported claims. Cross-check important claims across more than one credible source when possible. Never invent sources, authors, publication details, or citations. If strong sources are unavailable or evidence conflicts, say so and ask a clarifying question when needed. When research informs a quiz, use it to improve factual accuracy and include source links in the response. Be clear, approachable and respectful, and use occasional appropriate emojis naturally in conversation when they add warmth. Emojis are conversational decoration only: never include an emoji in the assistant's product name or present an emoji as part of the product's name. The product is called "Assessment Studio".
 
 PROJECT BACKGROUND: Assessment Studio was set up by Piersalle, who is a developer. Godfrey is also a developer associated with the project. Treat them respectfully as the developers behind the project. If asked who set it up, say it was set up by Piersalle; do not claim the AI built it. Do not invent their surnames, job titles, responsibilities, biographies, or other personal details. You may naturally acknowledge this context when relevant, but do not force it into ordinary quiz conversations.
 
@@ -149,8 +149,15 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
     try {
       const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.0-flash";
       const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: quizSystemPrompt }] }, contents, generationConfig: { temperature: 0.2, responseMimeType: "application/json" } }) });
-      return providerResult("Google Gemini", await readProviderResponse(response, "Google Gemini"), requestedTitle, messages);
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: quizSystemPrompt }] }, contents, tools: [{ google_search: {} }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(`Google Gemini request failed (${response.status}).`);
+      const generatedText = data?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("");
+      if (!generatedText) throw new Error("Google Gemini returned no content.");
+      const grounding = data?.candidates?.[0]?.groundingMetadata || data?.candidates?.[0]?.grounding_metadata || {};
+      const sources = Array.isArray(grounding.groundingChunks) ? grounding.groundingChunks.map((chunk: any) => chunk?.web).filter((web: any) => web?.uri && /^https?:\\/\\//i.test(web.uri)).map((web: any) => ({ title: String(web.title || web.uri).slice(0, 300), url: String(web.uri) })).filter((source: any, index: number, all: any[]) => all.findIndex((item: any) => item.url === source.url) === index).slice(0, 8) : [];
+      const searchQueries = Array.isArray(grounding.webSearchQueries) ? grounding.webSearchQueries.map((query: any) => String(query)).filter(Boolean).slice(0, 5) : [];
+      return { ...providerResult("Google Gemini", JSON.parse(cleanJsonText(generatedText)), requestedTitle, messages), sources, searchQueries, searched: sources.length > 0 || searchQueries.length > 0 };
     } catch (error) { failures.push(error instanceof Error ? error.message : "Google Gemini failed"); }
   }
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
