@@ -303,9 +303,8 @@ function practiceExit() {
 /* ---------------- dashboard ---------------- */
 function dashboard() {
   const displayName = localStorage.getItem("as_user") || "Student";
-  const username = localStorage.getItem("as_user_username");
   const initial = esc((displayName.trim().charAt(0) || "S").toUpperCase());
-  const subtitle = (username ? "Username: @" + esc(username) + " · " : "") + "Your quizzes and saved progress are synchronised with your account.";
+  const subtitle = "Your quizzes and saved progress are synchronised with your account.";
   return '<div class="dashboard-identity"><div class="user-avatar" aria-hidden="true">' + initial + '</div>' +
     header("Welcome, " + esc(displayName), subtitle) +
     '</div><div id="cloudQuizPanel"></div>';
