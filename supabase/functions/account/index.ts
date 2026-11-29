@@ -241,6 +241,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "remove_recovery_email") {
+      const removalPassword = String(body.password || "");
+      const { error: passwordError } = await admin.auth.signInWithPassword({ email: String(authData.user.email || ""), password: removalPassword });
+      if (!removalPassword || passwordError) return reply({ error: "Your current password could not be verified." }, 401);
       const { data: profileForRemoval } = await admin.from("profiles").select("username").eq("id", authData.user.id).maybeSingle();
       const username = String(profileForRemoval?.username || authData.user.user_metadata?.username || "");
       if (!username) return reply({ error: "Your username could not be confirmed." }, 400);
