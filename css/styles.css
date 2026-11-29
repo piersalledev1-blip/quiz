@@ -1782,3 +1782,23 @@ body:has(#cloudQuizPanel){background:var(--bg)!important;background-image:radial
 .cloud-toolbar{margin:0 0 8px}.cloud-summary>div{background:transparent;border:0;padding:0;border-radius:0}
 @media(max-width:860px){.cloud-controls-row{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:20px}.cloud-import{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.cloud-import-row{max-width:none}.cloud-filter{max-width:none}}
 @media(max-width:600px){.cloud-controls-row{display:flex;align-items:stretch;flex-direction:column;gap:16px;padding:16px 0;margin-bottom:26px}.cloud-import{display:grid;grid-template-columns:1fr;gap:10px}.cloud-import-row{display:grid;grid-template-columns:1fr;flex:1}.cloud-filter{flex:0 0 auto;max-width:none}.cloud-card{grid-template-columns:minmax(0,1fr);row-gap:7px;padding:22px 0}.cloud-card-primary-row{grid-column:1;grid-row:auto;margin-top:10px}.cloud-empty{padding:42px 0!important}}
+
+/* Mobile topbar controls — make navigation actions unmistakable on the mineral canvas. */
+@media(max-width:760px){
+  .topbar .icon-btn{
+    background:var(--nav)!important;
+    border:1px solid var(--nav)!important;
+    color:#fff!important;
+    box-shadow:0 2px 0 rgba(30,42,45,.16);
+  }
+  .topbar .icon-btn:hover,
+  .topbar .icon-btn:active{
+    background:var(--accent)!important;
+    border-color:var(--accent)!important;
+    color:#fff!important;
+  }
+  .topbar .icon-btn:focus-visible{
+    outline:3px solid rgba(36,92,84,.35);
+    outline-offset:3px;
+  }
+}
