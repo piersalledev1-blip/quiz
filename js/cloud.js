@@ -170,9 +170,13 @@ RULES:
   function updateSyncButtons(state, progress = syncButtonProgress) {
     syncButtonProgress = Math.max(0, Math.min(10, Number(progress) || 0));
     document.querySelectorAll('[data-cloud="sync-now"]').forEach((button) => {
-      button.classList.remove("is-synced", "is-syncing", "is-dirty");
+      button.classList.remove("is-clean", "is-synced", "is-syncing", "is-dirty");
       button.style.setProperty("--sync-progress", String(syncButtonProgress / 10));
-      if (state === "syncing") {
+      if (state === "clean") {
+        button.classList.add("is-clean");
+        button.textContent = "Synced";
+        button.setAttribute("aria-label", "Progress synced");
+      } else if (state === "syncing") {
         button.classList.add("is-syncing");
         button.textContent = "Syncing…";
         button.setAttribute("aria-label", "Syncing progress");
@@ -207,7 +211,7 @@ RULES:
     if (!host) return;
     const sourceById = new Map(sources.map((s) => [s.id, s]));
     const currentEmail = localStorage.getItem("as_user_contact_email") || "";
-    let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p></div><div class="actions"><button class="sync-button is-synced" data-cloud="sync-now" aria-label="Progress synced" ' + (syncInProgress ? "disabled" : "") + '>Synced</button><button class="primary" data-cloud="add">+ Add quiz</button></div></div>';
+    let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p></div><div class="actions"><button class="sync-button is-clean" data-cloud="sync-now" aria-label="Progress synced" ' + (syncInProgress ? "disabled" : "") + '>Synced</button><button class="primary" data-cloud="add">+ Add quiz</button></div></div>';
     html += '<div class="cloud-import"><label for="cloudCode">Have a quiz code?</label><div class="cloud-import-row"><input id="cloudCode" maxlength="8" placeholder="Enter 6–8 character code"><button data-cloud="import">Add quiz</button></div><p id="cloudMessage" class="cloud-message" role="status"></p></div>';
     const courseNames = [...new Set(quizzes.map((q) => String(q.course || "General").trim() || "General"))].sort((a,b) => a.localeCompare(b));
     html += '<div class="cloud-filter"><label for="cloudCourseFilter">Filter by course</label><select id="cloudCourseFilter"><option value="all">All courses</option>' +
@@ -524,7 +528,7 @@ RULES:
   }
   async function startQuiz(q) {
     syncButtonProgress = 0;
-    updateSyncButtons("synced", 0);
+    updateSyncButtons("clean", 0);
     active = q; current = Number(q.current_question || 0);
     active.progress_revision = Number(q.progress_revision || 0);
     const draft = readProgressDraft(q.id);
