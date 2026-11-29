@@ -1116,3 +1116,126 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @media(prefers-reduced-motion:reduce){
   .cloud-card,.sidebar nav button{transition:none}
 }
+
+/* Theme correction: keep the refreshed dashboard readable in dark mode. */
+body.dark{
+  color-scheme:dark;
+  background:var(--bg);
+  color:var(--text);
+}
+body.dark .main,
+body.dark .content{background:var(--bg);color:var(--text)}
+body.dark .sidebar{
+  background:linear-gradient(180deg,#111d2d,#0d1725);
+  color:var(--text);
+  border-right:1px solid var(--line);
+  box-shadow:8px 0 28px rgba(0,0,0,.22);
+}
+body.dark .brand b,
+body.dark .top-title,
+body.dark .dashboard-identity .welcome h1,
+body.dark .cloud-heading h2,
+body.dark .cloud-import>label,
+body.dark .cloud-card-title h3,
+body.dark .cloud-share-code b{color:var(--text)}
+body.dark .brand small,
+body.dark .dashboard-identity .welcome p,
+body.dark .cloud-card-main>p.muted.small,
+body.dark .cloud-progress-label{color:var(--muted)!important}
+body.dark .brand-mark{background:#203653;color:#a9ccff;border-color:#345276}
+body.dark .sidebar nav button,
+body.dark .sidebar-bottom button{
+  background:transparent;color:#c2cede;border-color:transparent;
+}
+body.dark .sidebar nav button span,
+body.dark .sidebar-bottom button span{color:#a9bad0}
+body.dark .sidebar nav button:hover,
+body.dark .sidebar-bottom button:hover{background:#24364d;color:#f4f7fb}
+body.dark .sidebar nav button.active{
+  color:#d9e8ff;background:#203a5b;border-color:#31547d;
+  box-shadow:inset 3px 0 0 #8bb7f2;
+}
+body.dark .sidebar nav button.active span{color:#a9ccff}
+body.dark .sidebar-bottom{border-top-color:var(--line)}
+/* Keep the About destination visibly highlighted, as it was before the refresh. */
+.sidebar-bottom button[data-page="about"]{
+  background:#e8f0ff;color:#1d4ed8;border:1px solid #d5e4ff;
+}
+.sidebar-bottom button[data-page="about"] span{color:#2563eb}
+.sidebar-bottom button[data-page="about"]:hover{background:#dce9ff;color:#1e40af}
+body.dark .sidebar-bottom button[data-page="about"]{
+  background:#203a5b;color:#d9e8ff;border-color:#31547d;
+}
+body.dark .sidebar-bottom button[data-page="about"] span{color:#a9ccff}
+body.dark .sidebar-bottom button[data-page="about"]:hover{background:#29496f;color:#fff}
+body.dark .topbar{
+  background:rgba(21,32,48,.94);border-bottom-color:var(--line);
+  box-shadow:0 1px 0 var(--line);
+}
+body.dark .topbar .icon-btn,
+body.dark .topbar .navbar-sync{
+  background:#1b2a3d;color:var(--text);border-color:#34465d;
+}
+body.dark .cloud-heading{border-bottom-color:var(--line)}
+body.dark .cloud-import{
+  background:linear-gradient(135deg,#182536 0%,#1b2b40 100%);
+  border-color:var(--line);box-shadow:0 8px 24px rgba(0,0,0,.18);
+}
+body.dark .cloud-import-row{
+  background:#111c2b;border-color:#3a4c63;box-shadow:inset 0 1px 2px #0003;
+}
+body.dark .cloud-import-row input{background:transparent;color:var(--text)}
+body.dark .cloud-filter label{color:var(--muted)}
+body.dark .cloud-filter select{
+  background:#182536;color:var(--text);border-color:var(--line);
+}
+body.dark .cloud-card{
+  background:var(--surface);border-color:var(--line)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.2)!important;
+}
+body.dark .cloud-card:hover{
+  border-color:#49658a!important;box-shadow:0 12px 30px rgba(0,0,0,.3)!important;
+}
+body.dark .cloud-status.completed{background:#173b30;color:#9ce2bf}
+body.dark .cloud-status.in_progress{background:#203a5b;color:#b9d4ff}
+body.dark .cloud-status.not_started{background:#29384b;color:#c1ccda}
+body.dark .cloud-tags span{
+  background:#243246;border-color:#35465c;color:#c2cede;
+}
+body.dark .cloud-card .assessment-progress{background:#2b3a4f}
+body.dark .cloud-card .assessment-progress span{background:linear-gradient(90deg,#5b91ed,#8bb7f2)}
+body.dark .cloud-share-code{background:#111c2b;border-color:#35465c;color:var(--muted)}
+body.dark .cloud-share-code b{color:var(--text)}
+body.dark .cloud-share-code button{
+  background:#1c2c40;border-color:#405570;color:#a9ccff;
+}
+body.dark .cloud-more>summary{
+  background:#1c2c40;border-color:#405570;color:#c2cede;
+}
+body.dark .cloud-more-menu{
+  background:#182536;border-color:#3a4c63;box-shadow:0 16px 36px #0007;
+}
+body.dark .cloud-more-menu button{
+  background:transparent;color:var(--text);border-color:transparent;
+}
+body.dark .cloud-more-menu button:hover{background:#263950}
+body.dark .site-footer{
+  background:#111c2b;border-top-color:var(--line);color:var(--muted);
+}
+body.dark button:not(.primary){
+  background-color:var(--surface);color:var(--text);border-color:var(--line);
+}
+body.dark .sidebar button:not(.primary){background-color:transparent}
+body.dark .sidebar-bottom button[data-page="about"]{background:#203a5b}
+body.dark input,body.dark select,body.dark textarea{
+  background-color:var(--surface);color:var(--text);border-color:var(--line);
+}
+body.dark button:focus-visible,body.dark input:focus-visible,
+body.dark select:focus-visible,body.dark summary:focus-visible{
+  outline-color:rgba(139,183,242,.65)!important;
+}
+@media(max-width:760px){
+  body.dark .sidebar{
+    background:#111d2d;box-shadow:12px 0 36px rgba(0,0,0,.42);
+  }
+}
