@@ -368,9 +368,9 @@ RULES:
   function renderAiWidget() {
     const root = $("aiWidgetRoot");
     if (!root) return;
-    let html = '<button class="ai-widget-launcher" type="button" data-ai-widget="toggle" aria-expanded="' + (aiWidgetOpen ? "true" : "false") + '" aria-controls="aiWidgetPanel"><span class="ai-widget-launcher-icon" aria-hidden="true">✦</span><span class="ai-widget-launcher-label">Quiz AI</span></button>';
+    let html = '<button class="ai-widget-launcher" type="button" data-ai-widget="toggle" aria-expanded="' + (aiWidgetOpen ? "true" : "false") + '" aria-controls="aiWidgetPanel"><span class="ai-widget-launcher-icon" aria-hidden="true">✦</span><span class="ai-widget-launcher-label">Make a quiz</span></button>';
     if (aiWidgetOpen) {
-      html += '<section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-label="Assessment Studio quiz assistant"><header class="ai-widget-header"><div><span class="assistant-kicker">ASSESSMENT STUDIO AI</span><h2>Quiz assistant 😎</h2></div><button type="button" data-ai-widget="close" aria-label="Close quiz assistant">×</button></header><div class="ai-widget-messages" aria-live="polite">';
+      html += '<section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-label="Assessment Studio quiz assistant"><header class="ai-widget-header"><div><span class="assistant-kicker">ASSESSMENT STUDIO AI</span><h2>Make a quiz 😎</h2><p class="ai-widget-subtitle">Ask a study question, upload questions, or build a quiz for your dashboard.</p></div><button type="button" data-ai-widget="close" aria-label="Close quiz assistant">×</button></header><div class="ai-widget-messages" aria-live="polite">';
       aiWidgetMessages.forEach((message) => { html += '<div class="assistant-message ' + message.role + '"><span>' + (message.role === "user" ? "You" : "Assistant") + '</span><p>' + esc(message.content) + '</p></div>'; });
       if (aiWidgetBusy) html += '<div class="assistant-message assistant"><span>Assistant</span><p class="assistant-thinking">Thinking through your needs…</p></div>';
       html += '</div>';
