@@ -19,14 +19,15 @@
     if (!session || !session.access_token || !session.refresh_token) return false;
     localStorage.setItem("as_user", user?.user_metadata?.display_name || user?.email || "Student");
     localStorage.setItem("as_user_id", user?.id || "");
-    if (user?.email) localStorage.setItem("as_user_email", user.email);
+    if (user?.email && !user.email.endsWith("@accounts.assessment-studio.invalid")) localStorage.setItem("as_user_email", user.email);
+    if (user?.user_metadata?.contact_email) localStorage.setItem("as_user_contact_email", user.user_metadata.contact_email);
     if (user?.user_metadata?.username) localStorage.setItem("as_user_username", user.user_metadata.username);
     localStorage.setItem("as_access_token", session.access_token);
     localStorage.setItem("as_refresh_token", session.refresh_token);
     localStorage.setItem("as_token_expiry", String(session.expires_at || Math.floor(Date.now()/1000) + session.expires_in));
     return true;
   };
-  const clearSession = () => ["as_user","as_user_id","as_user_email","as_user_username","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
+  const clearSession = () => ["as_user","as_user_id","as_user_email","as_user_contact_email","as_user_username","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
   async function authRequest(path, method, body, token) {
     const response = await fetch(PROJECT_URL + "/auth/v1/" + path, {
       method, cache: "no-store",
@@ -48,7 +49,8 @@
     const result = await response.json();
     if (result.user?.displayName) localStorage.setItem("as_user", result.user.displayName);
     if (result.user?.id) localStorage.setItem("as_user_id", result.user.id);
-    if (result.user?.email) localStorage.setItem("as_user_email", result.user.email);
+    if (result.user?.contactEmail) localStorage.setItem("as_user_contact_email", result.user.contactEmail);
+    else localStorage.removeItem("as_user_contact_email");
     if (result.user?.username) localStorage.setItem("as_user_username", result.user.username);
   }
   const showApp = () => location.reload();
@@ -78,7 +80,7 @@
   }
   function renderAuthFields() {
     const signupFields = mode === "signup"
-      ? '<label for="authDisplayName">Your name</label><input id="authDisplayName" name="displayName" autocomplete="name" maxlength="60" required placeholder="Enter your full name"><label for="authEmail">Email address</label><input id="authEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"><small class="auth-help">Your email is used to verify your account and send password-reset links if you forget your password.</small>'
+      ? '<label for="authDisplayName">Your name</label><input id="authDisplayName" name="displayName" autocomplete="name" maxlength="60" required placeholder="Enter your full name"><label for="authEmail">Email address <span class="optional-label">(Optional)</span></label><input id="authEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com"><small class="auth-help">Optional. Saved as contact information only. It is not needed to sign in and cannot be used to recover a forgotten password.</small>'
       : '<label for="authEmail">Username or email</label><input id="authEmail" name="identifier" type="text" autocomplete="username" maxlength="254" required placeholder="Enter your username or email">';
     $("authFields").innerHTML = signupFields + '<label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="' + (mode === "login" ? "current-password" : "new-password") + '" minlength="8" maxlength="128" required placeholder="At least 8 characters">';
     $("authForgotRow").classList.toggle("hidden", mode !== "login");
@@ -92,7 +94,7 @@
     $("authHeading").textContent = mode === "login" ? "Welcome back" : "Create your account";
     $("authIntro").textContent = mode === "login"
       ? "Sign in with your username or email address and password."
-      : "Create your account with your name, email address and a password. We'll email you a verification link.";
+      : "Create an account with your name and password. Email is optional.";
     renderAuthFields(); message("");
   }
   $("authSwitch").addEventListener("click", switchMode);
@@ -113,29 +115,23 @@
     const identifier = $("authEmail").value.trim();
     const email = identifier.toLowerCase();
     const password = $("authPassword").value;
-    if (mode === "signup" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return message("Enter a valid email address.", true);
+    if (mode === "signup" && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return message("Enter a valid email address or leave it blank.", true);
     if (password.length < 8) return message("Use a password with at least 8 characters.", true);
     setBusy(true); message("");
     try {
       if (mode === "signup") {
         const displayName = $("authDisplayName").value.trim();
         if (!displayName) return message("Enter your name to create an account.", true);
-        const redirect = location.origin + location.pathname;
-        const result = await authRequest("signup?redirect_to=" + encodeURIComponent(redirect), "POST", {
-          email, password, data: { display_name: displayName },
+        const response = await fetch(PROJECT_URL + "/functions/v1/account", {
+          method: "POST", cache: "no-store",
+          headers: { "Content-Type": "application/json", "apikey": PUBLISHABLE_KEY },
+          body: JSON.stringify({ action: "create_account", displayName, contactEmail: email, password }),
         });
-        if (result.access_token && result.refresh_token) {
-          const session = result;
-          saveSession(session, result.user);
-          await syncProfile(session, displayName);
-          return showApp();
-        }
-        mode = "login";
-        $("authHeading").textContent = "Check your email";
-        $("authIntro").textContent = "We sent a confirmation link to " + email + ". Open it to verify your address, then sign in.";
-        renderAuthFields();
-        setBusy(false);
-        message("Your account is not active until you confirm your email address.");
+        const created = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(created.error || "Your account could not be created.");
+        saveSession(created.session, { id: created.user.id, user_metadata: { display_name: created.user.displayName, username: created.user.username, contact_email: created.user.contactEmail } });
+        await syncProfile(created.session, created.user.displayName);
+        return showApp();
       } else if (identifier.includes("@")) {
         const result = await authRequest("token?grant_type=password", "POST", { email, password });
         saveSession(result, result.user);
@@ -172,11 +168,11 @@
     if (!response.ok) throw new Error(result.error || "Could not complete that account action.");
     return result;
   };
-  window.assessmentChangeEmail = async (email) => {
-    const token = localStorage.getItem("as_access_token");
-    if (!token) throw new Error("Sign in to continue.");
-    const redirect = location.origin + location.pathname;
-    return authRequest("user", "PUT", { email }, token);
+  window.assessmentUpdateContactEmail = async (contactEmail) => {
+    const result = await window.assessmentAccountRequest("update_contact_email", { contactEmail });
+    if (result.contactEmail) localStorage.setItem("as_user_contact_email", result.contactEmail);
+    else localStorage.removeItem("as_user_contact_email");
+    return result;
   };
   window.assessmentCloudRequest = async (action, payload = {}) => {
     const token = localStorage.getItem("as_access_token");
@@ -216,7 +212,8 @@
       }
       const current = await authRequest("user", "GET", null, access);
       if (current.id !== localStorage.getItem("as_user_id")) throw new Error("Account mismatch");
-      if (current.email) localStorage.setItem("as_user_email", current.email);
+      if (current.email && !current.email.endsWith("@accounts.assessment-studio.invalid")) localStorage.setItem("as_user_email", current.email);
+      if (current.user_metadata?.contact_email) localStorage.setItem("as_user_contact_email", current.user_metadata.contact_email);
       if (app) app.classList.remove("hidden");
       gate.classList.add("hidden");
       return true;
