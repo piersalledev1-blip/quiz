@@ -173,7 +173,7 @@
       body: JSON.stringify({ action, ...payload }),
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "Could not complete that action.");
+    if (!response.ok) { const error = new Error(result.error || "Could not complete that action."); error.status = response.status; error.details = result; throw error; }
     return result;
   };
   const logout = document.querySelector("#logoutBtn");
