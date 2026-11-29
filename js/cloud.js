@@ -375,6 +375,14 @@ RULES:
     syncAiWidgetViewport();
     const root = $("aiWidgetRoot");
     if (!root) return;
+    const previousMessages = root.querySelector(".ai-widget-messages");
+    const wasAtBottom = !previousMessages ||
+      previousMessages.scrollHeight - previousMessages.scrollTop - previousMessages.clientHeight < 100;
+    const previousScrollTop = previousMessages ? previousMessages.scrollTop : 0;
+    const promptWasFocused = document.activeElement?.id === "aiWidgetPrompt";
+    const promptSelection = promptWasFocused
+      ? { start: document.activeElement.selectionStart, end: document.activeElement.selectionEnd }
+      : null;
     let html = '<button class="ai-widget-launcher" type="button" data-ai-widget="toggle" aria-expanded="' + (aiWidgetOpen ? "true" : "false") + '" aria-controls="aiWidgetPanel"><span class="ai-widget-launcher-icon" aria-hidden="true">AI</span><span class="ai-widget-launcher-label">Talk to AI</span></button>';
     if (aiWidgetOpen) {
       html += '<div class="ai-widget-scrim" data-ai-widget="close" aria-hidden="true"></div><section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-modal="true" aria-label="Assessment Studio AI quiz assistant"><header class="ai-widget-header"><div class="ai-widget-brand"><span class="ai-widget-avatar" aria-hidden="true">AI</span><div><span class="ai-widget-eyebrow">ASSESSMENT STUDIO</span><h2>Quiz assistant</h2><p><i class="ai-widget-live-dot"></i> Here to help you build a great quiz</p></div></div><div class="ai-widget-header-actions"><button type="button" class="ai-widget-new" data-ai-widget="reset">New chat</button><button type="button" class="ai-widget-close" data-ai-widget="close" aria-label="Close quiz assistant">×</button></div></header><div class="ai-widget-messages" id="aiWidgetMessages" aria-live="polite" aria-relevant="additions text">';
@@ -397,12 +405,25 @@ RULES:
     root.innerHTML = html;
     document.body.classList.toggle("ai-widget-open", aiWidgetOpen);
     const messages = root.querySelector(".ai-widget-messages");
-    if (messages) messages.scrollTop = messages.scrollHeight;
+    if (messages) {
+      // Keep the conversation anchored like a messaging app. Never animate
+      // from the top after replacing the widget markup.
+      messages.style.scrollBehavior = "auto";
+      messages.scrollTop = wasAtBottom ? messages.scrollHeight : previousScrollTop;
+    }
     const prompt = root.querySelector("#aiWidgetPrompt");
-    if (prompt) prompt.addEventListener("input", () => {
+    if (prompt) {
+      prompt.addEventListener("input", () => {
       prompt.style.height = "auto";
       prompt.style.height = Math.min(prompt.scrollHeight, 150) + "px";
-    });
+      });
+      // Re-rendering the widget must not drop keyboard focus while the user
+      // is composing or sending a message.
+      if (promptWasFocused) {
+        prompt.focus({ preventScroll: true });
+        if (promptSelection) prompt.setSelectionRange(promptSelection.start, promptSelection.end);
+      }
+    }
   }
   async function loadAiWidgetHistory() {
     if (aiWidgetHistoryLoaded || !window.assessmentCloudRequest) return;
