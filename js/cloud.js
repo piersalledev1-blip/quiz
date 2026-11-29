@@ -111,7 +111,7 @@ RULES:
       if (!draft || !draft.payload || !draft.payload.quizId) { localStorage.removeItem(key); continue; }
       const server = byId.get(draft.payload.quizId);
       if (!server || server.status === "completed") continue;
-      if (Date.parse(draft.updatedAt || 0) <= Date.parse(server.updated_at || 0)) { localStorage.removeItem(key); continue; }
+      if (Number(draft.baseRevision || 0) !== Number(server.progress_revision || 0) && Date.parse(draft.updatedAt || 0) <= Date.parse(server.updated_at || 0)) { localStorage.removeItem(key); continue; }
       const payload = { ...draft.payload, baseRevision:Number(server.progress_revision || 0) };
       try {
         const saved = await api("save_progress", payload);
@@ -466,7 +466,7 @@ RULES:
     active = q; current = Number(q.current_question || 0);
     active.progress_revision = Number(q.progress_revision || 0);
     const draft = readProgressDraft(q.id);
-    if (draft && draft.payload && Date.parse(draft.updatedAt || 0) > Date.parse(q.updated_at || 0)) {
+    if (draft && draft.payload && (Number(draft.baseRevision || 0) === Number(q.progress_revision || 0) || Date.parse(draft.updatedAt || 0) > Date.parse(q.updated_at || 0))) {
       Object.assign(q, { answers:draft.payload.answers, current_question:draft.payload.currentQuestion, current_section:draft.payload.currentSection,
         remaining_seconds:draft.payload.remainingSeconds, remaining_objective_seconds:draft.payload.remainingObjectiveSeconds,
         remaining_theory_seconds:draft.payload.remainingTheorySeconds, status:"in_progress", progress_revision:draft.baseRevision });
