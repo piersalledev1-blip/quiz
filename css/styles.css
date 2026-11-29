@@ -471,3 +471,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media(prefers-reduced-motion:reduce){
  .cloud-perfect,.cloud-perfect:after{animation:none}
 }
+
+.cloud-timer-setup{display:grid;gap:9px;margin-top:16px;padding:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.cloud-timer-setup h3{margin:0}
+.cloud-timer-setup label{font-size:13px;font-weight:700;margin-top:4px}
+.cloud-timer-setup input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;font:inherit}
+.cloud-timer-setup button{justify-self:start;margin-top:6px}
