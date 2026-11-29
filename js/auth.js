@@ -80,7 +80,7 @@
   }
   function renderAuthFields() {
     const signupFields = mode === "signup"
-      ? '<label for="authDisplayName">Your name</label><input id="authDisplayName" name="displayName" autocomplete="name" maxlength="60" required placeholder="Enter your full name"><label for="authEmail">Email address <span class="optional-label">(Optional)</span></label><input id="authEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com"><small class="auth-help">Optional. Saved as contact information only. It is not needed to sign in and cannot be used to recover a forgotten password.</small>'
+      ? '<label for="authDisplayName">Your name</label><input id="authDisplayName" name="displayName" autocomplete="name" maxlength="60" required placeholder="Enter your full name"><label for="authEmail">Email address <span class="optional-label">(Optional)</span></label><input id="authEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com"><small class="auth-help">Optional. You can verify it later in Settings and use it to recover a forgotten password.</small>'
       : '<label for="authEmail">Username or email</label><input id="authEmail" name="identifier" type="text" autocomplete="username" maxlength="254" required placeholder="Enter your username or email">';
     $("authFields").innerHTML = signupFields + '<label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="' + (mode === "login" ? "current-password" : "new-password") + '" minlength="8" maxlength="128" required placeholder="At least 8 characters">';
     $("authForgotRow").classList.toggle("hidden", mode !== "login");
@@ -99,8 +99,9 @@
   }
   $("authSwitch").addEventListener("click", switchMode);
   $("authForgot").addEventListener("click", async () => {
+    if (window.assessmentStartRecovery) return window.assessmentStartRecovery();
     const email = $("authEmail").value.trim();
-    if (!email || !email.includes("@")) return message("Enter the verified login email for your account. Optional contact emails cannot be used for password recovery.", true);
+    if (!email || !email.includes("@")) return message("Enter your verified recovery email or set up security questions in Settings.", true);
     $("authForgot").disabled = true;
     try {
       const redirect = location.origin + location.pathname;
