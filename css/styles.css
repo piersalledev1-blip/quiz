@@ -856,3 +856,54 @@ body.dark .practice-option.wrong-option,body.dark .feedback-wrong{background:var
 @media(max-width:480px){
   .topbar .navbar-sync{min-height:34px;padding:6px 8px;font-size:11px}
 }
+
+
+/* Dashboard spacing and shape consistency: keep controls and quiz cards distinct. */
+.cloud-import{
+  margin-bottom:24px;
+  border-radius:12px!important;
+}
+.cloud-filter{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:8px;
+  max-width:360px;
+  margin:0 0 26px;
+  padding:0;
+}
+.cloud-filter label{margin:0;line-height:1.4}
+.cloud-filter select{
+  width:100%;
+  min-height:44px;
+  border-radius:10px;
+}
+.cloud-list{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:18px;
+  margin-top:0;
+}
+.cloud-card{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:20px;
+  min-width:0;
+  margin:0;
+  padding:20px;
+  border-radius:12px!important;
+}
+.cloud-card-controls{align-self:center}
+.cloud-card-controls button,
+.cloud-more>summary{border-radius:10px}
+.cloud-more-menu{border-radius:10px!important;overflow:hidden}
+@media(max-width:700px){
+  .cloud-filter{max-width:none;margin-bottom:22px}
+  .cloud-list{gap:14px}
+  .cloud-card{
+    grid-template-columns:minmax(0,1fr);
+    gap:14px;
+    padding:16px;
+  }
+  .cloud-card-controls{width:100%;gap:10px}
+}
