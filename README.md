@@ -15,12 +15,13 @@ python3 -m http.server 8080
 
 Then visit `http://localhost:8080`.
 
-## Deploy to Vercel
+## Deployment
 
-1. Put these files in a Git repository (or import the folder directly).
-2. Import the project in Vercel.
-3. Choose **Other** as the framework preset; leave build command and output directory blank.
-4. Deploy. `vercel.json` is already included.
+The production site is published through GitHub Pages from the `main` branch:
+
+https://piersalledev1-blip.github.io/quiz/
+
+Push changes to `main`; GitHub Actions builds and publishes the Pages site. The project is static and does not require a frontend build step.
 
 ## What is included
 
@@ -28,9 +29,9 @@ Then visit `http://localhost:8080`.
 - Objective tests: automatic marking, question navigator, countdown, centered submit on the final question / final minute, topic and difficulty filters, and the 25% / 15% / 30% / 30% mixed blueprint.
 - Theory tests: sub-questions, indicative marks and marking guidance; optional JSON export for AI-assisted marking and report import with a review/publish step.
 - **Courses page**: upload course packs, switch courses, export, delete, reset progress.
-- **Cloud quiz library**: users can create quizzes from AI-generated JSON, upload a file or paste JSON, resume across devices, share by code, retake and review answers.
+- **Cloud quiz library**: users can create quizzes from AI-generated JSON, upload a file or paste JSON, resume across devices, share by code, filter by course, retake with shuffled question and option order, review answers and inspect attempt history.
 - **Supabase accounts**: sign-up requires a name and password; email is optional. A unique username is generated as the primary sign-in ID. Users can add and verify a recovery email in Settings, or configure two security questions for account recovery. Email sign-in and password-reset links are available only after the address is verified. Security-question recovery resets the password; it does not bypass password sign-in.
-- **Cloud progress**: quiz copies, answers, remaining time, scores and attempt history are stored in Supabase.
+- **Cloud progress**: quiz copies, answers, separate objective/theory timer state, scores and attempt history are stored in Supabase. Mixed quizzes run the objective section first, pause at 10-question checkpoints, then use a separate theory countdown.
 - **Backup**: export and import a course's progress as JSON.
 - Light and dark appearance, optional activity sounds, reduced-motion support.
 - Legacy course-pack practice and reports still use browser-local storage. The new AI-generated quiz library uses Supabase.
@@ -41,7 +42,7 @@ The project uses Supabase project `pmltlbgaazgfkhgxsaxu` in `eu-west-1`.
 
 - `profiles`: display names and unique generated usernames linked to Supabase Auth users.
 - `quizzes`: quiz originals and owner-controlled share codes.
-- `user_quizzes`: independent copies, per-user answers, timer state and scores.
+- `user_quizzes`: independent copies, per-user answers, separate section timer state and scores.
 - `quiz_attempts`: retained attempt history for retakes and review.
 - Row Level Security is enabled on every public table. Browser roles have no direct table privileges; account and quiz access goes through authenticated Edge Functions.
 - Edge Functions: `account` and `quiz`. They validate the bearer token server-side. The Supabase secret key is never included in frontend files.
@@ -49,11 +50,11 @@ The project uses Supabase project `pmltlbgaazgfkhgxsaxu` in `eu-west-1`.
 
 ### Quiz JSON format
 
-The Add Quiz screen provides AI instructions and accepts either a pasted JSON object or an uploaded JSON file. Each question uses `obj`, `truefalse` or `theory`. OBJ options are letter-keyed; true/false answers are lowercase strings; theory answers contain model answers. The site validates and orders objective questions before theory questions.
+The Add Quiz screen provides AI instructions and accepts either a pasted JSON object or an uploaded JSON file. Each question uses `obj`, `truefalse` or `theory`. OBJ options are letter-keyed; true/false answers are lowercase strings; theory answers contain model answers. The site validates and orders objective questions before theory questions. The website asks for the objective and theory time limits separately; the JSON itself never controls timing.
 
 ### Deployment caching
 
-Vercel is configured to return `Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0`, plus `Pragma`, `Expires` and `Surrogate-Control` headers, for all routes and static assets. This requires the latest `main` deployment to finish before the live site receives the headers.
+The production host is GitHub Pages. `vercel.json` is retained for optional Vercel hosting only; it does not control GitHub Pages caching. GitHub Pages deployment status is reported by the Actions workflow.
 
 ## Course packs
 
@@ -116,6 +117,6 @@ The built-in MAT 101 course uses the QA-reviewed bank: **106 objective** questio
 
 - Supabase's default email sender is best-effort and limited to 2 emails per hour. Configure custom SMTP before public rollout. The production site URL must also be set in Supabase Auth URL Configuration, and the exact site URL must be on the Redirect URLs allow list so verification and recovery links return to the website.
 - Email recovery requires a verified address. Because new accounts use an internal non-routable Auth email until recovery is configured, set Supabase Auth → Email provider → **Secure email change** to OFF. The Settings flow checks the current password before requesting a change; with this setting off, Supabase sends the confirmation only to the new address. Password reset emails return users to the site to choose a new password.
-- `vercel.json` sends no-store/no-cache headers for site responses. The Edge Functions also send no-store headers.
+- The Edge Functions send no-store headers. `vercel.json` applies only when hosted on Vercel, not on the current GitHub Pages deployment.
 - Theory marking is not automatic; export a submission, mark it externally, then import the report and publish it after review.
 - Automated syntax checks and browser smoke tests were run, but no guarantee of zero defects is implied. Review content before graded use.
