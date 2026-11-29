@@ -71,13 +71,15 @@ RULES:
     const currentEmail = localStorage.getItem("as_user_contact_email") || "";
     let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p></div><button class="primary" data-cloud="add">+ Add quiz</button></div>';
     html += '<div class="cloud-import"><label for="cloudCode">Have a quiz code?</label><div class="cloud-import-row"><input id="cloudCode" maxlength="8" placeholder="Enter 6–8 character code"><button data-cloud="import">Add quiz</button></div><p id="cloudMessage" class="cloud-message" role="status"></p></div>';
-    const courseNames = [...new Set(quizzes.map((q) => String(q.course || "").trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+    const courseNames = [...new Set(quizzes.map((q) => String(q.course || "General").trim() || "General"))].sort((a,b) => a.localeCompare(b));
     html += '<div class="cloud-filter"><label for="cloudCourseFilter">Filter by course</label><select id="cloudCourseFilter"><option value="all">All courses</option>' +
       courseNames.map((name) => '<option value="' + esc(name) + '" ' + (courseFilter === name ? "selected" : "") + '>' + esc(name) + '</option>').join("") +
       '</select></div>';
-    const visibleQuizzes = courseFilter === "all" ? quizzes : quizzes.filter((q) => String(q.course || "").trim() === courseFilter);
+    const visibleQuizzes = courseFilter === "all" ? quizzes : quizzes.filter((q) => (String(q.course || "General").trim() || "General") === courseFilter);
     if (!visibleQuizzes.length) {
-      html += '<div class="cloud-empty"><h3>Your quiz library is empty</h3><p>Create a quiz with AI or enter a code shared by a classmate.</p></div>';
+      html += courseFilter === "all"
+        ? '<div class="cloud-empty"><h3>Your quiz library is empty</h3><p>Create a quiz with AI or enter a code shared by a classmate.</p></div>'
+        : '<div class="cloud-empty"><h3>No quizzes for this course</h3><p>Choose another course or view all quizzes.</p></div>';
     } else {
       html += '<div class="cloud-list">';
       for (const q of visibleQuizzes) {
