@@ -64,8 +64,8 @@ RULES:
   let objectiveTimedOut = false;
   let pendingQuiz = null;
   let syncInProgress = false;
-  const draftPrefix = "assessment-progress:" + (localStorage.getItem("as_user_id") || "unknown") + ":";
-  function draftKey(id) { return draftPrefix + id; }
+  function draftPrefix() { return "assessment-progress:" + (localStorage.getItem("as_user_id") || "unknown") + ":"; }
+  function draftKey(id) { return draftPrefix() + id; }
   function readProgressDraft(id) { try { return JSON.parse(localStorage.getItem(draftKey(id)) || "null"); } catch (_e) { return null; } }
   function writeProgressDraft(payload, baseRevision) {
     const draft = { payload, baseRevision: Number(baseRevision || 0), updatedAt: new Date().toISOString() };
@@ -105,7 +105,7 @@ RULES:
   async function syncPendingDrafts(serverQuizzes) {
     const byId = new Map((serverQuizzes || []).map((q) => [q.id, q]));
     const keys = [];
-    for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); if (key && key.startsWith(draftPrefix)) keys.push(key); }
+    for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); if (key && key.startsWith(draftPrefix())) keys.push(key); }
     for (const key of keys) {
       let draft; try { draft = JSON.parse(localStorage.getItem(key) || "null"); } catch (_e) { localStorage.removeItem(key); continue; }
       if (!draft || !draft.payload || !draft.payload.quizId) { localStorage.removeItem(key); continue; }
