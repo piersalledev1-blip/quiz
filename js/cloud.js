@@ -733,7 +733,10 @@ RULES:
       if (action === "pause") return pauseQuiz();
       if (action === "previous" && active) { current = Math.max(0,current-1); saveLocalProgress(); renderRunner(); return; }
       if (action === "next" && active) {
-        if (section === "objective" && !questionTransitioning && current < active.questions.length - 1) {
+        const objectiveTotalForAnimation = active.questions.filter((item) => item.type !== "theory").length;
+        const isCheckpointTransition = current + 1 === objectiveTotalForAnimation ||
+          ((current + 1) % 10 === 0 && current + 1 < objectiveTotalForAnimation);
+        if (section === "objective" && !isCheckpointTransition && !questionTransitioning && current < active.questions.length - 1) {
           const currentCard = $("content")?.querySelector(".cloud-question");
           if (currentCard) {
             questionTransitioning = true;
