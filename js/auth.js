@@ -80,8 +80,8 @@
   }
   function renderAuthFields() {
     const signupFields = mode === "signup"
-      ? '<label for="authDisplayName">Your name</label><input id="authDisplayName" name="displayName" autocomplete="name" maxlength="60" required placeholder="Enter your full name"><label for="authEmail">Email address <span class="optional-label">(Optional)</span></label><input id="authEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com"><small class="auth-help">Optional. You can verify it later in Settings and use it to recover a forgotten password.</small>'
-      : '<label for="authEmail">Your name, username or email</label><input id="authEmail" name="identifier" type="text" autocomplete="username" maxlength="254" required placeholder="Enter the name you used to sign up">';
+      ? '<label for="authDisplayName">Choose a sign-in name</label><input id="authDisplayName" name="displayName" autocomplete="nickname" maxlength="60" required placeholder="Choose a unique name"><label for="authEmail">Email address <span class="optional-label">(Optional)</span></label><input id="authEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com"><small class="auth-help">Optional. You can verify it later in Settings and use it to recover a forgotten password.</small>'
+      : '<label for="authEmail">Your sign-in name or email</label><input id="authEmail" name="identifier" type="text" autocomplete="username" maxlength="254" required placeholder="Enter the name you used to create your account">';
     $("authFields").innerHTML = signupFields + '<label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="' + (mode === "login" ? "current-password" : "new-password") + '" minlength="8" maxlength="128" required placeholder="At least 8 characters">';
     $("authForgotRow").classList.toggle("hidden", mode !== "login");
     $("authSwitchText").textContent = mode === "login" ? "New here?" : "Already have an account?";
@@ -93,8 +93,8 @@
     mode = mode === "login" ? "signup" : "login";
     $("authHeading").textContent = mode === "login" ? "Welcome back" : "Create your account";
     $("authIntro").textContent = mode === "login"
-      ? "Sign in with your username or email address and password."
-      : "Create an account with your name and password. Email is optional.";
+      ? "Sign in with the name you used to create your account, or your verified email."
+      : "Choose a unique sign-in name and password. Email is optional.";
     renderAuthFields(); message("");
   }
   $("authSwitch").addEventListener("click", switchMode);
