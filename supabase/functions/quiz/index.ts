@@ -135,13 +135,16 @@ function providerResult(provider: string, raw: unknown, requestedTitle: string, 
   const isGreeting = /^(?:yo|hey|hi|hello|heyy|what's up|whats up|sup)[!.?\s]*$/i.test(lastUser.trim());
   return { provider, needsInput: true, message: isGreeting ? "Hey! What would you like to work on?" : "Could you tell me a little more about what you need?" };
 }
-async function generateWithProviders(messages: ChatMessage[], requestedTitle: string) {
+async function generateWithProviders(messages: ChatMessage[], requestedTitle: string, learnerName: string) {
   const failures: string[] = [];
+  const personalizedSystemPrompt = learnerName
+    ? quizSystemPrompt + "\\n\\nLEARNER CONTEXT: The learner's preferred display name is \"" + learnerName.replace(/[\\\\"]/g, "") + "\". Address them naturally by this name when greeting them or when it feels conversational. Do not use their internal account ID or generated sign-in username. Do not repeat their name in every message."
+    : quizSystemPrompt;
   const nimKey = Deno.env.get("NVIDIA_NIM_API_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   if (nimKey) {
     try {
-      const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", { method: "POST", headers: { "Authorization": `Bearer ${nimKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: Deno.env.get("NVIDIA_NIM_MODEL") || "meta/llama-3.1-70b-instruct", temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: quizSystemPrompt }, ...messages] }) });
+      const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", { method: "POST", headers: { "Authorization": `Bearer ${nimKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: Deno.env.get("NVIDIA_NIM_MODEL") || "meta/llama-3.1-70b-instruct", temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: personalizedSystemPrompt }, ...messages] }) });
       return providerResult("NVIDIA NIM", await readProviderResponse(response, "NVIDIA NIM"), requestedTitle, messages);
     } catch (error) { failures.push(error instanceof Error ? error.message : "NVIDIA NIM failed"); }
   }
@@ -163,7 +166,7 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
   if (openRouterKey) {
     try {
-      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST", headers: { "Authorization": `Bearer ${openRouterKey}`, "Content-Type": "application/json", "HTTP-Referer": Deno.env.get("OPENROUTER_SITE_URL") || "https://assessment-studio.pages.dev", "X-Title": "Assessment Studio" }, body: JSON.stringify({ model: Deno.env.get("OPENROUTER_MODEL") || "openai/gpt-4o-mini", temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: quizSystemPrompt }, ...messages] }) });
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST", headers: { "Authorization": `Bearer ${openRouterKey}`, "Content-Type": "application/json", "HTTP-Referer": Deno.env.get("OPENROUTER_SITE_URL") || "https://assessment-studio.pages.dev", "X-Title": "Assessment Studio" }, body: JSON.stringify({ model: Deno.env.get("OPENROUTER_MODEL") || "openai/gpt-4o-mini", temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: personalizedSystemPrompt }, ...messages] }) });
       return providerResult("OpenRouter", await readProviderResponse(response, "OpenRouter"), requestedTitle, messages);
     } catch (error) { failures.push(error instanceof Error ? error.message : "OpenRouter failed"); }
   }
@@ -208,6 +211,8 @@ Deno.serve(async (req: Request) => {
     const { data: auth, error: authError } = await admin.auth.getUser(token);
     if (authError || !auth.user) return reply({ error: "Your session has expired. Sign in again." }, 401);
     const userId = auth.user.id;
+    const { data: learnerProfile } = await admin.from("profiles").select("display_name").eq("id", userId).maybeSingle();
+    const learnerName = String(learnerProfile?.display_name || auth.user.user_metadata?.display_name || "").trim().slice(0, 60);
 
     if (action === "list_ai_chat") {
       const requestedConversation = String(body.conversationId || "").trim();
@@ -230,7 +235,7 @@ Deno.serve(async (req: Request) => {
       if (!messages.length || !lastUserMessage || lastUserMessage.role !== "user") return reply({ error: "Write a request for the quiz assistant first." }, 400);
       try {
         await recordChatMessage(admin, userId, conversationId, "user", lastUserMessage.content);
-        const result = await generateWithProviders(messages, String(body.title || "").trim());
+        const result = await generateWithProviders(messages, String(body.title || "").trim(), learnerName);
         const assistantText = result.needsInput ? result.message : result.quiz ? "I prepared a " + result.quiz.questions.length + "-question " + result.quiz.course + " quiz draft for you." : "I’m ready to help.";
         await recordChatMessage(admin, userId, conversationId, "assistant", assistantText);
         return reply({ ...result, conversationId });
