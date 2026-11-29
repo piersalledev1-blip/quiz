@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id);
  const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const questions=["What was the name of your first school?","What was the name of your first teacher?","What was your childhood nickname?","What was the name of your first pet?","What was the first subject you enjoyed at school?","In which town did you spend most of your childhood?"];
- async function publicAccount(action,payload){const r=await fetch(PROJECT_URL+"/functions/v1/account",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Cache-Control":"no-store, no-cache, must-revalidate, max-age=0","Pragma":"no-cache"},body:JSON.stringify({action,...payload})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Could not complete account recovery.");return d;}
+ async function publicAccount(action,payload){const r=await fetch(PROJECT_URL+"/functions/v1/account",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY},body:JSON.stringify({action,...payload})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Could not complete account recovery.");return d;}
  function settingsShell(){
   const optsOne=questions.map((q,i)=>'<option value="'+esc(q)+'" '+(i===0?'selected':'')+'>'+esc(q)+'</option>').join("");
   const optsTwo=questions.map((q,i)=>'<option value="'+esc(q)+'" '+(i===1?'selected':'')+'>'+esc(q)+'</option>').join("");
