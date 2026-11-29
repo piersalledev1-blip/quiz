@@ -500,7 +500,8 @@ RULES:
     remaining = section === "objective" ? remainingObjective : remainingTheory;
     if (checkpointPaused && checkpointState) { renderCheckpoint(checkpointState); return; }
     if (wasInProgress && remaining <= 0) {
-      const result = await api("complete_quiz", { quizId:q.id, answers, remainingSeconds:0, remainingObjectiveSeconds:remainingObjective, remainingTheorySeconds:remainingTheory });
+      await saveProgress();
+      const result = await api("complete_quiz", { quizId:q.id, baseRevision:Number(active.progress_revision || 0), answers, remainingSeconds:0, remainingObjectiveSeconds:remainingObjective, remainingTheorySeconds:remainingTheory });
       active = null;
       await load();
       renderResult(q, result, answers);
