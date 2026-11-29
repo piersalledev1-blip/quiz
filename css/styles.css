@@ -1277,3 +1277,35 @@ body.dark select:focus-visible,body.dark summary:focus-visible{
   .cloud-heading h2{font-size:19px}
   .cloud-heading>.actions button{padding-inline:13px}
 }
+
+
+/* Separate dashboard import and course-filter panels into distinct cards. */
+.cloud-import,
+.cloud-filter{
+  background:#fff;
+  border:1px solid #e2e8f0;
+  border-radius:16px!important;
+  padding:20px;
+  box-shadow:0 6px 18px rgba(20,40,70,.06);
+}
+.cloud-import{margin:0 0 20px}
+.cloud-filter{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  width:100%;
+  max-width:360px;
+  margin:0 0 26px;
+}
+.cloud-filter label{margin:0;line-height:1.4}
+.cloud-filter select{width:100%}
+body.dark .cloud-import,
+body.dark .cloud-filter{
+  background:var(--surface);
+  border-color:var(--line);
+  box-shadow:0 8px 22px rgba(0,0,0,.2);
+}
+@media(max-width:760px){
+  .cloud-import{padding:17px}
+  .cloud-filter{max-width:none;padding:17px;margin-bottom:22px}
+}
