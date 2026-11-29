@@ -50,6 +50,22 @@ function validQuestions(input: unknown): input is Record<string, unknown>[] {
   });
 }
 
+async function checkQuizAvailability(admin: any, userId: string, quizId: string) {
+  const { data: quiz, error } = await admin.from("user_quizzes").select("*")
+    .eq("id", quizId).eq("user_id", userId).maybeSingle();
+  if (error) return { ok: false, status: 503, error: "Quiz availability could not be checked. Please try again." };
+  if (!quiz || !quiz.source_quiz_id) {
+    return { ok: false, status: 410, error: "This quiz is no longer available. Its owner may have deleted it." };
+  }
+  const { data: source, error: sourceError } = await admin.from("quizzes")
+    .select("id,deleted_at").eq("id", quiz.source_quiz_id).maybeSingle();
+  if (sourceError) return { ok: false, status: 503, error: "Quiz availability could not be checked. Please try again." };
+  if (!source || source.deleted_at) {
+    return { ok: false, status: 410, error: "This quiz is no longer available. Its owner may have deleted it." };
+  }
+  return { ok: true, quiz };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
@@ -126,8 +142,11 @@ Deno.serve(async (req: Request) => {
     if (action === "import_code") {
       const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!/^[A-HJ-NP-Z2-9]{6,8}$/.test(code)) return reply({ error: "Enter a valid 6–8 character quiz code." }, 400);
-      const { data: source, error } = await admin.from("quizzes").select("id,title,course,tags,questions,time_limit_seconds,objective_time_limit_seconds,theory_time_limit_seconds,owner_id").eq("share_code", code).maybeSingle();
-      if (error || !source) return reply({ error: "That quiz code is invalid. Check it and try again." }, 404);
+      const { data: source, error } = await admin.from("quizzes")
+        .select("id,title,course,tags,questions,time_limit_seconds,objective_time_limit_seconds,theory_time_limit_seconds,owner_id,sharing_enabled,deleted_at")
+        .eq("share_code", code).is("deleted_at", null).eq("sharing_enabled", true).maybeSingle();
+      if (error) return reply({ error: "Could not verify that quiz code. Please try again." }, 503);
+      if (!source || source.deleted_at || !source.sharing_enabled) return reply({ error: "That quiz code is invalid or no longer available." }, 404);
       if (source.owner_id === userId) return reply({ error: "This quiz is already in your dashboard." }, 409);
       const { data: existing } = await admin.from("user_quizzes").select("id").eq("user_id", userId).eq("source_quiz_id", source.id).maybeSingle();
       if (existing) return reply({ error: "You already added this quiz." }, 409);
@@ -151,7 +170,21 @@ Deno.serve(async (req: Request) => {
     if (action === "list_quizzes") {
       const { data, error } = await admin.from("user_quizzes").select("*").eq("user_id", userId).order("created_at", { ascending: false });
       if (error) return reply({ error: "Could not load your quizzes." }, 500);
-      return reply({ quizzes: data || [] });
+      const sourceIds = [...new Set((data || []).map((quiz: any) => quiz.source_quiz_id).filter(Boolean))];
+      if (!sourceIds.length) return reply({ quizzes: [] });
+      const { data: activeSources, error: sourceError } = await admin.from("quizzes")
+        .select("id").in("id", sourceIds).is("deleted_at", null);
+      if (sourceError) return reply({ error: "Could not verify quiz availability." }, 503);
+      const activeSourceIds = new Set((activeSources || []).map((source: any) => source.id));
+      return reply({ quizzes: (data || []).filter((quiz: any) => quiz.source_quiz_id && activeSourceIds.has(quiz.source_quiz_id)) });
+    }
+
+    if (action === "verify_quiz") {
+      const quizId = String(body.quizId || "");
+      if (!quizId) return reply({ error: "Quiz not found." }, 404);
+      const check = await checkQuizAvailability(admin, userId, quizId);
+      if (!check.ok) return reply({ error: check.error }, check.status);
+      return reply({ available: true });
     }
 
     if (action === "save_progress") {
@@ -161,10 +194,9 @@ Deno.serve(async (req: Request) => {
       const currentSection = body.currentSection === "theory" ? "theory" : "objective";
       const answers = body.answers && typeof body.answers === "object" && !Array.isArray(body.answers) ? body.answers : null;
       if (!quizId || !answers) return reply({ error: "Progress data is invalid." }, 400);
-      const { data: ownedQuiz, error: ownedError } = await admin.from("user_quizzes")
-        .select("id,time_limit_seconds,questions,objective_time_limit_seconds,theory_time_limit_seconds,remaining_objective_seconds,remaining_theory_seconds")
-        .eq("id", quizId).eq("user_id", userId).maybeSingle();
-      if (ownedError || !ownedQuiz) return reply({ error: "Quiz not found." }, 404);
+      const availability = await checkQuizAvailability(admin, userId, quizId);
+      if (!availability.ok) return reply({ error: availability.error }, availability.status);
+      const ownedQuiz = availability.quiz;
       const objectiveRemaining = Math.max(0, Math.floor(Number(body.remainingObjectiveSeconds ?? (currentSection === "objective" ? remaining : ownedQuiz.remaining_objective_seconds)) || 0));
       const theoryRemaining = Math.max(0, Math.floor(Number(body.remainingTheorySeconds ?? (currentSection === "theory" ? remaining : ownedQuiz.remaining_theory_seconds)) || 0));
       const sectionLimit = currentSection === "objective" ? ownedQuiz.objective_time_limit_seconds : ownedQuiz.theory_time_limit_seconds;
@@ -180,14 +212,18 @@ Deno.serve(async (req: Request) => {
         remaining_theory_seconds: theoryRemaining, status: "in_progress",
         started_at: body.startedAt || new Date().toISOString(),
       }).eq("id", quizId).eq("user_id", userId).select("id").maybeSingle();
-      if (error || !data) return reply({ error: "Could not save progress." }, 500);
+      if (error || !data) {
+        if (String(error?.message || "").includes("QUIZ_UNAVAILABLE")) return reply({ error: "This quiz is no longer available. Its owner may have deleted it." }, 410);
+        return reply({ error: "Could not save progress." }, 500);
+      }
       return reply({ success: true });
     }
 
     if (action === "complete_quiz") {
       const quizId = String(body.quizId || "");
-      const { data: quiz, error: getError } = await admin.from("user_quizzes").select("*").eq("id", quizId).eq("user_id", userId).single();
-      if (getError || !quiz) return reply({ error: "Quiz not found." }, 404);
+      const availability = await checkQuizAvailability(admin, userId, quizId);
+      if (!availability.ok) return reply({ error: availability.error }, availability.status);
+      const quiz = availability.quiz;
       const answers = body.answers && typeof body.answers === "object" ? body.answers : quiz.answers;
       const remainingObjective = Math.min(quiz.objective_time_limit_seconds, Math.max(0, Math.floor(Number(body.remainingObjectiveSeconds ?? quiz.remaining_objective_seconds) || 0)));
       const remainingTheory = Math.min(quiz.theory_time_limit_seconds, Math.max(0, Math.floor(Number(body.remainingTheorySeconds ?? quiz.remaining_theory_seconds) || 0)));
@@ -209,22 +245,27 @@ Deno.serve(async (req: Request) => {
         answers, score: graded ? score : null, graded_count: graded || null, percentage: percent,
         started_at: quiz.started_at, duration_seconds: Math.max(0, quiz.time_limit_seconds - remainingObjective - remainingTheory),
       });
-      if (attemptError) return reply({ error: "Could not save the completed attempt." }, 500);
+      if (attemptError) {
+        if (String(attemptError.message || "").includes("QUIZ_UNAVAILABLE")) return reply({ error: "This quiz is no longer available. Its owner may have deleted it." }, 410);
+        return reply({ error: "Could not save the completed attempt." }, 500);
+      }
       const { error: updateError } = await admin.from("user_quizzes").update({
         answers, score: graded ? score : null, graded_count: graded || null, percentage: percent,
         status: "completed", completed_at: new Date().toISOString(), remaining_seconds: 0,
         remaining_objective_seconds: 0, remaining_theory_seconds: 0,
       }).eq("id", quizId).eq("user_id", userId);
-      if (updateError) return reply({ error: "Your score was saved, but the quiz status could not be updated." }, 500);
+      if (updateError) {
+        if (String(updateError.message || "").includes("QUIZ_UNAVAILABLE")) return reply({ error: "This quiz is no longer available. Its owner may have deleted it." }, 410);
+        return reply({ error: "Your score was saved, but the quiz status could not be updated." }, 500);
+      }
       return reply({ score, gradedCount: graded, percentage: percent });
     }
 
     if (action === "reset_quiz") {
       const quizId = String(body.quizId || "");
-      const { data: existing, error: findError } = await admin.from("user_quizzes")
-        .select("time_limit_seconds,objective_time_limit_seconds,theory_time_limit_seconds,questions")
-        .eq("id", quizId).eq("user_id", userId).maybeSingle();
-      if (findError || !existing) return reply({ error: "Quiz not found." }, 404);
+      const availability = await checkQuizAvailability(admin, userId, quizId);
+      if (!availability.ok) return reply({ error: availability.error }, availability.status);
+      const existing = availability.quiz;
       const objective = secureShuffle((existing.questions as Record<string, any>[]).filter((q) => String(q.type).toLowerCase() !== "theory"))
         .map((q) => {
           const item = { ...q };
@@ -247,46 +288,68 @@ Deno.serve(async (req: Request) => {
         remaining_theory_seconds: existing.theory_time_limit_seconds,
         score: null, graded_count: null, percentage: null, started_at: null, completed_at: null,
       }).eq("id", quizId).eq("user_id", userId);
-      if (error) return reply({ error: "Could not reset this quiz." }, 400);
+      if (error) {
+        if (String(error.message || "").includes("QUIZ_UNAVAILABLE")) return reply({ error: "This quiz is no longer available. Its owner may have deleted it." }, 410);
+        return reply({ error: "Could not reset this quiz." }, 400);
+      }
       return reply({ success: true });
     }
 
     if (action === "delete_quiz") {
       const quizId = String(body.quizId || "");
-      const { data: owned, error: findError } = await admin.from("user_quizzes").select("source_quiz_id").eq("id", quizId).eq("user_id", userId).maybeSingle();
-      if (findError || !owned) return reply({ error: "Quiz not found." }, 404);
+      const { data: owned, error: findError } = await admin.from("user_quizzes")
+        .select("source_quiz_id").eq("id", quizId).eq("user_id", userId).maybeSingle();
+      if (findError) return reply({ error: "Could not verify quiz ownership." }, 503);
+      if (!owned) return reply({ error: "Quiz not found." }, 404);
+      if (owned.source_quiz_id) {
+        const { data: source, error: sourceError } = await admin.from("quizzes")
+          .select("id,owner_id,deleted_at").eq("id", owned.source_quiz_id).maybeSingle();
+        if (sourceError) return reply({ error: "Could not verify quiz ownership." }, 503);
+        if (source && source.owner_id === userId && !source.deleted_at) {
+          const { error: tombstoneError } = await admin.from("quizzes").update({
+            deleted_at: new Date().toISOString(), share_code: null, sharing_enabled: false,
+          }).eq("id", source.id).eq("owner_id", userId).is("deleted_at", null);
+          if (tombstoneError) return reply({ error: "Could not delete this quiz." }, 500);
+        }
+      }
       const { error } = await admin.from("user_quizzes").delete().eq("id", quizId).eq("user_id", userId);
       if (error) return reply({ error: "Could not delete this quiz." }, 400);
-      if (owned.source_quiz_id) {
-        await admin.from("quizzes").delete().eq("id", owned.source_quiz_id).eq("owner_id", userId);
-      }
       return reply({ success: true });
     }
 
     if (action === "list_attempts") {
       const quizId = String(body.quizId || "");
+      const availability = await checkQuizAvailability(admin, userId, quizId);
+      if (!availability.ok) return reply({ error: availability.error }, availability.status);
       const { data, error } = await admin.from("quiz_attempts").select("*").eq("user_quiz_id", quizId).eq("user_id", userId).order("attempt_number", { ascending: false });
       if (error) return reply({ error: "Could not load attempt history." }, 500);
       return reply({ attempts: data || [] });
     }
 
     if (action === "delete_source_quiz") {
-      const { error } = await admin.from("quizzes").delete().eq("id", String(body.sourceQuizId || "")).eq("owner_id", userId);
-      if (error) return reply({ error: "Could not delete the original quiz." }, 400);
+      const sourceQuizId = String(body.sourceQuizId || "");
+      const { data, error } = await admin.from("quizzes").update({
+        deleted_at: new Date().toISOString(), share_code: null, sharing_enabled: false,
+      }).eq("id", sourceQuizId).eq("owner_id", userId).is("deleted_at", null).select("id").maybeSingle();
+      if (error) return reply({ error: "Could not delete the original quiz." }, 500);
+      if (!data) return reply({ error: "Quiz not found." }, 404);
       return reply({ success: true });
     }
 
     if (action === "clear_data") {
       if (body.confirm !== "CLEAR") return reply({ error: "Confirmation is required." }, 400);
+      const { error: sourceError } = await admin.from("quizzes").update({
+        deleted_at: new Date().toISOString(), share_code: null, sharing_enabled: false,
+      }).eq("owner_id", userId).is("deleted_at", null);
+      if (sourceError) return reply({ error: "Could not remove your shared quizzes." }, 500);
       const { error: copyError } = await admin.from("user_quizzes").delete().eq("user_id", userId);
       if (copyError) return reply({ error: "Could not clear your quiz data." }, 500);
-      const { error: sourceError } = await admin.from("quizzes").delete().eq("owner_id", userId);
-      if (sourceError) return reply({ error: "Your copies were cleared, but shared originals could not be removed." }, 500);
       return reply({ success: true });
     }
 
     if (action === "list_my_source_quizzes") {
-      const { data, error } = await admin.from("quizzes").select("id,title,share_code,sharing_enabled,created_at").eq("owner_id", userId).order("created_at", { ascending: false });
+      const { data, error } = await admin.from("quizzes").select("id,title,share_code,sharing_enabled,created_at")
+        .eq("owner_id", userId).is("deleted_at", null).order("created_at", { ascending: false });
       if (error) return reply({ error: "Could not load quizzes you have shared." }, 500);
       return reply({ quizzes: data || [] });
     }
