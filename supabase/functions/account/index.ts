@@ -203,10 +203,26 @@ Deno.serve(async (req: Request) => {
         const { data } = await admin.from("profiles")
           .select("id, display_name, username, contact_email").eq("contact_email", identifier).eq("contact_email_verified", true).maybeSingle();
         profile = data;
-      } else if (/^[a-z0-9][a-z0-9._-]{2,23}$/.test(identifier)) {
+      } else {
+        if (/^[a-z0-9][a-z0-9._-]{2,23}$/.test(identifier)) {
+          const { data } = await admin.from("profiles")
+            .select("id, display_name, username, contact_email").eq("username", identifier).maybeSingle();
+          profile = data;
+        }
+        if (!profile) {
+          const escapedName = identifier.replace(/[\\%_]/g, "\\      } else if (/^[a-z0-9][a-z0-9._-]{2,23}$/.test(identifier)) {
         const { data } = await admin.from("profiles")
           .select("id, display_name, username, contact_email").eq("username", identifier).maybeSingle();
         profile = data;
+      }
+      if (profile) {");
+          const { data: matches, error: nameError } = await admin.from("profiles")
+            .select("id, display_name, username, contact_email")
+            .ilike("display_name", escapedName).limit(2);
+          if (nameError) return reply({ error: "Those sign-in details could not be verified." }, 401);
+          if (matches?.length > 1) return reply({ error: "More than one account uses that name. Use the username shown in your account or your verified email." }, 409);
+          if (matches?.length === 1) profile = matches[0];
+        }
       }
       if (profile) {
         const { data: account, error: accountError } = await admin.auth.admin.getUserById(profile.id);
