@@ -319,7 +319,7 @@ RULES:
     const messages = host.querySelector('.assistant-messages');
     if (messages) messages.scrollTop = messages.scrollHeight;
   }
-  function assistantReset() { assistantMessages = [{ role: "assistant", content: "Hey there 😎 I’m your Assessment Studio quiz assistant. Tell me what you’re studying and what kind of questions would help you most, and I’ll shape a quiz for your dashboard." }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
+  function assistantReset() { assistantMessages = [{ role: "assistant", content: "Hi! I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
   async function sendAssistantMessage(event) {
     event.preventDefault();
     const input = $("assistantPrompt");
@@ -351,10 +351,10 @@ RULES:
     fields += '<button class="primary" type="button" data-cloud="save-validated">Save quiz to my dashboard</button>';
     timerSetup.innerHTML = fields; timerSetup.classList.remove("hidden");
   }
-  function addPage() { assistantMessages = [{ role: "assistant", content: "Hey there 😎 I’m your Assessment Studio quiz assistant. Tell me what you’re studying and what kind of questions would help you most, and I’ll shape a quiz for your dashboard." }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
+  function addPage() { assistantMessages = [{ role: "assistant", content: "Hi! I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
   let aiWidgetOpen = false;
   let aiWidgetBusy = false;
-  let aiWidgetMessages = [{ role: "assistant", content: "Hey there 😎 Tell me what you’re studying and I’ll help shape the right questions for you." }];
+  let aiWidgetMessages = [{ role: "assistant", content: "Hi! I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }];
   let aiWidgetQuiz = null;
   let aiWidgetConversationId = "";
   let aiWidgetHistoryLoaded = false;
