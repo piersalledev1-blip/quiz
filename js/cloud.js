@@ -583,8 +583,9 @@ RULES:
     try {
       if (section === "objective") remainingObjective = remaining; else remainingTheory = remaining;
       checkpointPaused = false;
+      await saveProgress();
       lastResult = await api("complete_quiz", {
-        quizId: active.id, answers, remainingSeconds: remaining,
+        quizId: active.id, baseRevision:Number(active.progress_revision || 0), answers, remainingSeconds: remaining,
         remainingObjectiveSeconds: remainingObjective, remainingTheorySeconds: remainingTheory,
       });
       const finished = active;
