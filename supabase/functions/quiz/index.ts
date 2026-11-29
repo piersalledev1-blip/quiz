@@ -138,7 +138,7 @@ function providerResult(provider: string, raw: unknown, requestedTitle: string, 
 async function generateWithProviders(messages: ChatMessage[], requestedTitle: string, learnerName: string) {
   const failures: string[] = [];
   const personalizedSystemPrompt = learnerName
-    ? quizSystemPrompt + "\\n\\nLEARNER CONTEXT: The learner's preferred display name is \"" + learnerName.replace(/[\\\\"]/g, "") + "\". Address them naturally by this name when greeting them or when it feels conversational. Do not use their internal account ID or generated sign-in username. Do not repeat their name in every message."
+    ? quizSystemPrompt + "\n\nLEARNER CONTEXT: The learner's preferred display name is \"" + learnerName.replace(/[\\\\"]/g, "") + "\". Address them naturally by this name when greeting them or when it feels conversational. Do not use their internal account ID or generated sign-in username. Do not repeat their name in every message."
     : quizSystemPrompt;
   const nimKey = Deno.env.get("NVIDIA_NIM_API_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
@@ -152,7 +152,7 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
     try {
       const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
       const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: quizSystemPrompt }] }, contents, tools: [{ google_search: {} }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } }) });
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: personalizedSystemPrompt }] }, contents, tools: [{ google_search: {} }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(`Google Gemini request failed (${response.status}).`);
       const generatedText = data?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("");
