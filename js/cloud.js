@@ -307,7 +307,7 @@ RULES:
     const host = $("content");
     if (!host) return;
     const title = assistantQuiz?.title || "";
-    let html = '<div class="cloud-page assistant-page"><button class="text-link" data-cloud="back">← Dashboard</button><div class="assistant-intro"><span class="assistant-kicker">ASSESSMENT STUDIO AI</span><h1>Build a quiz by talking it through</h1><p>Tell the assistant what you want. It remembers this conversation, asks only for missing details, and prepares a quiz for your dashboard.</p></div><div class="assistant-layout"><section class="card assistant-chat"><div class="assistant-chat-head"><div><h2>Quiz assistant</h2><p class="muted small">NVIDIA NIM first · Gemini next · OpenRouter fallback</p></div><button type="button" data-cloud="assistant-reset">New conversation</button></div><div class="assistant-messages" aria-live="polite">';
+    let html = '<div class="cloud-page assistant-page"><button class="text-link" data-cloud="back">← Dashboard</button><div class="assistant-intro"><span class="assistant-kicker">ASSESSMENT STUDIO AI</span><h1>Build a quiz by talking it through</h1><p>Tell the assistant what you want. It remembers this conversation, asks only for missing details, and prepares a quiz for your dashboard.</p></div><div class="assistant-layout"><section class="card assistant-chat"><div class="assistant-chat-head"><div><span class="assistant-face assistant-face-header" aria-hidden="true"></span><h2>Quiz assistant</h2><p class="muted small">NVIDIA NIM first · Gemini next · OpenRouter fallback</p></div><button type="button" data-cloud="assistant-reset">New conversation</button></div><div class="assistant-messages" aria-live="polite">';
     if (!assistantMessages.length) html += '<div class="assistant-empty"><span>✦</span><p>Try “Create 10 maths questions on quadratic equations, OBJ only, medium difficulty.”</p></div>';
     assistantMessages.forEach((message) => { html += '<div class="assistant-message ' + message.role + '"><span>' + (message.role === "user" ? "You" : "Assistant") + '</span><p>' + esc(message.content) + '</p></div>'; });
     if (assistantBusy) html += '<div class="assistant-message assistant"><span>Assistant</span><p class="assistant-thinking">Thinking through the requirements…</p></div>';
@@ -317,6 +317,8 @@ RULES:
     else { html += '<label for="cloudTitle">Quiz name</label><input id="cloudTitle" maxlength="140" value="' + esc(title) + '" placeholder="e.g. Introduction to Computing"><div class="assistant-quiz-meta"><span>' + esc(assistantQuiz.course) + '</span><span>' + assistantQuiz.questions.length + ' questions</span></div><div class="assistant-tag-list">' + assistantQuiz.tags.map((tag) => '<span>' + esc(tag) + '</span>').join('') + '</div><ol class="assistant-question-list">' + assistantQuiz.questions.slice(0, 5).map((q) => '<li><b>' + esc(q.type === 'obj' ? 'OBJ' : q.type === 'truefalse' ? 'T/F' : 'Theory') + '</b> ' + esc(q.question) + '</li>').join('') + (assistantQuiz.questions.length > 5 ? '<li class="muted">+' + (assistantQuiz.questions.length - 5) + ' more questions</li>' : '') + '</ol><p id="cloudFormMessage" class="cloud-message" role="status"></p><div id="cloudTimerSetup" class="assistant-timer-setup hidden" aria-live="polite"></div>'; }
     html += '</section></div><details class="assistant-manual"><summary>Use manual JSON instead</summary><form id="cloudQuizForm" class="card cloud-form"><p class="muted small">This fallback keeps the original import workflow available.</p><label for="cloudManualTitle">Quiz name</label><input id="cloudManualTitle" maxlength="140" placeholder="e.g. Introduction to Computing"><textarea id="cloudJson" rows="8" placeholder="Paste the AI-generated JSON here..."></textarea><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudManualMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate questions</button><div id="cloudManualTimerSetup" class="assistant-timer-setup hidden" aria-live="polite"></div></form></details></div>';
     host.innerHTML = html;
+    window.assistantFace?.refresh();
+    window.assistantFace?.setState(assistantBusy ? "thinking" : "idle");
     if (assistantQuiz) prepareTimerSetup();
     const messages = host.querySelector('.assistant-messages');
     if (messages) messages.scrollTop = messages.scrollHeight;
@@ -369,6 +371,7 @@ RULES:
   let aiWidgetQuiz = null;
   let aiWidgetDuration = 30;
   let aiWidgetDurationChosen = false;
+  let aiWidgetFaceState = "idle";
   let aiWidgetConversationId = "";
   let aiWidgetHistoryLoaded = false;
   function syncAiWidgetViewport() {
@@ -388,9 +391,9 @@ RULES:
     const promptSelection = promptWasFocused
       ? { start: document.activeElement.selectionStart, end: document.activeElement.selectionEnd }
       : null;
-    let html = '<button class="ai-widget-launcher" type="button" data-ai-widget="toggle" aria-expanded="' + (aiWidgetOpen ? "true" : "false") + '" aria-controls="aiWidgetPanel"><span class="ai-widget-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 2 7h6Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-2 7h-6Z"/><path d="M8 9h.01M16 9h.01M9 14c.8.7 1.8 1 3 1s2.2-.3 3-1"/></svg></span><span class="ai-widget-launcher-label">Talk to AI</span></button>';
+    let html = '<button class="ai-widget-launcher" type="button" data-ai-widget="toggle" aria-label="Assessment Studio AI" aria-expanded="' + (aiWidgetOpen ? "true" : "false") + '" aria-controls="aiWidgetPanel"><span class="assistant-face assistant-face-launcher" aria-hidden="true"></span><span class="ai-widget-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 2 7h6Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-2 7h-6Z"/><path d="M8 9h.01M16 9h.01M9 14c.8.7 1.8 1 3 1s2.2-.3 3-1"/></svg></span><span class="ai-widget-launcher-label">Talk to AI</span></button><span class="assistant-face-status" aria-live="polite" aria-atomic="true"></span>';
     if (aiWidgetOpen) {
-      html += '<div class="ai-widget-scrim" data-ai-widget="close" aria-hidden="true"></div><section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-modal="true" aria-label="Assessment Studio AI quiz assistant"><header class="ai-widget-header"><div class="ai-widget-brand"><span class="ai-widget-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 2 7h6Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-2 7h-6Z"/><path d="M8 9h.01M16 9h.01M9 14c.8.7 1.8 1 3 1s2.2-.3 3-1"/></svg></span><div><span class="ai-widget-eyebrow">ASSESSMENT STUDIO</span><h2>Quiz assistant</h2><p><i class="ai-widget-live-dot"></i> Here to help you build a great quiz</p></div></div><div class="ai-widget-header-actions"><button type="button" class="ai-widget-close" data-ai-widget="close" aria-label="Close quiz assistant">×</button></div></header><div class="ai-widget-messages" id="aiWidgetMessages" aria-live="polite" aria-relevant="additions text">';
+      html += '<div class="ai-widget-scrim" data-ai-widget="close" aria-hidden="true"></div><section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-modal="true" aria-label="Assessment Studio AI quiz assistant"><header class="ai-widget-header"><div class="ai-widget-brand"><span class="assistant-face assistant-face-header" aria-hidden="true"></span><span class="ai-widget-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 2 7h6Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-2 7h-6Z"/><path d="M8 9h.01M16 9h.01M9 14c.8.7 1.8 1 3 1s2.2-.3 3-1"/></svg></span><div><span class="ai-widget-eyebrow">ASSESSMENT STUDIO</span><h2>Quiz assistant</h2><p><i class="ai-widget-live-dot"></i> Here to help you build a great quiz</p></div></div><div class="ai-widget-header-actions"><button type="button" class="ai-widget-close" data-ai-widget="close" aria-label="Close quiz assistant">×</button></div></header><div class="ai-widget-messages" id="aiWidgetMessages" aria-live="polite" aria-relevant="additions text">';
       aiWidgetMessages.forEach((message) => {
         html += '<article class="ai-chat-row ' + (message.role === "user" ? "is-user" : "is-assistant") + '"><span class="ai-chat-avatar">' + (message.role === "user" ? "You" : "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 2 7h6Z\"/><path d=\"M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-2 7h-6Z\"/><path d=\"M8 9h.01M16 9h.01M9 14c.8.7 1.8 1 3 1s2.2-.3 3-1\"/></svg>") + '</span><div class="ai-chat-bubble"><span class="ai-chat-name">' + (message.role === "user" ? "You" : "Assessment Studio AI") + '</span><p>' + esc(message.content) + '</p>' + (Array.isArray(message.sources) && message.sources.length ? '<div class="ai-chat-sources"><b>Sources</b>' + message.sources.filter((source) => source && (["http:","https:"].includes((() => { try { return new URL(String(source.url || "")).protocol; } catch (_error) { return ""; } })()))).slice(0, 8).map((source) => '<a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.title || source.url) + '</a>').join("") + '</div>' : '') + (message.searchSuggestionHtml ? '<iframe class="ai-chat-search-suggestion" title="Google Search suggestions" sandbox="allow-popups" referrerpolicy="no-referrer" srcdoc="' + esc(message.searchSuggestionHtml) + '"></iframe>' : '') + '</div></article>';
       });
@@ -408,6 +411,8 @@ RULES:
       html += '</div><form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><div class="ai-widget-compose-box"><textarea id="aiWidgetPrompt" rows="1" maxlength="6000" placeholder="Message your AI assistant…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><label class="ai-widget-upload" title="Attach question material"><span aria-hidden="true">＋</span><input id="aiWidgetFile" type="file" accept=".txt,.json,.csv,.md,application/json,text/plain,text/csv,text/markdown" ' + (aiWidgetBusy ? "disabled" : "") + '></label><button class="ai-widget-send" type="submit" aria-label="Send message" ' + (aiWidgetBusy ? "disabled" : "") + '><span>↑</span></button></div><div class="ai-widget-compose-hint">Enter to send · Shift + Enter for a new line</div></form></section>';
     }
     root.innerHTML = html;
+    window.assistantFace?.refresh();
+    window.assistantFace?.setState(aiWidgetBusy ? "thinking" : aiWidgetFaceState);
     document.body.classList.toggle("ai-widget-open", aiWidgetOpen);
     const messages = root.querySelector(".ai-widget-messages");
     if (messages) {
@@ -452,6 +457,7 @@ RULES:
   }
   async function requestAiWidget(message) {
     if (!message || aiWidgetBusy) return;
+    aiWidgetFaceState = "listening";
     aiWidgetMessages.push({ role: "user", content: message });
     aiWidgetBusy = true; renderAiWidget();
     try {
@@ -460,14 +466,18 @@ RULES:
         aiWidgetConversationId = result.conversationId;
         localStorage.setItem("assessment-ai-conversation:" + (localStorage.getItem("as_user_id") || "unknown"), aiWidgetConversationId);
       }
-      if (result.needsInput) aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message) || "Tell me a little more about what you need.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
+      if (result.needsInput) {
+        aiWidgetFaceState = "needsInfo";
+        aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message) || "Tell me a little more about what you need.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
+      }
       else {
+        aiWidgetFaceState = "success";
         const normalized = normalizeQuiz(result.quiz);
         aiWidgetQuiz = { title: normalized.title || "Generated quiz", course: normalized.course, tags: normalized.tags, questions: normalized.questions };
         aiWidgetDurationChosen = false;
         aiWidgetMessages.push({ role: "assistant", content: (result.searched ? "I researched the topic and prepared your quiz draft. Check the sources below. " : "") + "Choose a time limit below, then review the details before creating it.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
       }
-    } catch (error) { aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t create that quiz yet. Try again." }); }
+    } catch (error) { aiWidgetFaceState = "error"; aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t create that quiz yet. Try again." }); }
     finally { aiWidgetBusy = false; renderAiWidget(); }
   }
   async function sendAiWidgetMessage(event) {
@@ -481,6 +491,7 @@ RULES:
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || aiWidgetBusy) return;
+    window.assistantFace?.setState("attentive");
     const content = (await file.text()).slice(0, 50000);
     if (!content.trim()) return;
     await requestAiWidget("Please turn this uploaded question material into a complete, accurate quiz for my dashboard. Preserve intended answers where clear, repair formatting, and ask me only if something essential is missing. File: " + file.name + "\n\n" + content);
@@ -496,10 +507,11 @@ RULES:
     aiWidgetBusy = true; renderAiWidget();
     try {
       const result = await api("create_quiz", { title, course: aiWidgetQuiz.course, tags: aiWidgetQuiz.tags, questions: aiWidgetQuiz.questions, objectiveTimeLimitMinutes: objective, theoryTimeLimitMinutes: theory });
+      aiWidgetFaceState = "success";
       aiWidgetMessages.push({ role: "assistant", content: "Your quiz has been created and added to your dashboard. Share code: " + result.shareCode + ". You can keep chatting or close this window and start using it." });
       aiWidgetQuiz = null; aiWidgetDurationChosen = false;
       await load();
-    } catch (error) { aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t save that quiz yet." }); }
+    } catch (error) { aiWidgetFaceState = "error"; aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t save that quiz yet." }); }
     finally { aiWidgetBusy = false; renderAiWidget(); }
   }
   function resetAiWidget() {
@@ -1150,8 +1162,8 @@ RULES:
     const widgetButton = event.target.closest("[data-ai-widget]");
     if (widgetButton) {
       const action = widgetButton.dataset.aiWidget;
-      if (action === "toggle") aiWidgetOpen = !aiWidgetOpen;
-      if (action === "close") aiWidgetOpen = false;
+      if (action === "toggle") { aiWidgetOpen = !aiWidgetOpen; aiWidgetFaceState = aiWidgetOpen ? "attentive" : "idle"; }
+      if (action === "close") { aiWidgetOpen = false; aiWidgetFaceState = "idle"; }
       if (action === "save") { saveAiWidgetQuiz().catch((error) => alert(error.message)); return; }
       if (action === "duration") {
         aiWidgetDuration = Math.max(1, Math.min(1440, Number(widgetButton.dataset.minutes) || 30));
