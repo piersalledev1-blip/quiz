@@ -63,6 +63,73 @@ RULES:
   let checkpointState = null;
   let objectiveTimedOut = false;
   let pendingQuiz = null;
+  let syncInProgress = false;
+  const draftPrefix = "assessment-progress:" + (localStorage.getItem("as_user_id") || "unknown") + ":";
+  function draftKey(id) { return draftPrefix + id; }
+  function readProgressDraft(id) { try { return JSON.parse(localStorage.getItem(draftKey(id)) || "null"); } catch (_e) { return null; } }
+  function writeProgressDraft(payload, baseRevision) {
+    const draft = { payload, baseRevision: Number(baseRevision || 0), updatedAt: new Date().toISOString() };
+    try { localStorage.setItem(draftKey(payload.quizId), JSON.stringify(draft)); } catch (error) { console.warn("Could not retain local progress draft:", error); }
+    return draft;
+  }
+  function clearProgressDraft(id, updatedAt) {
+    const draft = readProgressDraft(id);
+    if (!updatedAt || (draft && draft.updatedAt === updatedAt)) localStorage.removeItem(draftKey(id));
+  }
+  function applyServerProgress(row) {
+    if (!active || !row) return;
+    active.progress_revision = Number(row.progress_revision || 0);
+    active.updated_at = row.updated_at || active.updated_at;
+    active.answers = row.answers || {};
+    active.current_question = Number(row.current_question || 0);
+    active.current_section = row.current_section || "objective";
+    active.remaining_seconds = Number(row.remaining_seconds || 0);
+    active.remaining_objective_seconds = Number(row.remaining_objective_seconds || 0);
+    active.remaining_theory_seconds = Number(row.remaining_theory_seconds || 0);
+    active.status = row.status || "in_progress";
+    active.started_at = row.started_at || active.started_at;
+    answers = { ...(row.answers || {}) };
+    const savedCheckpoint = answers.__assessment_checkpoint;
+    delete answers.__assessment_checkpoint;
+    checkpointState = savedCheckpoint && typeof savedCheckpoint === "object" ? savedCheckpoint : null;
+    checkpointPaused = !!checkpointState;
+    checkpointFinal = !!(checkpointState && checkpointState.final);
+    objectiveTimedOut = !!(checkpointState && checkpointState.timeout);
+    current = active.current_question;
+    section = active.current_section;
+    remainingObjective = active.remaining_objective_seconds;
+    remainingTheory = active.remaining_theory_seconds;
+    remaining = Number(row.remaining_seconds || 0);
+    deadline = Date.now() + remaining * 1000;
+  }
+  async function syncPendingDrafts(serverQuizzes) {
+    const byId = new Map((serverQuizzes || []).map((q) => [q.id, q]));
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); if (key && key.startsWith(draftPrefix)) keys.push(key); }
+    for (const key of keys) {
+      let draft; try { draft = JSON.parse(localStorage.getItem(key) || "null"); } catch (_e) { localStorage.removeItem(key); continue; }
+      if (!draft || !draft.payload || !draft.payload.quizId) { localStorage.removeItem(key); continue; }
+      const server = byId.get(draft.payload.quizId);
+      if (!server || server.status === "completed") continue;
+      if (Date.parse(draft.updatedAt || 0) <= Date.parse(server.updated_at || 0)) { localStorage.removeItem(key); continue; }
+      const payload = { ...draft.payload, baseRevision:Number(server.progress_revision || 0) };
+      try {
+        const saved = await api("save_progress", payload);
+        server.progress_revision = saved.progressRevision; server.updated_at = saved.updatedAt;
+        localStorage.removeItem(key);
+      } catch (error) {
+        const remote = error.details && error.details.serverProgress;
+        if (error.status === 409 && remote && Date.parse(draft.updatedAt) > Date.parse(remote.updated_at || 0)) {
+          try {
+            const saved = await api("save_progress", { ...payload, baseRevision:Number(remote.progress_revision || 0) });
+            server.progress_revision = saved.progressRevision; server.updated_at = saved.updatedAt;
+            localStorage.removeItem(key);
+          } catch (retryError) { console.warn("A local progress draft still needs syncing:", retryError); }
+        } else if (remote && Date.parse(remote.updated_at || 0) >= Date.parse(draft.updatedAt || 0)) localStorage.removeItem(key);
+        else console.warn("A local progress draft still needs syncing:", error);
+      }
+    }
+  }
 
   async function load() {
     if (loadPromise) return loadPromise;
@@ -71,7 +138,9 @@ RULES:
         api("list_quizzes"),
         api("list_my_source_quizzes"),
       ]);
-      quizzes = result.quizzes || [];
+      await syncPendingDrafts(result.quizzes || []);
+      const refreshed = await api("list_quizzes");
+      quizzes = refreshed.quizzes || [];
       sources = sourceResult.quizzes || [];
       renderPanel();
       return true;
@@ -94,7 +163,7 @@ RULES:
     if (!host) return;
     const sourceById = new Map(sources.map((s) => [s.id, s]));
     const currentEmail = localStorage.getItem("as_user_contact_email") || "";
-    let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p></div><button class="primary" data-cloud="add">+ Add quiz</button></div>';
+    let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p><p id="cloudSyncStatus" class="cloud-sync-status" role="status">Progress syncs automatically.</p></div><div class="actions"><button data-cloud="sync-now" ' + (syncInProgress ? "disabled" : "") + '>Sync now</button><button class="primary" data-cloud="add">+ Add quiz</button></div></div>';
     html += '<div class="cloud-import"><label for="cloudCode">Have a quiz code?</label><div class="cloud-import-row"><input id="cloudCode" maxlength="8" placeholder="Enter 6–8 character code"><button data-cloud="import">Add quiz</button></div><p id="cloudMessage" class="cloud-message" role="status"></p></div>';
     const courseNames = [...new Set(quizzes.map((q) => String(q.course || "General").trim() || "General"))].sort((a,b) => a.localeCompare(b));
     html += '<div class="cloud-filter"><label for="cloudCourseFilter">Filter by course</label><select id="cloudCourseFilter"><option value="all">All courses</option>' +
@@ -321,7 +390,7 @@ RULES:
     const total = active.questions.length;
     const answered = Object.keys(answers).length;
     const sectionLabel = section === "theory" ? "Theory section" : "Objective section";
-    let html = '<div class="cloud-page"><div class="cloud-runner-top"><button data-cloud="pause">← Save and exit</button><div><b>' + esc(active.title) + '</b><span class="cloud-timer-section">' + sectionLabel + '</span><span id="cloudTimer">' + fmtTime(remaining) + '</span></div></div>';
+    let html = '<div class="cloud-page"><div class="cloud-runner-top"><button data-cloud="pause">← Save and exit</button><div><b>' + esc(active.title) + '</b><span class="cloud-timer-section">' + sectionLabel + '</span><span id="cloudTimer">' + fmtTime(remaining) + '</span><small id="cloudRunnerSyncStatus" role="status">Saving progress automatically</small></div><button data-cloud="sync-now">Sync now</button></div>';
     html += '<div class="assessment-progress"><span style="width:' + ((current+1)/total*100) + '%"></span></div><p class="muted small">Question ' + (current+1) + ' of ' + total + ' · ' + answered + ' answered</p>';
     html += '<article class="card cloud-question"><span class="status">' + esc(q.type === "theory" ? "Theory" : q.type === "truefalse" ? "True or false" : "Multiple choice") + '</span><h2>' + esc(q.question) + '</h2>';
     if (q.type === "obj") {
@@ -342,14 +411,10 @@ RULES:
   function fmtTime(sec) { return Math.floor(Math.max(0,sec)/60) + ":" + String(Math.max(0,sec)%60).padStart(2,"0"); }
   async function saveProgress() {
     if (!active) return;
-    // Serialize writes so a later answer cannot be overwritten by an older in-flight save.
-    while (savePromise) {
-      try { await savePromise; } catch (_error) {}
-    }
+    while (savePromise) { try { await savePromise; } catch (_error) {} }
     if (!active) return;
     if (!checkpointPaused) remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-    if (section === "objective") remainingObjective = remaining;
-    else remainingTheory = remaining;
+    if (section === "objective") remainingObjective = remaining; else remainingTheory = remaining;
     active.remaining_seconds = remaining;
     active.started_at = active.started_at || new Date().toISOString();
     const payload = {
@@ -358,17 +423,55 @@ RULES:
       remainingSeconds: remaining, remainingObjectiveSeconds: remainingObjective,
       remainingTheorySeconds: remainingTheory, startedAt: active.started_at,
     };
-    const request = api("save_progress", payload);
-    savePromise = request;
+    const draft = writeProgressDraft(payload, active.progress_revision);
+    const performSave = async (baseRevision) => {
+      const request = api("save_progress", { ...payload, baseRevision });
+      savePromise = request;
+      try { return await request; }
+      finally { if (savePromise === request) savePromise = null; }
+    };
     try {
-      await request;
+      let result;
+      try { result = await performSave(Number(active.progress_revision || 0)); }
+      catch (error) {
+        const remote = error.details && error.details.serverProgress;
+        if (error.status !== 409 || !remote) throw error;
+        if (Date.parse(draft.updatedAt) > Date.parse(remote.updated_at || 0)) {
+          active.progress_revision = Number(remote.progress_revision || 0);
+          result = await performSave(active.progress_revision);
+        } else {
+          applyServerProgress(remote);
+          clearProgressDraft(active.id, draft.updatedAt);
+          if (checkpointPaused && checkpointState) renderCheckpoint(checkpointState);
+          else renderRunner();
+          lastSavedAt = Date.now();
+          return;
+        }
+      }
+      active.progress_revision = Number(result.progressRevision || active.progress_revision || 0);
+      active.updated_at = result.updatedAt || active.updated_at;
+      clearProgressDraft(active.id, draft.updatedAt);
       lastSavedAt = Date.now();
-    } finally {
-      if (savePromise === request) savePromise = null;
+      const status = $("cloudSyncStatus");
+      if (status) status.textContent = "All progress synced · " + new Date(result.updatedAt || Date.now()).toLocaleTimeString();
+      const runnerStatus = $("cloudRunnerSyncStatus");
+      if (runnerStatus) runnerStatus.textContent = "Synced";
+    } catch (error) {
+      const status = $("cloudRunnerSyncStatus") || $("cloudSyncStatus");
+      if (status) status.textContent = "Not synced — saved on this device";
+      throw error;
     }
   }
   async function startQuiz(q) {
     active = q; current = Number(q.current_question || 0);
+    active.progress_revision = Number(q.progress_revision || 0);
+    const draft = readProgressDraft(q.id);
+    if (draft && draft.payload && Date.parse(draft.updatedAt || 0) > Date.parse(q.updated_at || 0)) {
+      Object.assign(q, { answers:draft.payload.answers, current_question:draft.payload.currentQuestion, current_section:draft.payload.currentSection,
+        remaining_seconds:draft.payload.remainingSeconds, remaining_objective_seconds:draft.payload.remainingObjectiveSeconds,
+        remaining_theory_seconds:draft.payload.remainingTheorySeconds, status:"in_progress", progress_revision:draft.baseRevision });
+      active.progress_revision = Number(draft.baseRevision || 0);
+    } else if (draft) clearProgressDraft(q.id);
     const wasInProgress = q.status === "in_progress";
     answers = { ...(q.answers || {}) };
     const savedCheckpoint = answers.__assessment_checkpoint;
@@ -544,6 +647,22 @@ RULES:
         return;
       }
       if (action === "refresh") return load();
+      if (action === "sync-now") {
+        if (syncInProgress) return;
+        syncInProgress = true; button.disabled = true; button.textContent = "Syncing…";
+        const status = $("cloudSyncStatus") || $("cloudRunnerSyncStatus");
+        if (status) status.textContent = "Checking both copies…";
+        try {
+          if (active) await saveProgress();
+          else await load();
+          const label = $("cloudSyncStatus") || $("cloudRunnerSyncStatus");
+          if (label) label.textContent = "Everything is up to date.";
+        } finally {
+          syncInProgress = false;
+          if (button.isConnected) { button.disabled = false; button.textContent = "Sync now"; }
+        }
+        return;
+      }
       if (action === "start" && quiz) return startQuiz(quiz);
       if (action === "retake" && quiz) { await api("reset_quiz", { quizId:quiz.id }); await load(); return startQuiz(quizzes.find((q) => q.id === quiz.id)); }
       if (action === "reset-progress" && quiz) {
@@ -774,10 +893,11 @@ RULES:
       const objLeft = section === "objective" ? left : remainingObjective;
       const theoryLeft = section === "theory" ? left : remainingTheory;
       const payload = {
-        quizId:active.id, currentQuestion:current, currentSection:section, answers, remainingSeconds:left,
+        quizId:active.id, currentQuestion:current, currentSection:section, answers, baseRevision:Number(active.progress_revision || 0), remainingSeconds:left,
         remainingObjectiveSeconds:objLeft, remainingTheorySeconds:theoryLeft,
         startedAt:active.started_at || new Date().toISOString()
       };
+      writeProgressDraft(payload, active.progress_revision);
       const token = localStorage.getItem("as_access_token");
       const key = "sb_publishable_PLTDroAZJ0umLWZLUyzXyA_pAiMUQPg";
       try { fetch("https://pmltlbgaazgfkhgxsaxu.supabase.co/functions/v1/quiz", {
