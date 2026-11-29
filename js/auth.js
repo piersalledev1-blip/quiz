@@ -132,14 +132,9 @@
         saveSession(created.session, { id: created.user.id, user_metadata: { display_name: created.user.displayName, username: created.user.username, contact_email: created.user.contactEmail } });
         await syncProfile(created.session, created.user.displayName);
         return showApp();
-      } else if (identifier.includes("@")) {
-        const result = await authRequest("token?grant_type=password", "POST", { email, password });
-        saveSession(result, result.user);
-        await syncProfile(result, result.user?.user_metadata?.display_name || email.split("@")[0]);
-        showApp();
       } else {
         const result = await usernameLogin(identifier, password);
-        saveSession(result.session, { id: result.user.id, email: result.user.email, user_metadata: { display_name: result.user.displayName, username: result.user.username } });
+        saveSession(result.session, { id: result.user.id, user_metadata: { display_name: result.user.displayName, username: result.user.username, contact_email: result.user.contactEmail } });
         await syncProfile(result.session, result.user.displayName);
         showApp();
       }
