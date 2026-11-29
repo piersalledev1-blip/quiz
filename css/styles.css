@@ -1802,3 +1802,33 @@ body:has(#cloudQuizPanel){background:var(--bg)!important;background-image:radial
     outline-offset:3px;
   }
 }
+
+/* Open navigation drawer — preserve the dark mineral palette without sacrificing legibility. */
+.sidebar{
+  color:#f7fbf8;
+  border-right-color:rgba(255,255,255,.14)!important;
+}
+.sidebar .brand b{color:#fff!important}
+.sidebar .brand small{color:#c7d6d0!important}
+.sidebar nav button,
+.sidebar-bottom button{
+  color:#dbe8e2!important;
+}
+.sidebar nav button span,
+.sidebar-bottom button span{
+  color:#a9c8bd!important;
+}
+.sidebar nav button.active{
+  background:var(--accent)!important;
+  color:#fff!important;
+  box-shadow:inset 3px 0 #f4c7a9!important;
+}
+.sidebar nav button.active span{color:#f4c7a9!important}
+.sidebar nav button:hover,
+.sidebar nav button:focus-visible,
+.sidebar-bottom button:hover,
+.sidebar-bottom button:focus-visible{
+  background:var(--nav2)!important;
+  color:#fff!important;
+}
+.sidebar-backdrop{background:rgba(7,17,31,.62)!important}
