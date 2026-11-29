@@ -104,7 +104,7 @@ RULES:
         }
         if (source && source.sharing_enabled) html += '<p class="cloud-code">Share code: <b>' + esc(source.share_code) + '</b> <button data-cloud="copy" data-code="' + esc(source.share_code) + '">Copy</button></p>';
         html += '</div><div class="cloud-actions">';
-        if (status === "completed") html += '<button data-cloud="answers">Review</button><button data-cloud="history">History</button><button data-cloud="retake">Retake</button>';
+        if (status === "completed") html += '<button data-cloud="answers">Review</button><button data-cloud="history">History</button><button data-cloud="retake">Retake</button><button data-cloud="reset-progress">Clear attempt data</button>';
         else {
           html += '<button class="primary" data-cloud="start">' + (status === "in_progress" ? "Continue" : "Start quiz") + '</button>';
           if (status === "in_progress") html += '<button data-cloud="reset-progress">Reset progress</button>';
