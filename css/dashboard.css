@@ -429,3 +429,8 @@ body.ai-widget-open{overflow:hidden}
   .ai-widget-panel,.ai-widget-scrim,.ai-chat-row,.ai-widget-inline-choice,.ai-widget-draft{animation:none!important}
   .ai-widget-launcher{transition:none!important}
 }
+
+/* Grounded research links in AI chat */
+.ai-chat-sources{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border,#e5e7eb)}
+.ai-chat-sources b{font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.72}
+.ai-chat-sources a{display:block;max-width:100%;overflow-wrap:anywhere;font-size:12px;line-height:1.4;color:var(--primary,#2563eb);text-decoration:underline;text-underline-offset:2px}
