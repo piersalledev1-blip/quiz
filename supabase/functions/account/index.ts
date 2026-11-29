@@ -47,6 +47,22 @@ function safeEqual(a: string, b: string) {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+async function enforceRateLimit(admin: ReturnType<typeof createClient>, action: string, identifier: string) {
+  const normalized = identifier.trim().toLowerCase().slice(0, 254) || "missing";
+  const keyHash = await sha256Hex("assessment-studio:" + action + ":" + normalized);
+  const { data, error } = await admin.rpc("consume_account_rate_limit", {
+    p_key_hash: keyHash,
+    p_max_attempts: 8,
+    p_window_seconds: 900,
+  }).maybeSingle();
+  if (error || !data) return { allowed: false, retryAfter: 60, unavailable: true };
+  return {
+    allowed: !!data.allowed,
+    retryAfter: Number(data.retry_after_seconds || 0),
+    unavailable: false,
+  };
+}
+
 async function recoveryProfile(admin: ReturnType<typeof createClient>, identifier: string) {
   const value = identifier.trim().toLowerCase();
   if (!value || value.length > 254) return null;
@@ -70,6 +86,19 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const action = String(body.action || "");
     const password = String(body.password || "");
+
+    // Protect public login and account-recovery endpoints from automated guessing.
+    if (["username_login", "get_security_questions", "verify_security_questions", "reset_password_with_questions"].includes(action)) {
+      const identifier = String(body.username || body.identifier || "");
+      const limit = await enforceRateLimit(admin, action, identifier);
+      if (limit.unavailable) return reply({ error: "The account service is temporarily unavailable. Please try again." }, 503);
+      if (!limit.allowed) {
+        return new Response(JSON.stringify({ error: "Too many attempts. Please wait before trying again." }), {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": String(Math.max(1, limit.retryAfter)) },
+        });
+      }
+    }
 
     // Supabase Auth needs an email or phone identity. Username-only accounts use a
     // non-routable internal address, auto-confirmed server-side; it is never shown.
