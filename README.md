@@ -29,7 +29,7 @@ Then visit `http://localhost:8080`.
 - Theory tests: sub-questions, indicative marks and marking guidance; optional JSON export for AI-assisted marking and report import with a review/publish step.
 - **Courses page**: upload course packs, switch courses, export, delete, reset progress.
 - **Cloud quiz library**: users can create quizzes from AI-generated JSON, upload a file or paste JSON, resume across devices, share by code, retake and review answers.
-- **Supabase accounts**: sign-up requires a name, email and password. The email is used for verification and password recovery. A unique username is generated from the name; sign-in accepts either username or email, and the password is always verified by Supabase Auth.
+- **Supabase accounts**: sign-up requires a name and password; email is optional contact information. A unique username is generated and is the primary sign-in ID; users can also sign in with their optional contact email. No verification email is sent. Optional contact emails are not verified and cannot be used for password recovery. Existing accounts created with a real email remain supported.
 - **Cloud progress**: quiz copies, answers, remaining time, scores and attempt history are stored in Supabase.
 - **Backup**: export and import a course's progress as JSON.
 - Light and dark appearance, optional activity sounds, reduced-motion support.
