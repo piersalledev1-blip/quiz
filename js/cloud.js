@@ -43,6 +43,8 @@ RULES:
 - Return valid JSON only. No markdown fences or extra text.`;
   let quizzes = [];
   let sources = [];
+  let loadPromise = null;
+  let savePromise = null;
   let active = null;
   let current = 0;
   let answers = {};
@@ -63,11 +65,29 @@ RULES:
   let pendingQuiz = null;
 
   async function load() {
-    const result = await api("list_quizzes");
-    quizzes = result.quizzes || [];
-    const sourceResult = await api("list_my_source_quizzes");
-    sources = sourceResult.quizzes || [];
-    renderPanel();
+    if (loadPromise) return loadPromise;
+    loadPromise = (async () => {
+      const [result, sourceResult] = await Promise.all([
+        api("list_quizzes"),
+        api("list_my_source_quizzes"),
+      ]);
+      quizzes = result.quizzes || [];
+      sources = sourceResult.quizzes || [];
+      renderPanel();
+      return true;
+    })();
+    try {
+      return await loadPromise;
+    } catch (error) {
+      // Never leave an old dashboard visible after a failed sync.
+      quizzes = [];
+      sources = [];
+      const host = $("cloudQuizPanel");
+      if (host) host.innerHTML = '<section class="cloud-section"><div class="cloud-empty"><h3>Could not sync your quizzes</h3><p>' + esc(error.message || "Check your connection and try again.") + '</p><button class="primary" data-cloud="refresh">Retry sync</button></div></section>';
+      throw error;
+    } finally {
+      loadPromise = null;
+    }
   }
   function renderPanel() {
     const host = $("cloudQuizPanel");
@@ -322,18 +342,24 @@ RULES:
   function fmtTime(sec) { return Math.floor(Math.max(0,sec)/60) + ":" + String(Math.max(0,sec)%60).padStart(2,"0"); }
   async function saveProgress() {
     if (!active) return;
+    if (savePromise) return savePromise;
     if (!checkpointPaused) remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     if (section === "objective") remainingObjective = remaining;
     else remainingTheory = remaining;
     active.remaining_seconds = remaining;
     active.started_at = active.started_at || new Date().toISOString();
-    await api("save_progress", {
+    const payload = {
       quizId: active.id, currentQuestion: current, currentSection: section,
       answers: checkpointPaused && checkpointState ? { ...answers, __assessment_checkpoint: checkpointState } : answers,
       remainingSeconds: remaining, remainingObjectiveSeconds: remainingObjective,
       remainingTheorySeconds: remainingTheory, startedAt: active.started_at,
+    };
+    savePromise = api("save_progress", payload).then(() => {
+      lastSavedAt = Date.now();
+    }).finally(() => {
+      savePromise = null;
     });
-    lastSavedAt = Date.now();
+    return savePromise;
   }
   async function startQuiz(q) {
     active = q; current = Number(q.current_question || 0);
@@ -387,10 +413,16 @@ RULES:
   async function pauseQuiz() {
     if (!active) return;
     clearInterval(timer); timer = null;
-    try { await saveProgress(); } catch (_e) {}
-    active = null;
-    window.go("dashboard");
-    await load();
+    try {
+      await saveProgress();
+      active = null;
+      window.go("dashboard");
+      await load();
+    } catch (error) {
+      deadline = Date.now() + remaining * 1000;
+      startTimer();
+      alert("Your progress was not confirmed by the server, so the quiz is still open. Check your connection and try again. " + error.message);
+    }
   }
   async function finishObjectiveSection() {
     if (!active || section !== "objective" || remainingTheory <= 0) return;
@@ -505,6 +537,7 @@ RULES:
         location.reload();
         return;
       }
+      if (action === "refresh") return load();
       if (action === "start" && quiz) return startQuiz(quiz);
       if (action === "retake" && quiz) { await api("reset_quiz", { quizId:quiz.id }); await load(); return startQuiz(quizzes.find((q) => q.id === quiz.id)); }
       if (action === "reset-progress" && quiz) {
@@ -679,7 +712,11 @@ RULES:
     }
     if (event.target.name === "cloudAnswer" && active) {
       answers[String(active.questions[current].number)] = event.target.value;
-      saveProgress().catch(() => {});
+      saveProgress().catch((error) => {
+        const label = $("cloudTimer");
+        if (label) label.title = "Progress sync failed. Your latest answer may not be saved yet.";
+        console.error("Progress sync failed:", error);
+      });
     }
   });
   const originalGo = window.go;
@@ -687,10 +724,14 @@ RULES:
     window.go = (page) => {
       if (active) {
         clearInterval(timer); timer = null;
-        saveProgress().catch(() => {}).finally(() => {
+        saveProgress().then(() => {
           active = null;
           originalGo(page);
           if (page === "dashboard" && window.assessmentCloudRequest) load().catch((e) => showMessage(e.message,true));
+        }).catch((error) => {
+          deadline = Date.now() + remaining * 1000;
+          startTimer();
+          alert("The server did not confirm your progress. Stay on this quiz and try again. " + error.message);
         });
         return;
       }
@@ -699,17 +740,27 @@ RULES:
     };
   }
   window.addEventListener("assessment:authenticated", () => load().catch((e) => console.error(e)));
+  const refreshVisibleDashboard = () => {
+    if (document.hidden || active || page !== "dashboard" || !window.assessmentCloudRequest || !$("cloudQuizPanel")) return;
+    load().catch((error) => console.warn("Dashboard sync failed:", error));
+  };
+  window.addEventListener("focus", refreshVisibleDashboard);
+  window.addEventListener("online", refreshVisibleDashboard);
+  window.addEventListener("pageshow", refreshVisibleDashboard);
   document.addEventListener("visibilitychange", () => {
-    if (!active || checkpointPaused) return;
-    if (document.hidden) {
-      tabPaused = true;
-      clearInterval(timer); timer = null;
-      saveProgress().catch(() => {});
-    } else if (tabPaused) {
-      tabPaused = false;
-      deadline = Date.now() + remaining * 1000;
-      startTimer();
+    if (active && !checkpointPaused) {
+      if (document.hidden) {
+        tabPaused = true;
+        clearInterval(timer); timer = null;
+        saveProgress().catch((error) => console.error("Progress could not be saved:", error));
+      } else if (tabPaused) {
+        tabPaused = false;
+        deadline = Date.now() + remaining * 1000;
+        startTimer();
+      }
+      return;
     }
+    if (!document.hidden) refreshVisibleDashboard();
   });
   window.addEventListener("beforeunload", () => {
     if (active) {
@@ -724,7 +775,7 @@ RULES:
       const token = localStorage.getItem("as_access_token");
       const key = "sb_publishable_PLTDroAZJ0umLWZLUyzXyA_pAiMUQPg";
       try { fetch("https://pmltlbgaazgfkhgxsaxu.supabase.co/functions/v1/quiz", {
-        method:"POST", keepalive:true, cache:"no-store", headers:{"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+token},
+        method:"POST", keepalive:true, cache:"no-store", headers:{"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+token,"Cache-Control":"no-store, no-cache, must-revalidate, max-age=0","Pragma":"no-cache"},
         body:JSON.stringify({action:"save_progress",...payload})
       }); } catch (_e) {}
     }
