@@ -117,7 +117,7 @@ function normalizeGeneratedQuiz(raw: unknown, requestedTitle: string) {
 async function readProviderResponse(response: Response, provider: string) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`${provider} request failed (${response.status}).`);
-  const text = provider === "Gemini" ? data?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("") : data?.choices?.[0]?.message?.content;
+  const text = provider.includes("Gemini") ? data?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("") : data?.choices?.[0]?.message?.content;
   if (!text) throw new Error(`${provider} returned no content.`);
   return JSON.parse(cleanJsonText(text));
 }
@@ -187,7 +187,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "ai_generate") {
       const rawMessages = Array.isArray(body.messages) ? body.messages : [];
-      const messages: ChatMessage[] = rawMessages.slice(-20).map((message: any) => ({ role: message?.role === "assistant" ? "assistant" : "user", content: String(message?.content || "").trim().slice(0, 6000) })).filter((message: ChatMessage) => message.content);
+      const messages: ChatMessage[] = rawMessages.slice(-20).map((message: any) => ({ role: message?.role === "assistant" ? "assistant" : "user", content: String(message?.content || "").trim().slice(0, 20000) })).filter((message: ChatMessage) => message.content);
       if (!messages.length || messages[messages.length - 1].role !== "user") return reply({ error: "Write a request for the quiz assistant first." }, 400);
       try {
         const result = await generateWithProviders(messages, String(body.title || "").trim());
