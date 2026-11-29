@@ -1274,6 +1274,7 @@ body, body.dark{
 .assistant-face[data-state="error"] .assistant-face-orb, .assistant-face[data-state="error"] .assistant-face-lid { fill: #b94f39; }
 .assistant-face[data-state="error"] .assistant-face-pupil { transform: translate(calc(var(--gaze-x) * 4px), 1px) scale(.88); }
 .assistant-face-launcher { width: 44px; height: 44px; }
+.assistant-face-message { width: 30px; height: 30px; }
 .assistant-face-header { width: 64px; height: 64px; }
 .ai-widget-launcher { gap: 9px; }
 .ai-widget-header > div:first-child { min-width: 0; }
