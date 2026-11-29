@@ -342,12 +342,12 @@ RULES:
     delete answers.__assessment_checkpoint;
     checkpointState = wasInProgress && savedCheckpoint && typeof savedCheckpoint === "object" ? savedCheckpoint : null;
     checkpointFinal = !!(checkpointState && checkpointState.final);
+    objectiveTimedOut = !!(checkpointState && checkpointState.timeout);
     active.started_at = active.started_at || new Date().toISOString();
     const objectiveCount = q.questions.filter((item) => item.type !== "theory").length;
     remainingObjective = wasInProgress ? Number(q.remaining_objective_seconds ?? q.objective_time_limit_seconds ?? q.time_limit_seconds) : Number(q.objective_time_limit_seconds ?? q.time_limit_seconds);
     remainingTheory = wasInProgress ? Number(q.remaining_theory_seconds ?? q.theory_time_limit_seconds ?? 0) : Number(q.theory_time_limit_seconds || 0);
     checkpointPaused = !!checkpointState;
-    objectiveTimedOut = false;
     section = objectiveCount > 0 && current >= objectiveCount && remainingTheory > 0
       ? "theory"
       : (q.current_section || (objectiveCount > 0 && current < objectiveCount ? "objective" : "theory"));
@@ -417,7 +417,16 @@ RULES:
     const level = ratio >= 1 ? "ELITE" : ratio >= .8 ? "STRONG" : ratio >= .6 ? "SOLID" : ratio >= .4 ? "DEVELOPING" : "REVIEW NEEDED";
     const message = level === "ELITE" ? "Perfect run. Elite level." : level === "STRONG" ? "Strong work. Keep the pressure on." : level === "SOLID" ? "Good progress. Tighten the weak spots." : level === "DEVELOPING" ? "You found some gaps. Fix them." : "Review this section carefully.";
     const host = $("content");
-    host.innerHTML = '<div class="cloud-page"><div class="card cloud-result"><span class="status">Objective time ended</span><h1>' + score + ' / ' + objectiveCount + '</h1><p class="cloud-level">' + level + '</p><p>' + message + '</p><p>The objective timer has ended. Your answers are saved. You can now move to theory.</p><button class="primary" data-cloud="continue">Start theory section</button></div></div>';
+    checkpointState = {
+      timeout: true, start: 0, end: Math.max(0, objectiveCount - 1),
+      score: score, total: objectiveCount, heading: "Objective time ended",
+      scoreLine: score + " / " + objectiveCount, level: level,
+      message: message + " The objective timer has ended. Your answers are saved. You can now move to theory.",
+      nextLabel: "Start theory section", perfect: score === objectiveCount
+    };
+    checkpointPaused = true;
+    await saveProgress();
+    renderCheckpoint(checkpointState);
   }
   async function finishQuiz() {
     if (!active) return;
