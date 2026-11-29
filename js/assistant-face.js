@@ -106,6 +106,16 @@
     wake();
   }
 
+  function isNearClosedLauncher(x, y) {
+    if (document.body.classList.contains("ai-widget-open")) return false;
+    const launcher = document.querySelector(".ai-widget-launcher");
+    if (!launcher) return false;
+    const rect = launcher.getBoundingClientRect();
+    const nearestX = clamp(x, rect.left, rect.right);
+    const nearestY = clamp(y, rect.top, rect.bottom);
+    return Math.hypot(x - nearestX, y - nearestY) <= 150;
+  }
+
   function setGazeFromPointer() {
     if (reducedMotion || !pointer || pointerExpiresAt < now() || typingUntil > now()) return false;
     // Only react around the collapsed launcher. Do not track movement across the page
