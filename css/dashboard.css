@@ -436,3 +436,25 @@ body.ai-widget-open{overflow:hidden}
 .ai-chat-sources a{display:block;max-width:100%;overflow-wrap:anywhere;font-size:12px;line-height:1.4;color:var(--primary,#2563eb);text-decoration:underline;text-underline-offset:2px}
 
 .ai-chat-search-suggestion{display:block;width:100%;min-height:64px;max-height:96px;margin-top:10px;border:0;border-radius:8px;background:transparent;overflow:hidden}
+
+/* Make the dashboard's collapsed AI launcher face fill its circular button.
+   The face inside the expanded chat header is intentionally unchanged. */
+@media (max-width: 600px) {
+  .ai-widget-launcher {
+    width: 56px;
+    height: 56px;
+    min-height: 56px;
+    padding: 2px;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .ai-widget-launcher .assistant-face-launcher {
+    width: 52px;
+    height: 52px;
+  }
+
+  .ai-widget-launcher-label {
+    display: none;
+  }
+}
