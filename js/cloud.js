@@ -58,6 +58,7 @@ RULES:
   let remainingTheory = 0;
   let courseFilter = "all";
   let checkpointPaused = false;
+  let objectiveTimedOut = false;
   let pendingQuiz = null;
 
   async function load() {
@@ -306,10 +307,14 @@ RULES:
     remainingObjective = wasInProgress ? Number(q.remaining_objective_seconds ?? q.objective_time_limit_seconds ?? q.time_limit_seconds) : Number(q.objective_time_limit_seconds ?? q.time_limit_seconds);
     remainingTheory = wasInProgress ? Number(q.remaining_theory_seconds ?? q.theory_time_limit_seconds ?? 0) : Number(q.theory_time_limit_seconds || 0);
     checkpointPaused = false;
+    objectiveTimedOut = false;
     section = objectiveCount > 0 && current >= objectiveCount && remainingTheory > 0
       ? "theory"
       : (q.current_section || (objectiveCount > 0 && current < objectiveCount ? "objective" : "theory"));
-    if (section === "objective" && remainingObjective <= 0 && remainingTheory > 0) section = "theory";
+    if (section === "objective" && remainingObjective <= 0 && remainingTheory > 0) {
+      section = "theory";
+      current = objectiveCount;
+    }
     remaining = section === "objective" ? remainingObjective : remainingTheory;
     if (wasInProgress && remaining <= 0) {
       const result = await api("complete_quiz", { quizId:q.id, answers, remainingSeconds:0, remainingObjectiveSeconds:remainingObjective, remainingTheorySeconds:remainingTheory });
@@ -331,7 +336,10 @@ RULES:
       const label = $("cloudTimer");
       if (label) label.textContent = fmtTime(remaining);
       if (Date.now() - lastSavedAt > 12000) { try { await saveProgress(); } catch (_e) {} }
-      if (remaining <= 0) finishQuiz();
+      if (remaining <= 0) {
+        if (section === "objective" && remainingTheory > 0) finishObjectiveSection();
+        else finishQuiz();
+      }
     }, 1000);
   }
   async function pauseQuiz() {
@@ -341,6 +349,34 @@ RULES:
     active = null;
     window.go("dashboard");
     await load();
+  }
+  async function finishObjectiveSection() {
+    if (!active || section !== "objective" || remainingTheory <= 0) return;
+    clearInterval(timer); timer = null;
+    remaining = 0;
+    remainingObjective = 0;
+    const objectiveCount = active.questions.filter((item) => item.type !== "theory").length;
+    let score = 0;
+    for (let i = 0; i < objectiveCount; i++) {
+      const item = active.questions[i];
+      const given = answers[String(item.number)];
+      const correct = item.type === "obj"
+        ? String(given || "").toUpperCase() === String(item.answer).toUpperCase()
+        : item.type === "truefalse" && String(given).toLowerCase() === String(item.answer).toLowerCase();
+      if (correct) score++;
+    }
+    current = objectiveCount;
+    section = "theory";
+    remaining = remainingTheory;
+    checkpointPaused = true;
+    objectiveTimedOut = true;
+    deadline = Date.now() + remainingTheory * 1000;
+    await saveProgress();
+    const ratio = score / objectiveCount;
+    const level = ratio >= 1 ? "ELITE" : ratio >= .8 ? "STRONG" : ratio >= .6 ? "SOLID" : ratio >= .4 ? "DEVELOPING" : "REVIEW NEEDED";
+    const message = level === "ELITE" ? "Perfect run. Elite level." : level === "STRONG" ? "Strong work. Keep the pressure on." : level === "SOLID" ? "Good progress. Tighten the weak spots." : level === "DEVELOPING" ? "You found some gaps. Fix them." : "Review this section carefully.";
+    const host = $("content");
+    host.innerHTML = '<div class="cloud-page"><div class="card cloud-result"><span class="status">Objective time ended</span><h1>' + score + ' / ' + objectiveCount + '</h1><p class="cloud-level">' + level + '</p><p>' + message + '</p><p>The objective timer has ended. Your answers are saved. You can now move to theory.</p><button class="primary" data-cloud="continue">Start theory section</button></div></div>';
   }
   async function finishQuiz() {
     if (!active) return;
@@ -522,6 +558,15 @@ RULES:
       }
       if (action === "continue" && active) {
         if (checkpointFinal) { checkpointFinal = false; return finishQuiz(); }
+        if (objectiveTimedOut) {
+          objectiveTimedOut = false;
+          checkpointPaused = false;
+          section = "theory";
+          remaining = remainingTheory;
+          deadline = Date.now() + remaining * 1000;
+          await saveProgress();
+          renderRunner(); startTimer(); return;
+        }
         checkpointPaused = false;
         const objectiveCount = active.questions.filter((item) => item.type !== "theory").length;
         if (section === "objective" && current >= objectiveCount && remainingTheory > 0) {
