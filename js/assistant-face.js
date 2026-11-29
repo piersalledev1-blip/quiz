@@ -116,6 +116,7 @@
     const dy = pointer.y - cy;
     const distance = Math.hypot(dx, dy);
     if (distance > 220) return false;
+    stunt = null;
     target.x = clamp(dx / 160);
     target.y = clamp(dy / 140);
     return true;
