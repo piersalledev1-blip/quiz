@@ -100,7 +100,7 @@
   $("authSwitch").addEventListener("click", switchMode);
   $("authForgot").addEventListener("click", async () => {
     const email = $("authEmail").value.trim();
-    if (!email || !email.includes("@")) return message("Enter the email address linked to your account to reset your password.", true);
+    if (!email || !email.includes("@")) return message("Enter the verified login email for your account. Optional contact emails cannot be used for password recovery.", true);
     $("authForgot").disabled = true;
     try {
       const redirect = location.origin + location.pathname;
