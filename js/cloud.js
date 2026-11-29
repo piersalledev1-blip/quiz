@@ -787,8 +787,14 @@ RULES:
         return;
       }
       if (action === "delete" && quiz) { if (!confirm("Delete this quiz from your dashboard?")) return; await api("delete_quiz", { quizId:quiz.id }); clearProgressDraft(quiz.id); await load(); return; }
-      if (action === "copy") { await navigator.clipboard.writeText(button.dataset.code); button.textContent = "Copied"; return; }
+      if (action === "copy" && quiz) {
+        await api("verify_quiz", { quizId:quiz.id });
+        await navigator.clipboard.writeText(button.dataset.code);
+        button.textContent = "Copied";
+        return;
+      }
       if (action === "export-quiz" && quiz) {
+        await api("verify_quiz", { quizId:quiz.id });
         const payload = { title:quiz.title, course:quiz.course || "", tags:quiz.tags || [], questions:quiz.questions };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
         const url = URL.createObjectURL(blob);
