@@ -565,3 +565,97 @@ body.dark .practice-option.wrong-option,body.dark .feedback-wrong{background:var
 .cloud-runner-actions{gap:10px;flex-wrap:wrap}
 .cloud-runner-actions [data-cloud="skip"]{margin-inline:auto}
 @media(max-width:600px){.cloud-runner-actions [data-cloud="skip"]{margin-inline:0}}
+
+
+/* Dashboard layout refinement: keep controls aligned and quiz actions readable. */
+.dashboard-identity{
+  align-items:center;
+  gap:16px;
+  margin:4px 0 24px;
+  padding:18px 20px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--surface);
+  box-shadow:var(--shadow);
+}
+.dashboard-identity .welcome{margin:0}
+.dashboard-identity .welcome h1{margin-bottom:5px}
+.dashboard-identity .welcome p{margin:0}
+.user-avatar{
+  width:52px;height:52px;flex-basis:52px;
+  border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));
+  box-shadow:inset 0 0 0 5px var(--surface),0 0 0 1px var(--soft);
+}
+.cloud-section{min-width:0;margin:0 0 30px}
+.cloud-heading{align-items:center;gap:18px;margin-bottom:18px}
+.cloud-heading>div:first-child{min-width:0}
+.cloud-heading h2{font-size:clamp(20px,2vw,24px);letter-spacing:-.025em}
+.cloud-heading>.actions{
+  display:flex;align-items:center;justify-content:flex-end;
+  flex:0 0 auto;gap:9px;margin:0;flex-wrap:wrap;
+}
+.cloud-heading>.actions button{margin:0;min-width:112px}
+.cloud-import{padding:17px 18px;border-radius:15px;box-shadow:var(--shadow)}
+.cloud-import-row{align-items:stretch}
+.cloud-import-row input{min-width:0}
+.cloud-filter{max-width:460px;margin:18px 0}
+.cloud-filter select{min-width:0}
+.cloud-list{gap:14px}
+.cloud-card{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(220px,270px);
+  align-items:center;gap:20px;
+  padding:19px 20px;border-radius:16px;
+  box-shadow:var(--shadow);
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.cloud-card:hover{border-color:color-mix(in srgb,var(--accent) 38%,var(--line));box-shadow:var(--shadow-hover)}
+.cloud-card-main{min-width:0}
+.cloud-card-title{gap:9px 12px}
+.cloud-card-title h3{min-width:0;overflow-wrap:anywhere;font-size:16px;line-height:1.35}
+.cloud-card-main>p{overflow-wrap:anywhere}
+.cloud-card .assessment-progress{max-width:none;width:100%;height:8px;margin-top:13px}
+.cloud-progress-label{line-height:1.5}
+.cloud-actions{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:center;justify-content:stretch;gap:8px;
+  width:100%;max-width:none;min-width:0;
+}
+.cloud-actions button{
+  width:100%;min-width:0;min-height:40px;padding:9px 10px;
+  white-space:normal;overflow-wrap:anywhere;line-height:1.3;
+}
+.cloud-actions [data-cloud="start"]{grid-column:1/-1}
+.cloud-actions .danger-text{background:color-mix(in srgb,#b42318 7%,var(--surface));border-color:color-mix(in srgb,#b42318 22%,var(--line))}
+.cloud-account{
+  margin-top:24px;padding:18px 20px;border-radius:15px;
+}
+.cloud-account>.actions{
+  display:flex;align-items:center;justify-content:flex-start;
+  gap:9px;margin:12px 0 0;flex-wrap:wrap;
+}
+.cloud-account>.actions button{margin:0}
+.cloud-empty{padding:34px 22px;background:var(--surface);border-radius:16px}
+@media(max-width:900px){
+  .cloud-card{grid-template-columns:minmax(0,1fr) minmax(200px,240px);gap:14px;padding:16px}
+}
+@media(max-width:700px){
+  .dashboard-identity{align-items:flex-start;padding:15px;gap:12px;margin-bottom:18px}
+  .user-avatar{width:44px;height:44px;flex-basis:44px}
+  .cloud-heading{align-items:stretch;flex-direction:column;gap:12px}
+  .cloud-heading>.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .cloud-heading>.actions button{width:100%;min-width:0}
+  .cloud-card{grid-template-columns:minmax(0,1fr);gap:14px;padding:16px}
+  .cloud-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .cloud-actions button{min-height:42px}
+  .cloud-account>.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cloud-account>.actions button{width:100%;min-width:0}
+}
+@media(max-width:380px){
+  .dashboard-identity{gap:10px;padding:13px}
+  .dashboard-identity .welcome h1{font-size:22px}
+  .cloud-heading>.actions{grid-template-columns:1fr}
+  .cloud-actions{grid-template-columns:1fr}
+  .cloud-actions [data-cloud="start"]{grid-column:auto}
+  .cloud-account>.actions{grid-template-columns:1fr}
+}
