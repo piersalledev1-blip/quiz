@@ -64,11 +64,13 @@ RULES:
   let objectiveTimedOut = false;
   let pendingQuiz = null;
   let syncInProgress = false;
+  let serverClockOffsetMs = 0;
+  function updateServerClock(serverNow) { const stamp = Date.parse(serverNow || ""); if (Number.isFinite(stamp)) serverClockOffsetMs = stamp - Date.now(); }
   function draftPrefix() { return "assessment-progress:" + (localStorage.getItem("as_user_id") || "unknown") + ":"; }
   function draftKey(id) { return draftPrefix() + id; }
   function readProgressDraft(id) { try { return JSON.parse(localStorage.getItem(draftKey(id)) || "null"); } catch (_e) { return null; } }
   function writeProgressDraft(payload, baseRevision) {
-    const draft = { payload, baseRevision: Number(baseRevision || 0), updatedAt: new Date().toISOString() };
+    const draft = { payload, baseRevision: Number(baseRevision || 0), updatedAt: new Date(Date.now() + serverClockOffsetMs).toISOString() };
     try { localStorage.setItem(draftKey(payload.quizId), JSON.stringify(draft)); } catch (error) { console.warn("Could not retain local progress draft:", error); }
     return draft;
   }
@@ -118,6 +120,7 @@ RULES:
         server.progress_revision = saved.progressRevision; server.updated_at = saved.updatedAt;
         localStorage.removeItem(key);
       } catch (error) {
+        updateServerClock(error.details && error.details.serverNow);
         const remote = error.details && error.details.serverProgress;
         if (error.status === 409 && remote && Date.parse(draft.updatedAt) > Date.parse(remote.updated_at || 0)) {
           try {
@@ -138,6 +141,7 @@ RULES:
         api("list_quizzes"),
         api("list_my_source_quizzes"),
       ]);
+      updateServerClock(result.serverNow);
       await syncPendingDrafts(result.quizzes || []);
       const refreshed = await api("list_quizzes");
       quizzes = refreshed.quizzes || [];
@@ -434,6 +438,7 @@ RULES:
       let result;
       try { result = await performSave(Number(active.progress_revision || 0)); }
       catch (error) {
+        updateServerClock(error.details && error.details.serverNow);
         const remote = error.details && error.details.serverProgress;
         if (error.status !== 409 || !remote) throw error;
         if (Date.parse(draft.updatedAt) > Date.parse(remote.updated_at || 0)) {
@@ -448,6 +453,7 @@ RULES:
           return;
         }
       }
+      updateServerClock(result.serverNow);
       active.progress_revision = Number(result.progressRevision || active.progress_revision || 0);
       active.updated_at = result.updatedAt || active.updated_at;
       clearProgressDraft(active.id, draft.updatedAt);
