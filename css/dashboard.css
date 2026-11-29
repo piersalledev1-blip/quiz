@@ -270,8 +270,8 @@ body.dark {
 .cloud-empty p { max-width:480px; margin:0; color:var(--muted); font-size:13px; line-height:1.6; }
 .cloud-empty button { min-height:42px; margin-top:5px; }
 #aiWidgetRoot { z-index:1200; }
-@media (min-width:760px) { .cloud-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (min-width:1200px) { .cloud-list { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (min-width:980px) { .cloud-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (min-width:1300px) { .cloud-list { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:800px) {
   #app .main { width:100%; margin-left:0; }
   .sidebar {
