@@ -11,7 +11,7 @@ CONVERSATION CONTEXT:
 - First inspect the conversation. This may be an ongoing chat where I have already stated the course, topic, question type, question count, option count or difficulty.
 - Reuse decisions and requirements that are already clear. Do not ask me to repeat information that is already in the conversation.
 - Ask only for details that are genuinely missing. Ask one short question at a time and wait for the answer.
-- If this is a new chat, or the needed details have not been given, ask about the course/subject, topics, whether I want OBJ questions, theory questions or both, how many of each, the number of OBJ options, and difficulty as needed.
+- If this is a new chat, or needed details are missing, ask about the course/subject, topics, question types, question count and difficulty as needed. Do not ask for an option count when difficulty already determines the default option count. Ask about custom option count only if it is genuinely important or the learner wants a custom format.
 - For example, if I already said “Maths, OBJ only”, accept that context and continue without asking those questions again.
 
 When the requirements are clear, return ONLY one valid JSON object. Do not include a greeting, explanation, markdown code fence or commentary before or after it.
@@ -33,7 +33,10 @@ RULES:
 - Number every question sequentially, starting at 1.
 - The course field must name the course or subject understood from the conversation. The website supplies no course or topic form field, so include this metadata in the JSON.
 - Add up to 10 short topic tags in the tags array. If tags are not useful, use an empty array.
-- OBJ questions must have an options object with at least two lettered options. Use the number of options I requested. The answer must be the correct option letter in uppercase.
+- Difficulty determines the default OBJ option count: Simple/Easy = exactly A–D (4 options); Moderate = exactly A–D (4 options); Hard/Very hard = exactly A–E (5 options).
+- Difficulty must also change the actual thinking required. Simple/Easy tests basic recognition and recall. Moderate tests understanding and application. Hard/Very hard must be genuinely challenging: use multi-step reasoning, analysis, application in unfamiliar situations, careful distinctions or synthesis as appropriate. Do not merely make the wording longer or more confusing.
+- A learner's explicit option-count request overrides the difficulty default. For example, if they request A–F, use exactly A–F even at moderate difficulty. If they explicitly request A–D for a hard quiz, respect that too. Use consecutive labels starting at A, with no gaps. The answer must be the correct option letter in uppercase.
+- Do not ask the learner to choose between A–D and A–E unless they specifically want to customize the option count; apply the difficulty default automatically.
 - True/false answers must be exactly true or false in lowercase. Include a short explanation.
 - Theory questions must have a model answer in answer. Do not include options or an explanation for theory questions.
 - Put all OBJ and truefalse questions first, followed by all theory questions.
