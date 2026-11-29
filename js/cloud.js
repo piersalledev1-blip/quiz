@@ -58,6 +58,7 @@ RULES:
   let remainingTheory = 0;
   let courseFilter = "all";
   let checkpointPaused = false;
+  let checkpointState = null;
   let objectiveTimedOut = false;
   let pendingQuiz = null;
 
@@ -284,6 +285,11 @@ RULES:
     html += '<div class="actions cloud-runner-actions"><button data-cloud="previous" ' + (current === 0 ? "disabled" : "") + '>Previous</button><button class="primary" data-cloud="next">' + (current === total-1 ? "Finish quiz" : "Next") + '</button></div></article></div>';
     host.innerHTML = html;
   }
+  function renderCheckpoint(data) {
+    const host = $("content");
+    if (!host || !data) return;
+    host.innerHTML = '<div class="cloud-page"><div class="card cloud-result ' + (data.perfect ? "cloud-perfect" : "") + '><span class="status">' + esc(data.heading || "Objective checkpoint") + '</span><h1>' + esc(data.scoreLine || (data.score + " / " + data.total + " correct")) + '</h1><p class="cloud-level">' + esc(data.level || "") + '</p><p>' + esc(data.message || "") + '</p><button class="primary" data-cloud="continue">' + esc(data.nextLabel || "Continue quiz") + '</button></div></div>';
+  }
   function fmtTime(sec) { return Math.floor(Math.max(0,sec)/60) + ":" + String(Math.max(0,sec)%60).padStart(2,"0"); }
   async function saveProgress() {
     if (!active) return;
@@ -293,20 +299,26 @@ RULES:
     active.remaining_seconds = remaining;
     active.started_at = active.started_at || new Date().toISOString();
     await api("save_progress", {
-      quizId: active.id, currentQuestion: current, currentSection: section, answers,
+      quizId: active.id, currentQuestion: current, currentSection: section,
+      answers: checkpointPaused && checkpointState ? { ...answers, __assessment_checkpoint: checkpointState } : answers,
       remainingSeconds: remaining, remainingObjectiveSeconds: remainingObjective,
       remainingTheorySeconds: remainingTheory, startedAt: active.started_at,
     });
     lastSavedAt = Date.now();
   }
   async function startQuiz(q) {
-    active = q; current = Number(q.current_question || 0); answers = { ...(q.answers || {}) };
-    active.started_at = active.started_at || new Date().toISOString();
+    active = q; current = Number(q.current_question || 0);
     const wasInProgress = q.status === "in_progress";
+    answers = { ...(q.answers || {}) };
+    const savedCheckpoint = answers.__assessment_checkpoint;
+    delete answers.__assessment_checkpoint;
+    checkpointState = wasInProgress && savedCheckpoint && typeof savedCheckpoint === "object" ? savedCheckpoint : null;
+    checkpointFinal = !!(checkpointState && checkpointState.final);
+    active.started_at = active.started_at || new Date().toISOString();
     const objectiveCount = q.questions.filter((item) => item.type !== "theory").length;
     remainingObjective = wasInProgress ? Number(q.remaining_objective_seconds ?? q.objective_time_limit_seconds ?? q.time_limit_seconds) : Number(q.objective_time_limit_seconds ?? q.time_limit_seconds);
     remainingTheory = wasInProgress ? Number(q.remaining_theory_seconds ?? q.theory_time_limit_seconds ?? 0) : Number(q.theory_time_limit_seconds || 0);
-    checkpointPaused = false;
+    checkpointPaused = !!checkpointState;
     objectiveTimedOut = false;
     section = objectiveCount > 0 && current >= objectiveCount && remainingTheory > 0
       ? "theory"
@@ -316,6 +328,7 @@ RULES:
       current = objectiveCount;
     }
     remaining = section === "objective" ? remainingObjective : remainingTheory;
+    if (checkpointPaused && checkpointState) { renderCheckpoint(checkpointState); return; }
     if (wasInProgress && remaining <= 0) {
       const result = await api("complete_quiz", { quizId:q.id, answers, remainingSeconds:0, remainingObjectiveSeconds:remainingObjective, remainingTheorySeconds:remainingTheory });
       active = null;
