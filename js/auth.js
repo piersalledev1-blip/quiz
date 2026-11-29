@@ -164,12 +164,6 @@
     if (!response.ok) throw new Error(result.error || "Could not complete that account action.");
     return result;
   };
-  window.assessmentUpdateContactEmail = async (contactEmail) => {
-    const result = await window.assessmentAccountRequest("update_contact_email", { contactEmail });
-    if (result.contactEmail) localStorage.setItem("as_user_contact_email", result.contactEmail);
-    else localStorage.removeItem("as_user_contact_email");
-    return result;
-  };
   window.assessmentCloudRequest = async (action, payload = {}) => {
     const token = localStorage.getItem("as_access_token");
     if (!token) throw new Error("Sign in to continue.");
