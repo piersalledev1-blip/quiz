@@ -285,9 +285,10 @@ Rules:
   async function finishQuiz() {
     if (!active) return;
     clearInterval(timer); timer = null;
-    remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    if (!checkpointPaused) remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     try {
       if (section === "objective") remainingObjective = remaining; else remainingTheory = remaining;
+      checkpointPaused = false;
       lastResult = await api("complete_quiz", {
         quizId: active.id, answers, remainingSeconds: remaining,
         remainingObjectiveSeconds: remainingObjective, remainingTheorySeconds: remainingTheory,
@@ -410,7 +411,7 @@ Rules:
         renderRunner(); return;
       }
       if (action === "continue" && active) {
-        if (checkpointFinal) { checkpointFinal = false; checkpointPaused = false; return finishQuiz(); }
+        if (checkpointFinal) { checkpointFinal = false; return finishQuiz(); }
         checkpointPaused = false;
         const objectiveCount = active.questions.filter((item) => item.type !== "theory").length;
         if (section === "objective" && current >= objectiveCount && remainingTheory > 0) {
