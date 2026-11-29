@@ -447,14 +447,9 @@ RULES:
     } else {
       html += '<p class="muted">Think through your answer or write it on paper. The model answer will be available after you submit.</p>';
     }
-    html += '<div class="actions cloud-runner-actions"><button data-cloud="previous" ' + (current === 0 ? "disabled" : "") + '>Previous</button><button data-cloud="skip">Skip</button><button class="primary" data-cloud="next">' + (current === total-1 ? "Finish quiz" : "Next") + '</button></div></article></div>';
+    html += '<div class="actions cloud-runner-actions"><button data-cloud="previous" ' + (current === 0 ? "disabled" : "") + '>Previous</button><div class="cloud-runner-forward"><button data-cloud="skip">Skip</button><button class="primary" data-cloud="next">' + (current === total-1 ? "Submit quiz" : "Next") + '</button></div></div></article></div>';
     host.innerHTML = html;
-    const questionCard = host.querySelector(".cloud-question");
-    if (questionCard && section === "objective" && runnerEntryDirection) {
-      questionCard.classList.add(runnerEntryDirection === "next" ? "question-enter-from-right" : "question-enter-from-left");
-      requestAnimationFrame(() => questionCard.classList.add("question-enter-active"));
-      runnerEntryDirection = null;
-    }
+    runnerEntryDirection = null;
   }
   function renderCheckpoint(data) {
     const host = $("content");
@@ -766,25 +761,7 @@ RULES:
       if ((action === "next" || action === "skip") && active) {
         const objectiveTotalForAnimation = active.questions.filter((item) => item.type !== "theory").length;
         const isCheckpointTransition = current + 1 === objectiveTotalForAnimation;
-        if (section === "objective" && !isCheckpointTransition && !questionTransitioning && current < active.questions.length - 1) {
-          const currentCard = $("content")?.querySelector(".cloud-question");
-          if (currentCard) {
-            questionTransitioning = true;
-            const checkedBeforeTransition = action === "skip" ? null : document.querySelector('input[name="cloudAnswer"]:checked');
-            if (checkedBeforeTransition) answers[String(active.questions[current].number)] = checkedBeforeTransition.value;
-            if (action === "skip") delete answers[String(active.questions[current].number)];
-            saveLocalProgress();
-            currentCard.classList.add("question-exit-to-left");
-            window.setTimeout(() => {
-              runnerEntryDirection = "next";
-              questionTransitioning = false;
-              current++;
-              renderRunner();
-              markProgressDirty();
-            }, 230);
-            return;
-          }
-        }
+
         const checked = action === "skip" ? null : document.querySelector('input[name="cloudAnswer"]:checked');
         if (checked) answers[String(active.questions[current].number)] = checked.value;
         if (action === "skip") delete answers[String(active.questions[current].number)];
@@ -924,6 +901,13 @@ RULES:
     }
     if (event.target.name === "cloudAnswer" && active) {
       answers[String(active.questions[current].number)] = event.target.value;
+      const question = event.target.closest(".cloud-question");
+      if (question) {
+        question.querySelectorAll(".cloud-option").forEach((option) => {
+          const input = option.querySelector('input[name="cloudAnswer"]');
+          option.classList.toggle("selected", !!input && input.checked);
+        });
+      }
       saveLocalProgress();
     }
   });
