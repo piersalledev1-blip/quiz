@@ -837,3 +837,22 @@ body.dark .practice-option.wrong-option,body.dark .feedback-wrong{background:var
  .settings-danger-actions{grid-template-columns:1fr}
  .settings-danger-actions p{min-height:0}
 }
+
+
+/* Persistent cloud sync control in the application navbar. */
+.topbar .navbar-sync{
+  flex:0 0 auto;min-height:36px;padding:7px 11px;margin-left:auto;
+  border-radius:7px;font-size:12px;font-weight:700;white-space:nowrap;
+}
+.topbar .navbar-sync.is-clean,.topbar .navbar-sync.is-synced{
+  color:#176b45;background:#e9f7ef;border:1px solid #b8e3ca;
+}
+.topbar .navbar-sync.is-dirty{
+  color:#8b4a08;background:#fff3df;border:1px solid #f1d3a4;
+}
+.topbar .navbar-sync.is-syncing{
+  color:#315b9a;background:#edf3ff;border:1px solid #c9d8f2;
+}
+@media(max-width:480px){
+  .topbar .navbar-sync{min-height:34px;padding:6px 8px;font-size:11px}
+}
