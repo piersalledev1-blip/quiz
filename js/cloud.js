@@ -89,7 +89,8 @@ RULES:
       html += '<div class="cloud-list">';
       for (const q of visibleQuizzes) {
         const total = Array.isArray(q.questions) ? q.questions.length : 0;
-        const answered = Math.max(Object.keys(q.answers || {}).length, Number(q.current_question || 0));
+        const savedAnswerCount = Object.keys(q.answers || {}).filter((key) => key !== "__assessment_checkpoint").length;
+        const answered = Math.max(savedAnswerCount, Number(q.current_question || 0));
         const pct = total ? Math.round(answered / total * 100) : 0;
         const source = q.source_quiz_id ? sourceById.get(q.source_quiz_id) : null;
         const status = q.status || "not_started";
