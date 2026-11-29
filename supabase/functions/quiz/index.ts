@@ -58,13 +58,18 @@ Deno.serve(async (req: Request) => {
     const secretKey = secrets.default;
     if (!secretKey) throw new Error("Server database access is not configured.");
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const body = await req.json();
+    const action = String(body.action || "");
+    if (action === "health_ping") {
+      const { error } = await admin.from("profiles").select("id").limit(1);
+      if (error) return reply({ error: "Database health check failed." }, 503);
+      return reply({ ok: true });
+    }
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return reply({ error: "Sign in to continue." }, 401);
     const { data: auth, error: authError } = await admin.auth.getUser(token);
     if (authError || !auth.user) return reply({ error: "Your session has expired. Sign in again." }, 401);
     const userId = auth.user.id;
-    const body = await req.json();
-    const action = String(body.action || "");
 
     if (action === "create_quiz") {
       const title = String(body.title || "").trim().slice(0, 140);
