@@ -74,6 +74,11 @@ Deno.serve(async (req: Request) => {
     if (action === "create_quiz") {
       const title = String(body.title || "").trim().slice(0, 140);
       const course = String(body.course || "").trim().slice(0, 120) || null;
+      const rawTags = body.tags == null ? [] : body.tags;
+      if (!Array.isArray(rawTags) || rawTags.length > 10 || rawTags.some((tag: any) => typeof tag !== "string" || !tag.trim() || tag.trim().length > 30)) {
+        return reply({ error: "Use up to 10 short text tags, each 30 characters or fewer." }, 400);
+      }
+      const tags = [...new Set(rawTags.map((tag: string) => tag.trim()))];
       const questions = body.questions;
       if (!title || !validQuestions(questions)) return reply({ error: "The quiz title or question data is invalid. Check each question, answer and option." }, 400);
       const objectiveCount = questions.filter((q: any) => String(q.type).toLowerCase() !== "theory").length;
@@ -95,7 +100,7 @@ Deno.serve(async (req: Request) => {
       for (let attempt = 0; attempt < 4; attempt++) {
         const code = makeCode();
         const { data, error } = await admin.from("quizzes").insert({
-          owner_id: userId, title, course, questions, time_limit_seconds: totalSeconds,
+          owner_id: userId, title, course, tags, questions, time_limit_seconds: totalSeconds,
           objective_time_limit_seconds: objectiveSeconds, theory_time_limit_seconds: theorySeconds,
           share_code: code, sharing_enabled: true,
         }).select("id,share_code").single();
@@ -105,7 +110,7 @@ Deno.serve(async (req: Request) => {
       if (!source) return reply({ error: "Could not generate a unique sharing code. Try again." }, 500);
 
       const { data: copy, error: copyError } = await admin.from("user_quizzes").insert({
-        user_id: userId, source_quiz_id: source.id, title, course, questions,
+        user_id: userId, source_quiz_id: source.id, title, course, tags, questions,
         time_limit_seconds: totalSeconds, remaining_seconds: objectiveSeconds || theorySeconds,
         objective_time_limit_seconds: objectiveSeconds, theory_time_limit_seconds: theorySeconds,
         remaining_objective_seconds: objectiveSeconds, remaining_theory_seconds: theorySeconds,
@@ -121,13 +126,13 @@ Deno.serve(async (req: Request) => {
     if (action === "import_code") {
       const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!/^[A-HJ-NP-Z2-9]{6,8}$/.test(code)) return reply({ error: "Enter a valid 6–8 character quiz code." }, 400);
-      const { data: source, error } = await admin.from("quizzes").select("id,title,course,questions,time_limit_seconds,objective_time_limit_seconds,theory_time_limit_seconds,owner_id").eq("share_code", code).eq("sharing_enabled", true).maybeSingle();
+      const { data: source, error } = await admin.from("quizzes").select("id,title,course,tags,questions,time_limit_seconds,objective_time_limit_seconds,theory_time_limit_seconds,owner_id").eq("share_code", code).eq("sharing_enabled", true).maybeSingle();
       if (error || !source) return reply({ error: "That code is invalid or sharing has been turned off." }, 404);
       if (source.owner_id === userId) return reply({ error: "This quiz is already in your dashboard." }, 409);
       const { data: existing } = await admin.from("user_quizzes").select("id").eq("user_id", userId).eq("source_quiz_id", source.id).maybeSingle();
       if (existing) return reply({ error: "You already added this quiz." }, 409);
       const { data: copy, error: copyError } = await admin.from("user_quizzes").insert({
-        user_id: userId, source_quiz_id: source.id, title: source.title, course: source.course,
+        user_id: userId, source_quiz_id: source.id, title: source.title, course: source.course, tags: source.tags || [],
         questions: source.questions, time_limit_seconds: source.time_limit_seconds,
         objective_time_limit_seconds: source.objective_time_limit_seconds,
         theory_time_limit_seconds: source.theory_time_limit_seconds,
