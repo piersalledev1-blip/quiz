@@ -360,27 +360,43 @@ RULES:
   function addPage() { assistantMessages = [{ role: "assistant", content: "Hi! I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
   let aiWidgetOpen = false;
   let aiWidgetBusy = false;
-  let aiWidgetMessages = [{ role: "assistant", content: "Hi! I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }];
+  let aiWidgetMessages = [{ role: "assistant", content: "Hi! I’m your quiz-building partner. Tell me your course, topic, and the kind of questions you need. We can work through the details together before creating anything." }];
   let aiWidgetQuiz = null;
+  let aiWidgetDuration = 30;
+  let aiWidgetDurationChosen = false;
   let aiWidgetConversationId = "";
   let aiWidgetHistoryLoaded = false;
   function renderAiWidget() {
     const root = $("aiWidgetRoot");
     if (!root) return;
-    let html = '<button class="ai-widget-launcher" type="button" data-ai-widget="toggle" aria-expanded="' + (aiWidgetOpen ? "true" : "false") + '" aria-controls="aiWidgetPanel"><span class="ai-widget-launcher-icon" aria-hidden="true">✦</span><span class="ai-widget-launcher-label">Make a quiz</span></button>';
+    let html = '<button class="ai-widget-launcher" type="button" data-ai-widget="toggle" aria-expanded="' + (aiWidgetOpen ? "true" : "false") + '" aria-controls="aiWidgetPanel"><span class="ai-widget-launcher-icon" aria-hidden="true">✦</span><span class="ai-widget-launcher-label">Talk to AI</span></button>';
     if (aiWidgetOpen) {
-      html += '<section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-label="Assessment Studio quiz assistant"><header class="ai-widget-header"><div><span class="assistant-kicker">ASSESSMENT STUDIO AI</span><h2>Make a quiz 😎</h2><p class="ai-widget-subtitle">Ask a study question, upload questions, or build a quiz for your dashboard.</p></div><button type="button" data-ai-widget="close" aria-label="Close quiz assistant">×</button></header><div class="ai-widget-messages" aria-live="polite">';
-      aiWidgetMessages.forEach((message) => { html += '<div class="assistant-message ' + message.role + '"><span>' + (message.role === "user" ? "You" : "Assistant") + '</span><p>' + esc(message.content) + '</p></div>'; });
-      if (aiWidgetBusy) html += '<div class="assistant-message assistant"><span>Assistant</span><p class="assistant-thinking">Thinking through your needs…</p></div>';
-      html += '</div>';
-      if (aiWidgetQuiz) {
-        html += '<div class="ai-widget-draft"><b>Draft ready ✨</b><span>' + esc(aiWidgetQuiz.course) + ' · ' + aiWidgetQuiz.questions.length + ' questions</span><label for="aiWidgetTitle">Quiz name</label><input id="aiWidgetTitle" maxlength="140" value="' + esc(aiWidgetQuiz.title) + '" placeholder="Name your quiz"><div class="ai-widget-times"><label>Objective min<input id="aiWidgetObjTime" type="number" min="1" max="1440" value="30"></label><label>Theory min<input id="aiWidgetTheoryTime" type="number" min="1" max="1440" value="30"></label></div><button class="primary" type="button" data-ai-widget="save">Save to dashboard</button></div>';
+      html += '<div class="ai-widget-scrim" data-ai-widget="close" aria-hidden="true"></div><section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-modal="true" aria-label="Assessment Studio AI quiz assistant"><header class="ai-widget-header"><div class="ai-widget-brand"><span class="ai-widget-avatar" aria-hidden="true">✦</span><div><span class="ai-widget-eyebrow">ASSESSMENT STUDIO</span><h2>Quiz assistant</h2><p><i class="ai-widget-live-dot"></i> Here to help you build a great quiz</p></div></div><div class="ai-widget-header-actions"><button type="button" class="ai-widget-new" data-ai-widget="reset">New chat</button><button type="button" class="ai-widget-close" data-ai-widget="close" aria-label="Close quiz assistant">×</button></div></header><div class="ai-widget-context"><span>✦</span> Talk it through. Review the draft. Create when you’re ready.</div><div class="ai-widget-messages" id="aiWidgetMessages" aria-live="polite" aria-relevant="additions text">';
+      aiWidgetMessages.forEach((message) => {
+        html += '<article class="ai-chat-row ' + (message.role === "user" ? "is-user" : "is-assistant") + '"><span class="ai-chat-avatar">' + (message.role === "user" ? "You" : "✦") + '</span><div class="ai-chat-bubble"><span class="ai-chat-name">' + (message.role === "user" ? "You" : "Assessment Studio AI") + '</span><p>' + esc(message.content) + '</p></div></article>';
+      });
+      if (aiWidgetBusy) html += '<article class="ai-chat-row is-assistant"><span class="ai-chat-avatar">✦</span><div class="ai-chat-bubble"><span class="ai-chat-name">Assessment Studio AI</span><p class="ai-widget-thinking"><i></i><i></i><i></i> Thinking</p></div></article>';
+      if (aiWidgetQuiz && !aiWidgetDurationChosen) {
+        const hasObjective = aiWidgetQuiz.questions.some((q) => q.type !== "theory");
+        const hasTheory = aiWidgetQuiz.questions.some((q) => q.type === "theory");
+        html += '<section class="ai-widget-inline-choice"><div><b>⏱ Set the time limit</b><p>How many minutes should students get for each section?</p></div><div class="ai-widget-duration-options">' + [10,15,20,30,45,60].map((m) => '<button type="button" data-ai-widget="duration" data-minutes="' + m + '">' + m + ' min</button>').join("") + '</div><small>' + (hasObjective && hasTheory ? "This time limit applies separately to the objective and theory sections." : hasTheory ? "Time limit for the theory section." : "Time limit for the objective section.") + '</small></section>';
       }
-      html += '<form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><textarea id="aiWidgetPrompt" rows="2" maxlength="6000" placeholder="Ask a study question, request a quiz, or refine your draft…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><div class="ai-widget-composer-actions"><label class="ai-widget-upload" title="Upload question material"><span aria-hidden="true">↥</span><span>Upload</span><input id="aiWidgetFile" type="file" accept=".txt,.json,.csv,.md,application/json,text/plain,text/csv,text/markdown" ' + (aiWidgetBusy ? "disabled" : "") + '></label><button class="primary" type="submit" ' + (aiWidgetBusy ? "disabled" : "") + '>' + (aiWidgetBusy ? "Thinking…" : "Send") + '</button></div></form></section>';
+      if (aiWidgetQuiz && aiWidgetDurationChosen) {
+        const objectiveCount = aiWidgetQuiz.questions.filter((q) => q.type !== "theory").length;
+        const theoryCount = aiWidgetQuiz.questions.length - objectiveCount;
+        html += '<section class="ai-widget-draft"><div class="ai-widget-draft-top"><span class="ai-widget-draft-icon">✓</span><div><b>Your quiz is ready</b><small>Review the details before adding it to your dashboard.</small></div></div><label for="aiWidgetTitle">Quiz title</label><input id="aiWidgetTitle" maxlength="140" value="' + esc(aiWidgetQuiz.title) + '" placeholder="Give your quiz a name"><div class="ai-widget-draft-stats"><span><b>' + aiWidgetQuiz.questions.length + '</b> questions</span><span><b>' + aiWidgetDuration + ' min</b> per section</span>' + (objectiveCount ? '<span>' + objectiveCount + ' objective</span>' : '') + (theoryCount ? '<span>' + theoryCount + ' theory</span>' : '') + '</div><button class="ai-widget-create" type="button" data-ai-widget="save" ' + (aiWidgetBusy ? "disabled" : "") + '>Create quiz <span>→</span></button><button class="ai-widget-edit" type="button" data-ai-widget="change-time">Change time limit</button></section>';
+      }
+      html += '</div><form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><div class="ai-widget-compose-box"><textarea id="aiWidgetPrompt" rows="1" maxlength="6000" placeholder="Message your AI assistant…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><label class="ai-widget-upload" title="Attach question material"><span aria-hidden="true">＋</span><input id="aiWidgetFile" type="file" accept=".txt,.json,.csv,.md,application/json,text/plain,text/csv,text/markdown" ' + (aiWidgetBusy ? "disabled" : "") + '></label><button class="ai-widget-send" type="submit" aria-label="Send message" ' + (aiWidgetBusy ? "disabled" : "") + '><span>↑</span></button></div><div class="ai-widget-compose-hint">Enter to send · Shift + Enter for a new line</div></form></section>';
     }
     root.innerHTML = html;
-    const messages = root.querySelector('.ai-widget-messages');
+    document.body.classList.toggle("ai-widget-open", aiWidgetOpen);
+    const messages = root.querySelector(".ai-widget-messages");
     if (messages) messages.scrollTop = messages.scrollHeight;
+    const prompt = root.querySelector("#aiWidgetPrompt");
+    if (prompt) prompt.addEventListener("input", () => {
+      prompt.style.height = "auto";
+      prompt.style.height = Math.min(prompt.scrollHeight, 150) + "px";
+    });
   }
   async function loadAiWidgetHistory() {
     if (aiWidgetHistoryLoaded || !window.assessmentCloudRequest) return;
@@ -393,11 +409,11 @@ RULES:
       if (result.conversationId) { aiWidgetConversationId = result.conversationId; localStorage.setItem(storageKey, aiWidgetConversationId); }
       if (Array.isArray(result.messages) && result.messages.length) aiWidgetMessages = result.messages.map((message) => ({ role: message.role === "assistant" ? "assistant" : "user", content: message.content }));
       renderAiWidget();
-    } catch (_error) { /* Keep the welcoming local greeting if history is unavailable. */ }
+    } catch (_error) { /* Keep the local welcome message if history is unavailable. */ }
   }
-  async function requestAiWidget(text) {
-    if (!text || aiWidgetBusy) return;
-    aiWidgetMessages.push({ role: "user", content: text });
+  async function requestAiWidget(message) {
+    if (!message || aiWidgetBusy) return;
+    aiWidgetMessages.push({ role: "user", content: message });
     aiWidgetBusy = true; renderAiWidget();
     try {
       const result = await api("ai_generate", { title: $("aiWidgetTitle")?.value?.trim() || "", conversationId: aiWidgetConversationId || undefined, messages: aiWidgetMessages });
@@ -405,11 +421,12 @@ RULES:
         aiWidgetConversationId = result.conversationId;
         localStorage.setItem("assessment-ai-conversation:" + (localStorage.getItem("as_user_id") || "unknown"), aiWidgetConversationId);
       }
-      if (result.needsInput) aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, text) || "Tell me a little more about what you need." });
+      if (result.needsInput) aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message) || "Tell me a little more about what you need." });
       else {
         const normalized = normalizeQuiz(result.quiz);
         aiWidgetQuiz = { title: normalized.title || "Generated quiz", course: normalized.course, tags: normalized.tags, questions: normalized.questions };
-        aiWidgetMessages.push({ role: "assistant", content: "Nice 😎 I made a draft tailored to your request. You can keep refining it or save it to your dashboard below." });
+        aiWidgetDurationChosen = false;
+        aiWidgetMessages.push({ role: "assistant", content: "I’ve prepared your quiz draft. Choose a time limit below, then review the details before creating it." });
       }
     } catch (error) { aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t create that quiz yet. Try again." }); }
     finally { aiWidgetBusy = false; renderAiWidget(); }
@@ -417,9 +434,9 @@ RULES:
   async function sendAiWidgetMessage(event) {
     event.preventDefault();
     const input = $("aiWidgetPrompt");
-    const text = (input?.value || "").trim();
-    if (!text || aiWidgetBusy) return;
-    await requestAiWidget(text);
+    const message = (input?.value || "").trim();
+    if (!message || aiWidgetBusy) return;
+    await requestAiWidget(message);
   }
   async function uploadAiWidgetQuestions(event) {
     const file = event.target.files?.[0];
@@ -427,21 +444,29 @@ RULES:
     if (!file || aiWidgetBusy) return;
     const content = (await file.text()).slice(0, 50000);
     if (!content.trim()) return;
-    await requestAiWidget("Please turn this uploaded question material into a complete, accurate quiz for my dashboard. Preserve the intended answers where they are clear, repair formatting, and ask me only if something essential is missing. File: " + file.name + "\n\n" + content);
+    await requestAiWidget("Please turn this uploaded question material into a complete, accurate quiz for my dashboard. Preserve intended answers where clear, repair formatting, and ask me only if something essential is missing. File: " + file.name + "\n\n" + content);
   }
   async function saveAiWidgetQuiz() {
-    if (!aiWidgetQuiz) return;
-    const objective = aiWidgetQuiz.questions.some((q) => q.type !== "theory") ? Math.floor(Number($("aiWidgetObjTime")?.value || 0)) : 0;
-    const theory = aiWidgetQuiz.questions.some((q) => q.type === "theory") ? Math.floor(Number($("aiWidgetTheoryTime")?.value || 0)) : 0;
+    if (!aiWidgetQuiz || !aiWidgetDurationChosen || aiWidgetBusy) return;
+    const hasObjective = aiWidgetQuiz.questions.some((q) => q.type !== "theory");
+    const hasTheory = aiWidgetQuiz.questions.some((q) => q.type === "theory");
+    const objective = hasObjective ? aiWidgetDuration : 0;
+    const theory = hasTheory ? aiWidgetDuration : 0;
     const title = $("aiWidgetTitle")?.value.trim() || aiWidgetQuiz.title;
-    if (!title) return alert("Give your quiz a name first.");
-    if ((objective && objective < 1) || (theory && theory < 1) || objective + theory > 1440) return alert("Set a valid time of 1–1,440 minutes.");
+    if (!title) return;
+    aiWidgetBusy = true; renderAiWidget();
     try {
       const result = await api("create_quiz", { title, course: aiWidgetQuiz.course, tags: aiWidgetQuiz.tags, questions: aiWidgetQuiz.questions, objectiveTimeLimitMinutes: objective, theoryTimeLimitMinutes: theory });
-      aiWidgetMessages.push({ role: "assistant", content: "Saved ✅ “" + title + "” is now on your dashboard. Share code: " + result.shareCode });
-      aiWidgetQuiz = null; renderAiWidget();
+      aiWidgetMessages.push({ role: "assistant", content: "Your quiz has been created and added to your dashboard. Share code: " + result.shareCode + ". You can keep chatting or close this window and start using it." });
+      aiWidgetQuiz = null; aiWidgetDurationChosen = false;
       await load();
-    } catch (error) { aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t save that quiz yet." }); renderAiWidget(); }
+    } catch (error) { aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t save that quiz yet." }); }
+    finally { aiWidgetBusy = false; renderAiWidget(); }
+  }
+  function resetAiWidget() {
+    aiWidgetMessages = [{ role: "assistant", content: "Fresh start! What course or topic should we build a quiz around?" }];
+    aiWidgetQuiz = null; aiWidgetDurationChosen = false; aiWidgetDuration = 30;
+    renderAiWidget();
   }
   function extractJson(text) {
     let value = String(text || "").trim().replace(/^\uFEFF/, "");
@@ -1089,7 +1114,16 @@ RULES:
       if (action === "toggle") aiWidgetOpen = !aiWidgetOpen;
       if (action === "close") aiWidgetOpen = false;
       if (action === "save") { saveAiWidgetQuiz().catch((error) => alert(error.message)); return; }
+      if (action === "reset") { resetAiWidget(); return; }
+      if (action === "duration") {
+        aiWidgetDuration = Math.max(1, Math.min(1440, Number(widgetButton.dataset.minutes) || 30));
+        aiWidgetDurationChosen = true;
+        aiWidgetMessages.push({ role: "assistant", content: "Great — " + aiWidgetDuration + " minutes for each applicable section. Review the quiz below and press Create quiz when you’re happy with it." });
+        renderAiWidget(); return;
+      }
+      if (action === "change-time") { aiWidgetDurationChosen = false; renderAiWidget(); return; }
       renderAiWidget();
+      if (action === "toggle" && aiWidgetOpen) loadAiWidgetHistory();
       return;
     }
     document.querySelectorAll('.cloud-more[open]').forEach((details) => {
@@ -1097,6 +1131,13 @@ RULES:
     });
     const button = event.target.closest("[data-cloud]");
     if (button) handleAction(button);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.target.id === "aiWidgetPrompt" && event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      $("aiWidgetForm")?.requestSubmit();
+    }
+    if (event.key === "Escape" && aiWidgetOpen) { aiWidgetOpen = false; renderAiWidget(); }
   });
   document.addEventListener("submit", async (event) => {
     if (event.target.id === "cloudQuizForm") saveQuiz(event);
@@ -1114,7 +1155,7 @@ RULES:
     }
   });
   document.addEventListener("change", (event) => {
-    if (event.target.id === "aiWidgetFile") { uploadAiWidgetQuestions(event).catch((error) => aiWidgetMessages.push({ role: "assistant", content: error.message || "I could not read that file." })); return; }
+    if (event.target.id === "aiWidgetFile") { uploadAiWidgetQuestions(event).catch((error) => { aiWidgetMessages.push({ role: "assistant", content: error.message || "I could not read that file." }); renderAiWidget(); }); return; }
     if (event.target.id === "cloudFile" && pendingQuiz) {
       pendingQuiz = null;
       $("cloudTimerSetup")?.classList.add("hidden");
