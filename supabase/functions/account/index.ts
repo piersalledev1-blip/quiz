@@ -24,6 +24,38 @@ async function availableUsername(admin: ReturnType<typeof createClient>, display
   throw new Error("A username could not be assigned. Please try again.");
 }
 
+
+function randomHex(bytes: number) {
+  const value = crypto.getRandomValues(new Uint8Array(bytes));
+  return Array.from(value).map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+function fromHex(value: string) {
+  return new Uint8Array((value.match(/.{2}/g) || []).map((v) => parseInt(v, 16)));
+}
+async function sha256Hex(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+async function answerHash(answer: string, salt: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(answer.trim().normalize("NFKC").toLowerCase()), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromHex(salt), iterations: 160000, hash: "SHA-256" }, key, 256);
+  return Array.from(new Uint8Array(bits)).map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+function safeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function recoveryProfile(admin: ReturnType<typeof createClient>, identifier: string) {
+  const value = identifier.trim().toLowerCase();
+  if (!value || value.length > 254) return null;
+  let query = admin.from("profiles").select("id, username, contact_email, contact_email_verified");
+  query = value.includes("@") ? query.eq("contact_email", value).eq("contact_email_verified", true) : query.eq("username", value);
+  const { data } = await query.maybeSingle();
+  return data;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
@@ -74,6 +106,63 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+
+    if (action === "get_security_questions") {
+      const profile = await recoveryProfile(admin, String(body.identifier || ""));
+      if (!profile) return reply({ error: "We could not find an account with recovery questions configured." }, 404);
+      const { data: questions } = await admin.from("account_recovery_questions").select("question_one, question_two").eq("user_id", profile.id).maybeSingle();
+      if (!questions) return reply({ error: "This account has not configured security questions. Use its verified recovery email if available." }, 404);
+      return reply({ questionOne: questions.question_one, questionTwo: questions.question_two });
+    }
+
+    if (action === "verify_security_questions") {
+      const identifier = String(body.identifier || "");
+      const profile = await recoveryProfile(admin, identifier);
+      if (!profile) return reply({ error: "The recovery details could not be verified." }, 401);
+      const { data: record } = await admin.from("account_recovery_questions").select("*").eq("user_id", profile.id).maybeSingle();
+      if (!record) return reply({ error: "The recovery details could not be verified." }, 401);
+      if (record.locked_until && new Date(record.locked_until).getTime() > Date.now()) {
+        return reply({ error: "Recovery is temporarily locked after too many attempts. Try again later." }, 429);
+      }
+      const [hash1, hash2] = await Promise.all([
+        answerHash(String(body.answerOne || ""), record.answer_one_salt),
+        answerHash(String(body.answerTwo || ""), record.answer_two_salt),
+      ]);
+      if (!safeEqual(hash1, record.answer_one_hash) || !safeEqual(hash2, record.answer_two_hash)) {
+        const attempts = Number(record.failed_attempts || 0) + 1;
+        await admin.from("account_recovery_questions").update({
+          failed_attempts: attempts, locked_until: attempts >= 5 ? new Date(Date.now() + 30 * 60 * 1000).toISOString() : null,
+        }).eq("user_id", profile.id);
+        return reply({ error: attempts >= 5 ? "Too many incorrect answers. Recovery is locked for 30 minutes." : "Those answers do not match. Check them and try again." }, 401);
+      }
+      const token = randomHex(32);
+      await admin.from("account_recovery_questions").update({
+        failed_attempts: 0, locked_until: null, reset_token_hash: await sha256Hex(token),
+        reset_token_expires: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+      }).eq("user_id", profile.id);
+      return reply({ success: true, recoveryToken: token });
+    }
+
+    if (action === "reset_password_with_questions") {
+      const profile = await recoveryProfile(admin, String(body.identifier || ""));
+      const token = String(body.recoveryToken || "");
+      const newPassword = String(body.password || "");
+      if (!profile || token.length !== 64 || newPassword.length < 8 || newPassword.length > 128) {
+        return reply({ error: "The recovery session is invalid or has expired. Start recovery again." }, 400);
+      }
+      const { data: record } = await admin.from("account_recovery_questions").select("reset_token_hash, reset_token_expires").eq("user_id", profile.id).maybeSingle();
+      if (!record?.reset_token_hash || !record.reset_token_expires || new Date(record.reset_token_expires).getTime() < Date.now()
+        || !safeEqual(await sha256Hex(token), record.reset_token_hash)) {
+        return reply({ error: "The recovery session is invalid or has expired. Start recovery again." }, 400);
+      }
+      const { error } = await admin.auth.admin.updateUserById(profile.id, { password: newPassword });
+      if (error) return reply({ error: "The password could not be updated. Please try again." }, 400);
+      await admin.from("account_recovery_questions").update({
+        reset_token_hash: null, reset_token_expires: null, failed_attempts: 0, locked_until: null,
+      }).eq("user_id", profile.id);
+      return reply({ success: true });
+    }
+
     // Resolve username, optional contact email, or a legacy real Auth email. Auth
     // verifies the password; this endpoint never creates an account during login.
     if (action === "username_login") {
@@ -84,7 +173,7 @@ Deno.serve(async (req: Request) => {
       let profile: { id: string; display_name: string | null; username: string | null; contact_email: string | null } | null = null;
       if (identifier.includes("@")) {
         const { data } = await admin.from("profiles")
-          .select("id, display_name, username, contact_email").eq("contact_email", identifier).maybeSingle();
+          .select("id, display_name, username, contact_email").eq("contact_email", identifier).eq("contact_email_verified", true).maybeSingle();
         profile = data;
       } else if (/^[a-z0-9][a-z0-9._-]{2,23}$/.test(identifier)) {
         const { data } = await admin.from("profiles")
@@ -119,19 +208,84 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await admin.auth.getUser(token);
     if (authError || !authData.user) return reply({ error: "Your session has expired. Sign in again." }, 401);
 
+
+    if (action === "get_recovery_settings") {
+      const { data: profile } = await admin.from("profiles").select("contact_email, contact_email_verified, pending_contact_email").eq("id", authData.user.id).maybeSingle();
+      const { data: questions } = await admin.from("account_recovery_questions").select("question_one, question_two").eq("user_id", authData.user.id).maybeSingle();
+      return reply({
+        contactEmail: profile?.contact_email || null,
+        emailVerified: !!profile?.contact_email_verified,
+        pendingEmail: profile?.pending_contact_email || null,
+        questionsConfigured: !!questions,
+        questionOne: questions?.question_one || null,
+        questionTwo: questions?.question_two || null,
+      });
+    }
+
+    if (action === "set_pending_contact_email") {
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return reply({ error: "Enter a valid email address." }, 400);
+      const { error } = await admin.from("profiles").update({ pending_contact_email: email }).eq("id", authData.user.id);
+      if (error) return reply({ error: "Could not save the pending email address." }, 400);
+      return reply({ success: true });
+    }
+
+    if (action === "remove_recovery_email") {
+      const { data: profileForRemoval } = await admin.from("profiles").select("username").eq("id", authData.user.id).maybeSingle();
+      const username = String(profileForRemoval?.username || authData.user.user_metadata?.username || "");
+      if (!username) return reply({ error: "Your username could not be confirmed." }, 400);
+      const syntheticEmail = username + "@accounts.assessment-studio.invalid";
+      const { error: authUpdateError } = await admin.auth.admin.updateUserById(authData.user.id, {
+        email: syntheticEmail, email_confirm: true,
+        user_metadata: { ...authData.user.user_metadata, contact_email: null },
+      });
+      if (authUpdateError) return reply({ error: "Could not remove the recovery email. Please try again." }, 400);
+      const { error } = await admin.from("profiles").update({
+        contact_email: null, contact_email_verified: false, pending_contact_email: null,
+      }).eq("id", authData.user.id);
+      if (error) return reply({ error: "The email was detached, but its profile record could not be updated. Contact support." }, 500);
+      return reply({ success: true });
+    }
+
+    if (action === "set_security_questions") {
+      const q1 = String(body.questionOne || "").trim().slice(0, 140);
+      const q2 = String(body.questionTwo || "").trim().slice(0, 140);
+      const a1 = String(body.answerOne || "").trim();
+      const a2 = String(body.answerTwo || "").trim();
+      if (q1.length < 8 || q2.length < 8 || q1.toLowerCase() === q2.toLowerCase()) return reply({ error: "Choose two different recovery questions." }, 400);
+      if (a1.length < 3 || a2.length < 3 || a1.length > 100 || a2.length > 100) return reply({ error: "Each answer must be between 3 and 100 characters." }, 400);
+      const salt1 = randomHex(16), salt2 = randomHex(16);
+      const hash1 = await answerHash(a1, salt1), hash2 = await answerHash(a2, salt2);
+      const { error } = await admin.from("account_recovery_questions").upsert({
+        user_id: authData.user.id, question_one: q1, answer_one_salt: salt1, answer_one_hash: hash1,
+        question_two: q2, answer_two_salt: salt2, answer_two_hash: hash2,
+        failed_attempts: 0, locked_until: null, reset_token_hash: null, reset_token_expires: null, updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+      if (error) return reply({ error: "Your recovery questions could not be saved." }, 400);
+      return reply({ success: true });
+    }
+
     if (action === "sync_profile") {
       const displayName = String(authData.user.user_metadata?.display_name || body.displayName || "Student").trim().slice(0, 60);
       const { data: existingProfile, error: existingError } = await admin
-        .from("profiles").select("username, contact_email").eq("id", authData.user.id).maybeSingle();
+        .from("profiles").select("username, contact_email, contact_email_verified, pending_contact_email").eq("id", authData.user.id).maybeSingle();
       if (existingError) return reply({ error: "Your profile could not be loaded." }, 500);
       const username = existingProfile?.username || authData.user.user_metadata?.username || await availableUsername(admin, displayName);
-      const contactEmail = existingProfile?.contact_email ?? authData.user.user_metadata?.contact_email ?? null;
+      let contactEmail = existingProfile?.contact_email ?? authData.user.user_metadata?.contact_email ?? null;
+      let contactEmailVerified = !!existingProfile?.contact_email_verified;
+      let pendingContactEmail = existingProfile?.pending_contact_email ?? null;
+      const authEmail = String(authData.user.email || "");
+      if (pendingContactEmail && authEmail.toLowerCase() === pendingContactEmail.toLowerCase()) {
+        contactEmail = authEmail; contactEmailVerified = true; pendingContactEmail = null;
+      } else if (!authEmail.endsWith("@accounts.assessment-studio.invalid") && !pendingContactEmail) {
+        contactEmail = authEmail; contactEmailVerified = true;
+      }
       const { error } = await admin.from("profiles").upsert(
-        { id: authData.user.id, username, display_name: displayName, contact_email: contactEmail },
+        { id: authData.user.id, username, display_name: displayName, contact_email: contactEmail, contact_email_verified: contactEmailVerified, pending_contact_email: pendingContactEmail },
         { onConflict: "id" },
       );
       if (error) return reply({ error: "Your account is signed in, but the profile could not be saved." }, 500);
-      return reply({ user: { id: authData.user.id, displayName, username, contactEmail } });
+      return reply({ user: { id: authData.user.id, displayName, username, contactEmail, contactEmailVerified } });
     }
 
     if (action === "update_contact_email") {
