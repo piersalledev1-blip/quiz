@@ -649,6 +649,7 @@ RULES:
       if (action === "clear-data") {
         if (!confirm("This permanently deletes every quiz, saved answer and attempt from your account. Continue?")) return;
         await api("clear_data", { confirm:"CLEAR" });
+        for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key && key.startsWith(draftPrefix())) localStorage.removeItem(key); }
         await load();
         showMessage("Your quiz data has been cleared.");
         return;
@@ -657,6 +658,7 @@ RULES:
         const confirmation = prompt('Type DELETE to permanently remove your account and all its data.');
         if (confirmation !== "DELETE") return;
         await window.assessmentAccountRequest("delete_account", { confirm:"DELETE" });
+        for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key && key.startsWith(draftPrefix())) localStorage.removeItem(key); }
         ["as_user","as_user_id","as_user_email","as_user_contact_email","as_user_username","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
         location.reload();
         return;
@@ -679,15 +681,16 @@ RULES:
         return;
       }
       if (action === "start" && quiz) return startQuiz(quiz);
-      if (action === "retake" && quiz) { await api("reset_quiz", { quizId:quiz.id }); await load(); return startQuiz(quizzes.find((q) => q.id === quiz.id)); }
+      if (action === "retake" && quiz) { await api("reset_quiz", { quizId:quiz.id }); clearProgressDraft(quiz.id); await load(); return startQuiz(quizzes.find((q) => q.id === quiz.id)); }
       if (action === "reset-progress" && quiz) {
         if (!confirm("Reset this quiz? Your saved answers and progress will be cleared, but the quiz will stay in your dashboard.")) return;
         await api("reset_quiz", { quizId:quiz.id });
+        clearProgressDraft(quiz.id);
         await load();
         showMessage("Progress cleared. The quiz is ready to start again.");
         return;
       }
-      if (action === "delete" && quiz) { if (!confirm("Delete this quiz from your dashboard?")) return; await api("delete_quiz", { quizId:quiz.id }); await load(); return; }
+      if (action === "delete" && quiz) { if (!confirm("Delete this quiz from your dashboard?")) return; await api("delete_quiz", { quizId:quiz.id }); clearProgressDraft(quiz.id); await load(); return; }
       if (action === "share" && quiz) {
         if (!quiz.source_quiz_id) return;
         const source = sources.find((s) => s.id === quiz.source_quiz_id); if (!source) return;
