@@ -444,3 +444,5 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .auth-help{display:block;margin:0 0 6px;color:var(--muted);font-size:12px;line-height:1.5}
 
 .optional-label{color:var(--muted);font-size:12px;font-weight:500}
+
+.auth-forgot small{display:block;margin-top:4px;color:var(--muted);font-size:11px;line-height:1.4}
