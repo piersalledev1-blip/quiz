@@ -1230,6 +1230,7 @@ function render() {
   else if (page === "solutions") contentHtml = solutions();
   else if (page === "settings" && window.assessmentSettingsPage) contentHtml = window.assessmentSettingsPage();
   else if (page === "about") contentHtml = aboutPage();
+  else if (page === "privacy") contentHtml = window.assessmentPrivacyPage ? window.assessmentPrivacyPage() : "<p>Privacy information is unavailable.</p>";
   else contentHtml = dashboard();
   const contentEl = document.querySelector("#content");
   if (contentEl) {
