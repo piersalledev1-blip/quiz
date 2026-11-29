@@ -1196,7 +1196,7 @@ function aboutPage() {
   let html = header("About Assessment Studio", "One website. Any course. Any quiz.");
   html += '<section class="card about-story"><p>We built Assessment Studio because creating a separate webpage for every quiz was repetitive. We wanted one place where students can add AI-generated questions, practise with a timer, save progress and return to their work from any device.</p><p>It is designed by UCC students, for students, but it is an independent project and is <b>not an official University of Cape Coast website</b>.</p></section>';
   html += '<div class="about-builders"><article class="card about-builder"><img class="about-avatar about-avatar-photo" src="assets/Piersalle.png" alt="Piersalle" loading="lazy"><h2>Piersalle</h2><p>Worked on the Supabase backend, accounts, cloud quiz library, recovery and sharing features.</p></article>';
-  html += '<article class="card about-builder"><div class="about-avatar" aria-hidden="true">G</div><h2>Godfred</h2><p>Designed the original interface and visual starting point for the platform.</p></article></div>';
+  html += '<article class="card about-builder"><img class="about-avatar about-avatar-photo" src="assets/Godfred.png" alt="Godfred" loading="lazy"><h2>Godfred</h2><p>Designed the original interface and visual starting point for the platform.</p></article></div>';
   html += '<section class="card about-feedback"><h2>Feedback</h2><p>Found a problem or have an idea? Send feedback through the project issue tracker.</p><a href="https://github.com/piersalledev1-blip/quiz/issues" target="_blank" rel="noopener noreferrer">Send feedback</a></section>';
   return html;
 }
