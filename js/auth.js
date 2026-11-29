@@ -105,7 +105,7 @@
     try {
       const redirect = location.origin + location.pathname;
       await authRequest("recover?redirect_to=" + encodeURIComponent(redirect), "POST", { email });
-      message("If an account exists for that email, a password reset link will be sent. Check your inbox and spam folder.");
+      message("If this is the verified sign-in email for an older account, a reset link will be sent. Optional contact emails cannot reset passwords.");
     } catch (error) { message(error.message, true); }
     finally { $("authForgot").disabled = false; }
   });
