@@ -542,5 +542,15 @@ body.dark .primary{color:#102033}
 body.dark .practice-option.correct-option,body.dark .feedback-correct{background:var(--success-soft);color:var(--success)}
 body.dark .practice-option.wrong-option,body.dark .feedback-wrong{background:var(--danger-soft);color:var(--danger)}
 .cloud-sync-status{font-size:12px;line-height:1.5;color:var(--muted)}
+/* Keep the site footer anchored below short pages and content */
+#app .main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+#app .main>.content{width:100%;flex:1 0 auto}
+#app .site-footer{flex-shrink:0;margin-top:auto}
+.cloud-question{will-change:transform,opacity}
+.cloud-question.question-enter-from-right{opacity:0;transform:translateX(52px)}
+.cloud-question.question-enter-from-left{opacity:0;transform:translateX(-52px)}
+.cloud-question.question-enter-active{opacity:1;transform:translateX(0);transition:transform .23s cubic-bezier(.22,.72,.25,1),opacity .23s ease}
+.cloud-question.question-exit-to-left{opacity:0;transform:translateX(-52px);transition:transform .23s cubic-bezier(.55,.05,.75,.35),opacity .23s ease}
+@media(prefers-reduced-motion:reduce){.cloud-question.question-enter-active,.cloud-question.question-exit-to-left{transition:none}.cloud-question.question-enter-from-right,.cloud-question.question-enter-from-left{opacity:1;transform:none}}
 @media(max-width:600px){.cloud-question{padding:18px}.cloud-option{min-height:54px;padding:13px 14px}.cloud-option.selected{padding:12.5px 13.5px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
