@@ -218,10 +218,11 @@ RULES:
       : null;
     let html = '<section class="cloud-section">';
     html += '<div class="cloud-heading"><div><h2>My quizzes</h2><p>Keep your practice moving forward.</p></div></div>';
-    html += '<div class="cloud-import"><div class="cloud-import-copy"><label for="cloudCode">Enter quiz code</label><span>Have a code from a classmate? Add it here.</span></div><div class="cloud-import-row"><input id="cloudCode" maxlength="8" autocomplete="off" placeholder="Enter 6–8 character code"><button class="primary" data-cloud="import" type="button">Add quiz</button></div><p id="cloudMessage" class="cloud-message" role="status" aria-live="polite"></p></div>';
-    html += '<div class="cloud-toolbar"><div class="cloud-filter"><label for="cloudCourseFilter">Course</label><select id="cloudCourseFilter"><option value="all">All courses</option>' +
+    html += '<div class="cloud-controls-row"><div class="cloud-import"><div class="cloud-import-copy"><label for="cloudCode">Have a quiz code?</label><span>Enter a code shared by a classmate.</span></div><div class="cloud-import-row"><input id="cloudCode" maxlength="8" autocomplete="off" placeholder="Enter 6–8 character code"><button class="primary" data-cloud="import" type="button">Add quiz</button></div><p id="cloudMessage" class="cloud-message" role="status" aria-live="polite"></p></div>';
+    html += '<div class="cloud-filter"><label for="cloudCourseFilter">Filter by course</label><select id="cloudCourseFilter"><option value="all">All courses</option>' +
       courseNames.map((name) => '<option value="' + esc(name) + '" ' + (courseFilter === name ? "selected" : "") + '>' + esc(name) + '</option>').join("") +
-      '</select></div><div class="cloud-summary" aria-label="Quiz summary"><div><strong>' + completedQuizzes.length + '</strong><span>Quizzes taken</span></div><div><strong>' + (averageScore === null ? "—" : averageScore + "%") + '</strong><span>Average score</span></div></div></div>';
+      '</select></div></div>';
+    html += '<div class="cloud-toolbar"><div class="cloud-summary" aria-label="Quiz summary"><div><strong>' + completedQuizzes.length + '</strong><span>Quizzes taken</span></div><div><strong>' + (averageScore === null ? "—" : averageScore + "%") + '</strong><span>Average score</span></div></div></div>';
     const visibleQuizzes = courseFilter === "all" ? quizzes : quizzes.filter((q) => (String(q.course || "General").trim() || "General") === courseFilter);
     if (!visibleQuizzes.length) {
       html += courseFilter === "all"
@@ -252,13 +253,14 @@ RULES:
         if (shownTags.length || hiddenTagCount) {
           html += '<div class="cloud-tags" title="' + esc(tags.join(", ")) + '" aria-label="Topics: ' + esc(tags.join(", ")) + '">' + shownTags.map((tag) => '<span>' + esc(tag) + '</span>').join("") + (hiddenTagCount ? '<span class="cloud-tag-more" aria-label="' + hiddenTagCount + ' more topics">+' + hiddenTagCount + '</span>' : '') + '</div>';
         }
-        html += '<div class="cloud-card-primary-row"><button class="primary cloud-main-action" data-cloud="' + (status === "completed" ? "retake" : "start") + '">' + (status === "in_progress" ? "Continue quiz" : status === "completed" ? "Retake quiz" : "Start quiz") + '</button></div>';
+        html += '<div class="cloud-card-primary-row"><button class="primary cloud-main-action" data-cloud="' + (status === "completed" ? "retake" : "start") + '">' + (status === "in_progress" ? "Continue quiz" : status === "completed" ? "Retake quiz" : "Start quiz") + '</button>';
+        html += '<details class="cloud-more"><summary aria-label="More quiz options" title="More options"><span aria-hidden="true">•••</span></summary><div class="cloud-more-menu">';
+        html += '<button data-cloud="answers">Review answers</button><button data-cloud="history">History &amp; progress</button><button data-cloud="retake">Retake quiz</button><button data-cloud="reset-progress">Reset progress</button><button data-cloud="export-quiz">Export JSON</button><button class="danger-text" data-cloud="delete">Delete quiz</button>';
+        html += '</div></details></div>';
         html += '<div class="cloud-card-secondary-row">';
         if (source && source.share_code) html += '<div class="cloud-share-code"><span>Code</span><b>' + esc(source.share_code) + '</b><button type="button" data-cloud="copy" data-code="' + esc(source.share_code) + '" aria-label="Copy quiz code">Copy</button></div>';
         else html += '<span class="cloud-no-code">Private quiz</span>';
-        html += '<details class="cloud-more"><summary aria-label="More quiz options" title="More options"><span aria-hidden="true">•••</span></summary><div class="cloud-more-menu">';
-        html += '<button data-cloud="answers">Review answers</button><button data-cloud="history">History &amp; progress</button><button data-cloud="retake">Retake quiz</button><button data-cloud="reset-progress">Reset progress</button><button data-cloud="export-quiz">Export JSON</button><button class="danger-text" data-cloud="delete">Delete quiz</button>';
-        html += '</div></details></div></article>';
+        html += '</div></article>';
       }
       html += '</div>';
     }
