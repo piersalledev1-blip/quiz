@@ -659,7 +659,7 @@ RULES:
           if (label) label.textContent = "Everything is up to date.";
         } finally {
           syncInProgress = false;
-          if (button.isConnected) { button.disabled = false; button.textContent = "Sync now"; }
+          document.querySelectorAll('[data-cloud="sync-now"]').forEach((item) => { item.disabled = false; item.textContent = "Sync now"; });
         }
         return;
       }
@@ -872,6 +872,7 @@ RULES:
   window.addEventListener("focus", refreshVisibleDashboard);
   window.addEventListener("online", refreshVisibleDashboard);
   window.addEventListener("pageshow", refreshVisibleDashboard);
+  setInterval(refreshVisibleDashboard, 20000);
   document.addEventListener("visibilitychange", () => {
     if (active && !checkpointPaused) {
       if (document.hidden) {
