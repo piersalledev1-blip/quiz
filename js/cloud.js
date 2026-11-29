@@ -56,6 +56,7 @@ RULES:
   let remainingTheory = 0;
   let courseFilter = "all";
   let checkpointPaused = false;
+  let pendingQuiz = null;
 
   async function load() {
     const result = await api("list_quizzes");
@@ -136,7 +137,8 @@ RULES:
   function addPage() {
     const host = $("content");
     if (!host) return;
-    host.innerHTML = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>Add a quiz</h1><p class="muted">Generate your questions with any AI, then paste the JSON or upload the file.</p><div class="card cloud-instructions"><h3>Step 1 · Give these instructions to your AI</h3><p>They tell the AI exactly how to format the questions so the website can mark them.</p><div class="actions"><button data-cloud="copy-instructions">Copy instructions</button><button data-cloud="download-instructions">Download instructions</button></div></div><form id="cloudQuizForm" class="card cloud-form"><h3>Step 2 · Add the generated quiz</h3><label for="cloudTitle">Quiz title</label><input id="cloudTitle" maxlength="140" placeholder="e.g. Introduction to Computing" required><label for="cloudCourse">Course / programme (optional)</label><input id="cloudCourse" maxlength="120" placeholder="e.g. BSc Computer Science"><label for="cloudObjTime">Objective time limit (minutes)</label><input id="cloudObjTime" type="number" min="1" max="1440" value="30"><small>Used for multiple-choice and true/false questions.</small><label for="cloudTheoryTime">Theory time limit (minutes)</label><input id="cloudTheoryTime" type="number" min="1" max="1440" value="30"><small>Used only when the quiz includes theory questions. Mixed quizzes have separate timers.</small><label for="cloudJson">Paste quiz JSON</label><textarea id="cloudJson" rows="12" placeholder="Paste the AI-generated JSON here..."></textarea><label for="cloudFile">Or upload a JSON file</label><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudFormMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate and save quiz</button></form></div>';
+    pendingQuiz = null;
+    host.innerHTML = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>Add a quiz</h1><p class="muted">Generate your questions with any AI, then paste the JSON or upload the file.</p><div class="card cloud-instructions"><h3>Step 1 · Give these instructions to your AI</h3><p>They tell the AI exactly how to format the questions so the website can mark them.</p><div class="actions"><button data-cloud="copy-instructions">Copy instructions</button><button data-cloud="download-instructions">Download instructions</button></div></div><form id="cloudQuizForm" class="card cloud-form"><h3>Step 2 · Add the generated quiz</h3><label for="cloudTitle">Quiz title</label><input id="cloudTitle" maxlength="140" placeholder="e.g. Introduction to Computing"><label for="cloudCourse">Course / programme (optional)</label><input id="cloudCourse" maxlength="120" placeholder="e.g. BSc Computer Science"><label for="cloudJson">Paste quiz JSON</label><textarea id="cloudJson" rows="12" placeholder="Paste the AI-generated JSON here..."></textarea><label for="cloudFile">Or upload a JSON file</label><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudFormMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate questions</button><div id="cloudTimerSetup" class="card cloud-timer-setup hidden" aria-live="polite"></div></form></div>';
   }
   function extractJson(text) {
     let value = String(text || "").trim().replace(/^\uFEFF/, "");
@@ -167,9 +169,9 @@ RULES:
           }
           if (!opts || typeof opts !== "object" || Array.isArray(opts) || Object.keys(opts).length < 2) throw new Error("needs at least two options");
           const normalized = {};
-          for (const [key,value] of Object.entries(opts)) normalized[String(key).trim().toUpperCase().replace(/^OPTION\\s+/i,"").replace(/[.)]$/,"")] = String(value).trim();
-          let answer = String(q.answer || "").trim().toUpperCase().replace(/^OPTION\\s+/,"").replace(/[.)]$/,"");
-          if (/^\\d+$/.test(answer)) answer = Object.keys(normalized)[Number(answer)] || answer;
+          for (const [key,value] of Object.entries(opts)) normalized[String(key).trim().toUpperCase().replace(/^OPTION\s+/i,"").replace(/[.)]$/,"")] = String(value).trim();
+          let answer = (q.answer == null ? "" : String(q.answer)).trim().toUpperCase().replace(/^OPTION\s+/,"").replace(/[.)]$/,"");
+          if (/^\d+$/.test(answer)) answer = Object.keys(normalized)[Number(answer)] || answer;
           if (!Object.prototype.hasOwnProperty.call(normalized, answer)) throw new Error("answer does not match an option");
           item.options = normalized; item.answer = answer;
         } else if (type === "truefalse") {
@@ -192,26 +194,56 @@ RULES:
   async function saveQuiz(event) {
     event.preventDefault();
     const msg = $("cloudFormMessage");
+    const timerSetup = $("cloudTimerSetup");
     try {
       let rawText = $("cloudJson").value;
       const file = $("cloudFile").files[0];
       if (file) rawText = await file.text();
       const parsed = normalizeQuiz(extractJson(rawText));
       const title = $("cloudTitle").value.trim() || parsed.title;
-      if (!title) throw new Error("Enter a title for this quiz.");
-      const result = await api("create_quiz", {
-        title, course: $("cloudCourse").value.trim() || parsed.course,
-        questions: parsed.questions,
-        objectiveTimeLimitMinutes: parsed.questions.some((q) => q.type !== "theory") ? Number($("cloudObjTime").value) : 0,
-        theoryTimeLimitMinutes: parsed.questions.some((q) => q.type === "theory") ? Number($("cloudTheoryTime").value) : 0,
-      });
-      alert("Quiz saved with " + parsed.questions.length + " valid questions. Your share code is " + result.shareCode +
-        (parsed.warnings.length ? "\\n\\nSkipped " + parsed.warnings.length + " question(s):\\n" + parsed.warnings.slice(0,6).join("\\n") : ""));
-      await load();
-      window.go("dashboard");
+      if (!title) throw new Error("Enter a quiz title.");
+      const hasObjective = parsed.questions.some((q) => q.type !== "theory");
+      const hasTheory = parsed.questions.some((q) => q.type === "theory");
+      pendingQuiz = { title, course: $("cloudCourse").value.trim() || parsed.course, questions: parsed.questions, warnings: parsed.warnings };
+      let fields = '<h3>Step 3 · Set the time limit</h3><p class="muted small">The timer starts only when you start the quiz. You can leave and resume later.</p>';
+      if (hasObjective) fields += '<label for="cloudObjTime">Objective time (minutes)</label><input id="cloudObjTime" type="number" min="1" max="1440" value="30" required>';
+      if (hasTheory) fields += '<label for="cloudTheoryTime">Theory time (minutes)</label><input id="cloudTheoryTime" type="number" min="1" max="1440" value="30" required>';
+      if (hasObjective && hasTheory) fields += '<p class="muted small">Objective and theory have separate timers. Objective comes first.</p>';
+      fields += '<button class="primary" type="button" data-cloud="save-validated">Save quiz to my dashboard</button>';
+      timerSetup.innerHTML = fields;
+      timerSetup.classList.remove("hidden");
+      msg.classList.remove("error");
+      msg.textContent = "Validated " + parsed.questions.length + " question(s)." +
+        (parsed.warnings.length ? " Skipped " + parsed.warnings.length + " invalid question(s): " + parsed.warnings.slice(0,4).join("; ") : " All questions are ready.");
     } catch (error) {
+      pendingQuiz = null;
+      timerSetup.classList.add("hidden");
       if (msg) { msg.textContent = error.message; msg.classList.add("error"); }
     }
+  }
+  async function createValidatedQuiz() {
+    if (!pendingQuiz) throw new Error("Validate the questions again before saving.");
+    const hasObjective = pendingQuiz.questions.some((q) => q.type !== "theory");
+    const hasTheory = pendingQuiz.questions.some((q) => q.type === "theory");
+    const objectiveMinutes = hasObjective ? Math.floor(Number($("cloudObjTime").value)) : 0;
+    const theoryMinutes = hasTheory ? Math.floor(Number($("cloudTheoryTime").value)) : 0;
+    if ((hasObjective && (!Number.isInteger(objectiveMinutes) || objectiveMinutes < 1)) ||
+        (hasTheory && (!Number.isInteger(theoryMinutes) || theoryMinutes < 1))) {
+      throw new Error("Enter at least 1 minute for each section in this quiz.");
+    }
+    if (objectiveMinutes + theoryMinutes > 1440) throw new Error("The combined time limit cannot exceed 1,440 minutes.");
+    const title = $("cloudTitle").value.trim() || pendingQuiz.title;
+    const course = $("cloudCourse").value.trim() || pendingQuiz.course;
+    const result = await api("create_quiz", {
+      title, course, questions: pendingQuiz.questions,
+      objectiveTimeLimitMinutes: objectiveMinutes, theoryTimeLimitMinutes: theoryMinutes,
+    });
+    const saved = pendingQuiz;
+    pendingQuiz = null;
+    alert("Quiz saved with " + saved.questions.length + " valid questions. Your share code is " + result.shareCode +
+      (saved.warnings.length ? "\\n\\nSkipped " + saved.warnings.length + " question(s):\\n" + saved.warnings.slice(0,6).join("\\n") : ""));
+    await load();
+    window.go("dashboard");
   }
   async function importCode() {
     const code = ($("cloudCode")?.value || "").trim();
@@ -349,6 +381,7 @@ RULES:
     const quiz = card ? quizzes.find((q) => q.id === card.dataset.quizId) : null;
     try {
       if (action === "add") return addPage();
+      if (action === "save-validated") return createValidatedQuiz();
       if (action === "settings") { window.go("settings"); return; }
       if (action === "back") { window.go("dashboard"); await load(); return; }
       if (action === "copy-instructions") { await navigator.clipboard.writeText(instructions); button.textContent = "Copied"; return; }
@@ -477,7 +510,22 @@ RULES:
       }
     }
   });
+  document.addEventListener("input", (event) => {
+    if (event.target.id === "cloudJson" && pendingQuiz) {
+      pendingQuiz = null;
+      $("cloudTimerSetup")?.classList.add("hidden");
+      const msg = $("cloudFormMessage");
+      if (msg) { msg.classList.remove("error"); msg.textContent = "Questions changed. Validate them again before saving."; }
+      if ($("cloudFile")) $("cloudFile").value = "";
+    }
+  });
   document.addEventListener("change", (event) => {
+    if (event.target.id === "cloudFile" && pendingQuiz) {
+      pendingQuiz = null;
+      $("cloudTimerSetup")?.classList.add("hidden");
+      const msg = $("cloudFormMessage");
+      if (msg) { msg.classList.remove("error"); msg.textContent = "File changed. Validate the new file before saving."; }
+    }
     if (event.target.id === "cloudCourseFilter") {
       courseFilter = event.target.value || "all";
       renderPanel();
