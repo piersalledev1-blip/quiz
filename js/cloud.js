@@ -383,13 +383,13 @@ RULES:
     const promptSelection = promptWasFocused
       ? { start: document.activeElement.selectionStart, end: document.activeElement.selectionEnd }
       : null;
-    let html = '<button class="ai-widget-launcher" type="button" data-ai-widget="toggle" aria-expanded="' + (aiWidgetOpen ? "true" : "false") + '" aria-controls="aiWidgetPanel"><span class="ai-widget-launcher-icon" aria-hidden="true">AI</span><span class="ai-widget-launcher-label">Talk to AI</span></button>';
+    let html = '<button class="ai-widget-launcher" type="button" data-ai-widget="toggle" aria-expanded="' + (aiWidgetOpen ? "true" : "false") + '" aria-controls="aiWidgetPanel"><span class="ai-widget-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 2 7h6Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-2 7h-6Z"/><path d="M8 9h.01M16 9h.01M9 14c.8.7 1.8 1 3 1s2.2-.3 3-1"/></svg></span><span class="ai-widget-launcher-label">Talk to AI</span></button>';
     if (aiWidgetOpen) {
-      html += '<div class="ai-widget-scrim" data-ai-widget="close" aria-hidden="true"></div><section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-modal="true" aria-label="Assessment Studio AI quiz assistant"><header class="ai-widget-header"><div class="ai-widget-brand"><span class="ai-widget-avatar" aria-hidden="true">AI</span><div><span class="ai-widget-eyebrow">ASSESSMENT STUDIO</span><h2>Quiz assistant</h2><p><i class="ai-widget-live-dot"></i> Here to help you build a great quiz</p></div></div><div class="ai-widget-header-actions"><button type="button" class="ai-widget-new" data-ai-widget="reset">New chat</button><button type="button" class="ai-widget-close" data-ai-widget="close" aria-label="Close quiz assistant">×</button></div></header><div class="ai-widget-messages" id="aiWidgetMessages" aria-live="polite" aria-relevant="additions text">';
+      html += '<div class="ai-widget-scrim" data-ai-widget="close" aria-hidden="true"></div><section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-modal="true" aria-label="Assessment Studio AI quiz assistant"><header class="ai-widget-header"><div class="ai-widget-brand"><span class="ai-widget-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 2 7h6Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-2 7h-6Z"/><path d="M8 9h.01M16 9h.01M9 14c.8.7 1.8 1 3 1s2.2-.3 3-1"/></svg></span><div><span class="ai-widget-eyebrow">ASSESSMENT STUDIO</span><h2>Quiz assistant</h2><p><i class="ai-widget-live-dot"></i> Here to help you build a great quiz</p></div></div><div class="ai-widget-header-actions"><button type="button" class="ai-widget-close" data-ai-widget="close" aria-label="Close quiz assistant">×</button></div></header><div class="ai-widget-messages" id="aiWidgetMessages" aria-live="polite" aria-relevant="additions text">';
       aiWidgetMessages.forEach((message) => {
-        html += '<article class="ai-chat-row ' + (message.role === "user" ? "is-user" : "is-assistant") + '"><span class="ai-chat-avatar">' + (message.role === "user" ? "You" : "✦") + '</span><div class="ai-chat-bubble"><span class="ai-chat-name">' + (message.role === "user" ? "You" : "Assessment Studio AI") + '</span><p>' + esc(message.content) + '</p></div></article>';
+        html += '<article class="ai-chat-row ' + (message.role === "user" ? "is-user" : "is-assistant") + '"><span class="ai-chat-avatar">' + (message.role === "user" ? "You" : "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 2 7h6Z\"/><path d=\"M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-2 7h-6Z\"/><path d=\"M8 9h.01M16 9h.01M9 14c.8.7 1.8 1 3 1s2.2-.3 3-1\"/></svg>") + '</span><div class="ai-chat-bubble"><span class="ai-chat-name">' + (message.role === "user" ? "You" : "Assessment Studio AI") + '</span><p>' + esc(message.content) + '</p></div></article>';
       });
-      if (aiWidgetBusy) html += '<article class="ai-chat-row is-assistant"><span class="ai-chat-avatar">AI</span><div class="ai-chat-bubble"><span class="ai-chat-name">Assessment Studio AI</span><p class="ai-widget-thinking"><i></i><i></i><i></i> Thinking</p></div></article>';
+      if (aiWidgetBusy) html += '<article class="ai-chat-row is-assistant"><span class="ai-chat-avatar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 2 7h6Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-2 7h-6Z"/><path d="M8 9h.01M16 9h.01M9 14c.8.7 1.8 1 3 1s2.2-.3 3-1"/></svg></span><div class="ai-chat-bubble"><span class="ai-chat-name">Assessment Studio AI</span><p class="ai-widget-thinking"><i></i><i></i><i></i> Thinking</p></div></article>';
       if (aiWidgetQuiz && !aiWidgetDurationChosen) {
         const hasObjective = aiWidgetQuiz.questions.some((q) => q.type !== "theory");
         const hasTheory = aiWidgetQuiz.questions.some((q) => q.type === "theory");
@@ -406,10 +406,17 @@ RULES:
     document.body.classList.toggle("ai-widget-open", aiWidgetOpen);
     const messages = root.querySelector(".ai-widget-messages");
     if (messages) {
-      // Keep the conversation anchored like a messaging app. Never animate
-      // from the top after replacing the widget markup.
+      // Replacing the widget markup resets layout and scroll metrics. Restore
+      // only after the browser has laid out the new conversation.
       messages.style.scrollBehavior = "auto";
-      messages.scrollTop = wasAtBottom ? messages.scrollHeight : previousScrollTop;
+      requestAnimationFrame(() => {
+        if (!messages.isConnected) return;
+        messages.scrollTop = wasAtBottom ? messages.scrollHeight : previousScrollTop;
+        requestAnimationFrame(() => {
+          if (!messages.isConnected) return;
+          messages.scrollTop = wasAtBottom ? messages.scrollHeight : previousScrollTop;
+        });
+      });
     }
     const prompt = root.querySelector("#aiWidgetPrompt");
     if (prompt) {
@@ -1141,7 +1148,6 @@ RULES:
       if (action === "toggle") aiWidgetOpen = !aiWidgetOpen;
       if (action === "close") aiWidgetOpen = false;
       if (action === "save") { saveAiWidgetQuiz().catch((error) => alert(error.message)); return; }
-      if (action === "reset") { resetAiWidget(); return; }
       if (action === "duration") {
         aiWidgetDuration = Math.max(1, Math.min(1440, Number(widgetButton.dataset.minutes) || 30));
         aiWidgetDurationChosen = true;
