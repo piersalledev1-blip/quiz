@@ -29,7 +29,7 @@ Then visit `http://localhost:8080`.
 - Theory tests: sub-questions, indicative marks and marking guidance; optional JSON export for AI-assisted marking and report import with a review/publish step.
 - **Courses page**: upload course packs, switch courses, export, delete, reset progress.
 - **Cloud quiz library**: users can create quizzes from AI-generated JSON, upload a file or paste JSON, resume across devices, share by code, retake and review answers.
-- **Supabase accounts**: sign-up requires a name and password; email is optional contact information. A unique username is generated and is the primary sign-in ID; users can also sign in with their optional contact email. No verification email is sent. Optional contact emails are not verified and cannot be used for password recovery. Existing accounts created with a real email remain supported.
+- **Supabase accounts**: sign-up requires a name and password; email is optional. A unique username is generated as the primary sign-in ID. Users can add and verify a recovery email in Settings, or configure two security questions for account recovery. Email sign-in and password-reset links are available only after the address is verified. Security-question recovery resets the password; it does not bypass password sign-in.
 - **Cloud progress**: quiz copies, answers, remaining time, scores and attempt history are stored in Supabase.
 - **Backup**: export and import a course's progress as JSON.
 - Light and dark appearance, optional activity sounds, reduced-motion support.
@@ -111,11 +111,11 @@ The built-in MAT 101 course uses the QA-reviewed bank: **106 objective** questio
 ## Important notes
 
 - This is a study aid. Questions and marking guidance are practice material, not official past papers or an official marking scheme.
-- Account sign-in uses a verified email address and password. Passwords are stored by Supabase Auth, not in browser storage.
+- Account sign-in supports username or verified email plus password. Passwords are stored by Supabase Auth, not in browser storage. Recovery answers are stored as salted PBKDF2 hashes in a service-role-only table; failed answer attempts are rate-limited.
 - Cloud quizzes and attempts are stored in Supabase and follow account-level access controls. Legacy course packs and the older study/report tools still store their data in this browser; export local backups before clearing browser data.
 
 - Supabase's default email sender is best-effort and limited to 2 emails per hour. Configure custom SMTP before public rollout. The production site URL must also be set in Supabase Auth URL Configuration, and the exact site URL must be on the Redirect URLs allow list so verification and recovery links return to the website.
-- New accounts must verify an email address. Password reset emails return users to the site to choose a new password. Existing username-only accounts have a temporary sign-in compatibility path; their old synthetic email may require manual migration.
+- Email recovery requires a verified address. Because new accounts use an internal non-routable Auth email until recovery is configured, set Supabase Auth → Email provider → **Secure email change** to OFF. The Settings flow checks the current password before requesting a change; with this setting off, Supabase sends the confirmation only to the new address. Password reset emails return users to the site to choose a new password.
 - `vercel.json` sends no-store/no-cache headers for site responses. The Edge Functions also send no-store headers.
 - Theory marking is not automatic; export a submission, mark it externally, then import the report and publish it after review.
 - Automated syntax checks and browser smoke tests were run, but no guarantee of zero defects is implied. Review content before graded use.
