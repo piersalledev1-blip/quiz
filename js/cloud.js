@@ -38,6 +38,10 @@ Rules:
   let tabPaused = false;
   let checkpointFinal = false;
   let lastResult = null;
+  let section = "objective";
+  let remainingObjective = 0;
+  let remainingTheory = 0;
+  let courseFilter = "all";
 
   async function load() {
     const result = await api("list_quizzes");
@@ -53,11 +57,16 @@ Rules:
     const currentEmail = localStorage.getItem("as_user_contact_email") || "";
     let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p></div><button class="primary" data-cloud="add">+ Add quiz</button></div>';
     html += '<div class="cloud-import"><label for="cloudCode">Have a quiz code?</label><div class="cloud-import-row"><input id="cloudCode" maxlength="8" placeholder="Enter 6–8 character code"><button data-cloud="import">Add quiz</button></div><p id="cloudMessage" class="cloud-message" role="status"></p></div>';
-    if (!quizzes.length) {
+    const courseNames = [...new Set(quizzes.map((q) => String(q.course || "").trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+    html += '<div class="cloud-filter"><label for="cloudCourseFilter">Filter by course</label><select id="cloudCourseFilter"><option value="all">All courses</option>' +
+      courseNames.map((name) => '<option value="' + esc(name) + '" ' + (courseFilter === name ? "selected" : "") + '>' + esc(name) + '</option>').join("") +
+      '</select></div>';
+    const visibleQuizzes = courseFilter === "all" ? quizzes : quizzes.filter((q) => String(q.course || "").trim() === courseFilter);
+    if (!visibleQuizzes.length) {
       html += '<div class="cloud-empty"><h3>Your quiz library is empty</h3><p>Create a quiz with AI or enter a code shared by a classmate.</p></div>';
     } else {
       html += '<div class="cloud-list">';
-      for (const q of quizzes) {
+      for (const q of visibleQuizzes) {
         const total = Array.isArray(q.questions) ? q.questions.length : 0;
         const answered = Math.max(Object.keys(q.answers || {}).length, Number(q.current_question || 0));
         const pct = total ? Math.round(answered / total * 100) : 0;
@@ -75,7 +84,7 @@ Rules:
         }
         if (source && source.sharing_enabled) html += '<p class="cloud-code">Share code: <b>' + esc(source.share_code) + '</b> <button data-cloud="copy" data-code="' + esc(source.share_code) + '">Copy</button></p>';
         html += '</div><div class="cloud-actions">';
-        if (status === "completed") html += '<button data-cloud="answers">Review</button><button data-cloud="retake">Retake</button>';
+        if (status === "completed") html += '<button data-cloud="answers">Review</button><button data-cloud="history">History</button><button data-cloud="retake">Retake</button>';
         else html += '<button class="primary" data-cloud="start">' + (status === "in_progress" ? "Continue" : "Start quiz") + '</button>';
         if (source) html += '<button data-cloud="share" data-enabled="' + source.sharing_enabled + '">' + (source.sharing_enabled ? "Turn sharing off" : "Turn sharing on") + '</button>';
         html += '<button class="danger-text" data-cloud="delete">Delete</button></div></article>';
@@ -86,6 +95,24 @@ Rules:
     html += '</section>';
     host.innerHTML = html;
   }
+  async function showHistory(id) {
+    const quiz = quizzes.find((item) => item.id === id);
+    if (!quiz) return;
+    const result = await api("list_attempts", { quizId:id });
+    const attempts = result.attempts || [];
+    window.__cloudHistoryQuizId = id;
+    const host = $("content");
+    let html = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>' + esc(quiz.title) + ' · Attempt history</h1><p class="muted">Your scores across previous attempts.</p>';
+    if (!attempts.length) html += '<div class="card">No completed attempts yet.</div>';
+    attempts.forEach((attempt) => {
+      const score = attempt.graded_count ? Number(attempt.score || 0) + ' / ' + attempt.graded_count + ' · ' + Number(attempt.percentage || 0).toFixed(0) + '%' : 'Theory submitted';
+      const date = attempt.completed_at ? new Date(attempt.completed_at).toLocaleString() : 'Date unavailable';
+      const duration = Math.max(0, Number(attempt.duration_seconds || 0));
+      html += '<article class="card cloud-history-row"><div><b>Attempt ' + attempt.attempt_number + '</b><p class="muted small">' + esc(date) + ' · ' + Math.floor(duration/60) + 'm ' + (duration%60) + 's</p></div><div><strong>' + esc(score) + '</strong><button data-cloud="history-review" data-attempt-id="' + esc(attempt.id) + '">Review this attempt</button></div></article>';
+    });
+    html += '</div>';
+    host.innerHTML = html;
+  }
   function showMessage(text, error = false) {
     const el = $("cloudMessage");
     if (el) { el.textContent = text; el.classList.toggle("error", error); }
@@ -93,7 +120,7 @@ Rules:
   function addPage() {
     const host = $("content");
     if (!host) return;
-    host.innerHTML = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>Add a quiz</h1><p class="muted">Generate your questions with any AI, then paste the JSON or upload the file.</p><div class="card cloud-instructions"><h3>Step 1 · Give these instructions to your AI</h3><p>They tell the AI exactly how to format the questions so the website can mark them.</p><div class="actions"><button data-cloud="copy-instructions">Copy instructions</button><button data-cloud="download-instructions">Download instructions</button></div></div><form id="cloudQuizForm" class="card cloud-form"><h3>Step 2 · Add the generated quiz</h3><label for="cloudTitle">Quiz title</label><input id="cloudTitle" maxlength="140" placeholder="e.g. Introduction to Computing" required><label for="cloudCourse">Course / programme (optional)</label><input id="cloudCourse" maxlength="120" placeholder="e.g. BSc Computer Science"><label for="cloudTime">Time limit (minutes)</label><input id="cloudTime" type="number" min="1" max="1440" value="30" required><label for="cloudJson">Paste quiz JSON</label><textarea id="cloudJson" rows="12" placeholder="Paste the AI-generated JSON here..."></textarea><label for="cloudFile">Or upload a JSON file</label><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudFormMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate and save quiz</button></form></div>';
+    host.innerHTML = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>Add a quiz</h1><p class="muted">Generate your questions with any AI, then paste the JSON or upload the file.</p><div class="card cloud-instructions"><h3>Step 1 · Give these instructions to your AI</h3><p>They tell the AI exactly how to format the questions so the website can mark them.</p><div class="actions"><button data-cloud="copy-instructions">Copy instructions</button><button data-cloud="download-instructions">Download instructions</button></div></div><form id="cloudQuizForm" class="card cloud-form"><h3>Step 2 · Add the generated quiz</h3><label for="cloudTitle">Quiz title</label><input id="cloudTitle" maxlength="140" placeholder="e.g. Introduction to Computing" required><label for="cloudCourse">Course / programme (optional)</label><input id="cloudCourse" maxlength="120" placeholder="e.g. BSc Computer Science"><label for="cloudObjTime">Objective time limit (minutes)</label><input id="cloudObjTime" type="number" min="1" max="1440" value="30"><small>Used for multiple-choice and true/false questions.</small><label for="cloudTheoryTime">Theory time limit (minutes)</label><input id="cloudTheoryTime" type="number" min="1" max="1440" value="30"><small>Used only when the quiz includes theory questions. Mixed quizzes have separate timers.</small><label for="cloudJson">Paste quiz JSON</label><textarea id="cloudJson" rows="12" placeholder="Paste the AI-generated JSON here..."></textarea><label for="cloudFile">Or upload a JSON file</label><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudFormMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate and save quiz</button></form></div>';
   }
   function extractJson(text) {
     let value = String(text || "").trim().replace(/^\uFEFF/, "");
@@ -158,7 +185,9 @@ Rules:
       if (!title) throw new Error("Enter a title for this quiz.");
       const result = await api("create_quiz", {
         title, course: $("cloudCourse").value.trim() || parsed.course,
-        questions: parsed.questions, timeLimitMinutes: Number($("cloudTime").value),
+        questions: parsed.questions,
+        objectiveTimeLimitMinutes: parsed.questions.some((q) => q.type !== "theory") ? Number($("cloudObjTime").value) : 0,
+        theoryTimeLimitMinutes: parsed.questions.some((q) => q.type === "theory") ? Number($("cloudTheoryTime").value) : 0,
       });
       alert("Quiz saved with " + parsed.questions.length + " valid questions. Your share code is " + result.shareCode +
         (parsed.warnings.length ? "\\n\\nSkipped " + parsed.warnings.length + " question(s):\\n" + parsed.warnings.slice(0,6).join("\\n") : ""));
@@ -179,7 +208,8 @@ Rules:
     const q = active.questions[current];
     const total = active.questions.length;
     const answered = Object.keys(answers).length;
-    let html = '<div class="cloud-page"><div class="cloud-runner-top"><button data-cloud="pause">← Save and exit</button><div><b>' + esc(active.title) + '</b><span id="cloudTimer">' + fmtTime(remaining) + '</span></div></div>';
+    const sectionLabel = section === "theory" ? "Theory section" : "Objective section";
+    let html = '<div class="cloud-page"><div class="cloud-runner-top"><button data-cloud="pause">← Save and exit</button><div><b>' + esc(active.title) + '</b><span class="cloud-timer-section">' + sectionLabel + '</span><span id="cloudTimer">' + fmtTime(remaining) + '</span></div></div>';
     html += '<div class="assessment-progress"><span style="width:' + ((current+1)/total*100) + '%"></span></div><p class="muted small">Question ' + (current+1) + ' of ' + total + ' · ' + answered + ' answered</p>';
     html += '<article class="card cloud-question"><span class="status">' + esc(q.type === "theory" ? "Theory" : q.type === "truefalse" ? "True or false" : "Multiple choice") + '</span><h2>' + esc(q.question) + '</h2>';
     if (q.type === "obj") {
@@ -196,24 +226,34 @@ Rules:
   async function saveProgress() {
     if (!active) return;
     remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    if (section === "objective") remainingObjective = remaining;
+    else remainingTheory = remaining;
     active.remaining_seconds = remaining;
     active.started_at = active.started_at || new Date().toISOString();
-    await api("save_progress", { quizId: active.id, currentQuestion: current, answers, remainingSeconds: remaining, startedAt: active.started_at });
+    await api("save_progress", {
+      quizId: active.id, currentQuestion: current, currentSection: section, answers,
+      remainingSeconds: remaining, remainingObjectiveSeconds: remainingObjective,
+      remainingTheorySeconds: remainingTheory, startedAt: active.started_at,
+    });
     lastSavedAt = Date.now();
   }
   async function startQuiz(q) {
     active = q; current = Number(q.current_question || 0); answers = { ...(q.answers || {}) };
     active.started_at = active.started_at || new Date().toISOString();
     const wasInProgress = q.status === "in_progress";
-    remaining = wasInProgress ? Number(q.remaining_seconds) : Number(q.time_limit_seconds);
+    const objectiveCount = q.questions.filter((item) => item.type !== "theory").length;
+    remainingObjective = wasInProgress ? Number(q.remaining_objective_seconds ?? q.objective_time_limit_seconds ?? q.time_limit_seconds) : Number(q.objective_time_limit_seconds ?? q.time_limit_seconds);
+    remainingTheory = wasInProgress ? Number(q.remaining_theory_seconds ?? q.theory_time_limit_seconds ?? 0) : Number(q.theory_time_limit_seconds || 0);
+    section = q.current_section || (objectiveCount > 0 && current < objectiveCount ? "objective" : "theory");
+    if (section === "objective" && remainingObjective <= 0 && remainingTheory > 0) section = "theory";
+    remaining = section === "objective" ? remainingObjective : remainingTheory;
     if (wasInProgress && remaining <= 0) {
-      const result = await api("complete_quiz", { quizId:q.id, answers, remainingSeconds:0 });
+      const result = await api("complete_quiz", { quizId:q.id, answers, remainingSeconds:0, remainingObjectiveSeconds:remainingObjective, remainingTheorySeconds:remainingTheory });
       active = null;
       await load();
       renderResult(q, result, answers);
       return;
     }
-    if (!wasInProgress) remaining = Number(q.time_limit_seconds);
     deadline = Date.now() + remaining * 1000;
     await saveProgress();
     renderRunner();
@@ -243,7 +283,11 @@ Rules:
     clearInterval(timer); timer = null;
     remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     try {
-      lastResult = await api("complete_quiz", { quizId: active.id, answers, remainingSeconds: remaining });
+      if (section === "objective") remainingObjective = remaining; else remainingTheory = remaining;
+      lastResult = await api("complete_quiz", {
+        quizId: active.id, answers, remainingSeconds: remaining,
+        remainingObjectiveSeconds: remainingObjective, remainingTheorySeconds: remainingTheory,
+      });
       const finished = active;
       active = null;
       await load();
@@ -258,15 +302,16 @@ Rules:
     host.innerHTML = '<div class="cloud-page"><div class="card cloud-result"><span class="status completed">Completed</span><h1>Quiz submitted</h1><div class="cloud-big-score">' + esc(score) + '</div>' + (result.percentage == null ? '<p>Theory answers are ready for review.</p>' : '<p>' + result.percentage + '%</p>') + '<div class="actions"><button class="primary" data-cloud="review-result" data-id="' + esc(q.id) + '">Review answers</button><button data-cloud="back">Dashboard</button></div></div></div>';
     window.__lastCloudReview = { quiz:q, answers:submitted };
   }
-  async function reviewQuiz(id) {
+  async function reviewQuiz(id, attemptId) {
     const q = quizzes.find((x) => x.id === id);
     if (!q) return;
     const history = await api("list_attempts", { quizId:id });
-    const attempt = history.attempts[0];
+    const attempt = attemptId ? history.attempts.find((a) => a.id === attemptId) : history.attempts[0];
     const answers = attempt?.answers || q.answers || {};
+    const questions = attempt?.questions_snapshot || q.questions;
     const host = $("content");
     let html = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>' + esc(q.title) + '</h1><p class="muted">Review the correct answers and explanations.</p>';
-    q.questions.forEach((item) => {
+    questions.forEach((item) => {
       const given = answers[String(item.number)];
       let correct = item.type === "obj" ? item.answer + ". " + item.options[item.answer] : item.type === "truefalse" ? item.answer.toUpperCase() : item.answer;
       let selected = item.type === "obj" ? (given ? given + ". " + item.options[given] : "Unanswered") : given == null ? "Unanswered" : String(given);
@@ -317,6 +362,11 @@ Rules:
       }
       if (action === "copy") { await navigator.clipboard.writeText(button.dataset.code); button.textContent = "Copied"; return; }
       if (action === "answers" && quiz) return reviewQuiz(quiz.id);
+      if (action === "history" && quiz) return showHistory(quiz.id);
+      if (action === "history-review") {
+        const quiz = quizzes.find((item) => item.id === window.__cloudHistoryQuizId);
+        if (quiz) return reviewQuiz(quiz.id, button.dataset.attemptId);
+      }
       if (action === "review-result" && window.__lastCloudReview) return reviewQuiz(button.dataset.id);
       if (action === "pause") return pauseQuiz();
       if (action === "previous" && active) { current = Math.max(0,current-1); await saveProgress(); renderRunner(); return; }
@@ -346,7 +396,8 @@ Rules:
           clearInterval(timer); timer = null;
           const batchCount = batchEnd - batchStart + 1;
           const host = $("content");
-          host.innerHTML = '<div class="cloud-page"><div class="card cloud-result"><span class="status">Objective checkpoint</span><h1>' + batchScore + ' / ' + batchCount + ' correct</h1><p>' + (lastQuestion ? 'That was the final objective batch.' : 'Your answers are saved. The timer is paused.') + '</p><button class="primary" data-cloud="continue">' + (lastQuestion ? 'View final result' : 'Continue quiz') + '</button></div></div>';
+          const perfect = batchScore === batchCount;
+          host.innerHTML = '<div class="cloud-page"><div class="card cloud-result ' + (perfect ? 'cloud-perfect' : '') + '"><span class="status">Objective checkpoint</span><h1>' + batchScore + ' / ' + batchCount + ' correct</h1><p>' + (perfect ? 'Perfect checkpoint. Keep it up!' : (lastQuestion ? 'That was the final objective batch.' : 'Your answers are saved. The timer is paused.')) + '</p><button class="primary" data-cloud="continue">' + (lastQuestion ? 'View final result' : 'Continue quiz') + '</button></div></div>';
           return;
         }
         current++;
@@ -355,7 +406,16 @@ Rules:
       }
       if (action === "continue" && active) {
         if (checkpointFinal) { checkpointFinal = false; return finishQuiz(); }
-        deadline = Date.now() + remaining * 1000; renderRunner(); startTimer(); return;
+        const objectiveCount = active.questions.filter((item) => item.type !== "theory").length;
+        if (section === "objective" && current >= objectiveCount && remainingTheory > 0) {
+          section = "theory";
+          remaining = remainingTheory;
+        } else {
+          remaining = section === "objective" ? remainingObjective : remainingTheory;
+        }
+        deadline = Date.now() + remaining * 1000;
+        await saveProgress();
+        renderRunner(); startTimer(); return;
       }
     } catch (error) { alert(error.message); }
   }
@@ -396,6 +456,10 @@ Rules:
     }
   });
   document.addEventListener("change", (event) => {
+    if (event.target.id === "cloudCourseFilter") {
+      courseFilter = event.target.value || "all";
+      renderPanel();
+    }
     if (event.target.name === "cloudAnswer" && active) {
       answers[String(active.questions[current].number)] = event.target.value;
       saveProgress().catch(() => {});
@@ -433,7 +497,13 @@ Rules:
   window.addEventListener("beforeunload", () => {
     if (active) {
       const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      const payload = { quizId:active.id, currentQuestion:current, answers, remainingSeconds:left, startedAt:active.started_at || new Date().toISOString() };
+      const objLeft = section === "objective" ? left : remainingObjective;
+      const theoryLeft = section === "theory" ? left : remainingTheory;
+      const payload = {
+        quizId:active.id, currentQuestion:current, currentSection:section, answers, remainingSeconds:left,
+        remainingObjectiveSeconds:objLeft, remainingTheorySeconds:theoryLeft,
+        startedAt:active.started_at || new Date().toISOString()
+      };
       const token = localStorage.getItem("as_access_token");
       const key = "sb_publishable_PLTDroAZJ0umLWZLUyzXyA_pAiMUQPg";
       try { fetch("https://pmltlbgaazgfkhgxsaxu.supabase.co/functions/v1/quiz", {
