@@ -20,6 +20,7 @@ Use this exact structure:
 {
   "title": "Quiz title",
   "course": "Course or programme name",
+  "tags": ["Topic 1", "Topic 2"],
   "questions": [
     {"number":1,"type":"obj","question":"Question text","options":{"A":"Option A","B":"Option B","C":"Option C","D":"Option D"},"answer":"B","explanation":"One or two sentences explaining why B is correct."},
     {"number":2,"type":"truefalse","question":"Statement text","answer":"true","explanation":"One or two sentences explaining why."},
@@ -30,6 +31,7 @@ Use this exact structure:
 RULES:
 - The type must be exactly one of: obj, truefalse, theory.
 - Number every question sequentially, starting at 1.
+- Add up to 10 short topic tags in the tags array. If tags are not useful, use an empty array.
 - OBJ questions must have an options object with at least two lettered options. Use the number of options I requested. The answer must be the correct option letter in uppercase.
 - True/false answers must be exactly true or false in lowercase. Include a short explanation.
 - Theory questions must have a model answer in answer. Do not include options or an explanation for theory questions.
@@ -93,6 +95,7 @@ RULES:
         const progress = status === "completed" ? 100 : pct;
         html += '<article class="cloud-card" data-quiz-id="' + esc(q.id) + '"><div class="cloud-card-main"><div class="cloud-card-title"><h3>' + esc(q.title) + '</h3><span class="cloud-status ' + status + '">' + statusText + '</span></div>';
         html += '<p class="muted small">' + esc(q.course || "General") + ' · ' + total + ' questions</p>';
+        if (Array.isArray(q.tags) && q.tags.length) html += '<div class="cloud-tags">' + q.tags.map((tag) => '<span>' + esc(tag) + '</span>').join("") + '</div>';
         html += '<div class="assessment-progress"><span style="width:' + progress + '%"></span></div>';
         if (status === "completed") {
           html += '<p class="cloud-progress-label">' + (q.graded_count ? 'Score: ' + q.score + ' / ' + q.graded_count + ' · ' + Number(q.percentage).toFixed(0) + '%' : 'Completed · theory only') + '</p>';
@@ -102,7 +105,10 @@ RULES:
         if (source && source.sharing_enabled) html += '<p class="cloud-code">Share code: <b>' + esc(source.share_code) + '</b> <button data-cloud="copy" data-code="' + esc(source.share_code) + '">Copy</button></p>';
         html += '</div><div class="cloud-actions">';
         if (status === "completed") html += '<button data-cloud="answers">Review</button><button data-cloud="history">History</button><button data-cloud="retake">Retake</button>';
-        else html += '<button class="primary" data-cloud="start">' + (status === "in_progress" ? "Continue" : "Start quiz") + '</button>';
+        else {
+          html += '<button class="primary" data-cloud="start">' + (status === "in_progress" ? "Continue" : "Start quiz") + '</button>';
+          if (status === "in_progress") html += '<button data-cloud="reset-progress">Reset progress</button>';
+        }
         if (source) html += '<button data-cloud="share" data-enabled="' + source.sharing_enabled + '">' + (source.sharing_enabled ? "Turn sharing off" : "Turn sharing on") + '</button>';
         html += '<button class="danger-text" data-cloud="delete">Delete</button></div></article>';
       }
@@ -121,6 +127,12 @@ RULES:
     const host = $("content");
     let html = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>' + esc(quiz.title) + ' · Attempt history</h1><p class="muted">Your scores across previous attempts.</p>';
     if (!attempts.length) html += '<div class="card">No completed attempts yet.</div>';
+    const scoredAttempts = attempts.filter((attempt) => attempt.percentage != null);
+    if (scoredAttempts.length >= 2) {
+      const change = Number(scoredAttempts[0].percentage) - Number(scoredAttempts[scoredAttempts.length - 1].percentage);
+      const trend = change > 0 ? "up " + change.toFixed(1) + " percentage points" : change < 0 ? "down " + Math.abs(change).toFixed(1) + " percentage points" : "unchanged";
+      html += '<p class="cloud-trend">Score trend: <b>' + esc(trend) + '</b> since your first recorded attempt.</p>';
+    }
     attempts.forEach((attempt) => {
       const score = attempt.graded_count ? Number(attempt.score || 0) + ' / ' + attempt.graded_count + ' · ' + Number(attempt.percentage || 0).toFixed(0) + '%' : 'Theory submitted';
       const date = attempt.completed_at ? new Date(attempt.completed_at).toLocaleString() : 'Date unavailable';
@@ -189,7 +201,8 @@ RULES:
     if (!cleaned.length) throw new Error("None of the questions passed validation. " + warnings.slice(0,4).join("; "));
     const ordered = cleaned.filter((q) => q.type !== "theory").concat(cleaned.filter((q) => q.type === "theory"));
     ordered.forEach((q, i) => q.number = i + 1);
-    return { title: String(raw.title || "").trim(), course: String(raw.course || "").trim(), questions: ordered, warnings };
+    const tags = Array.isArray(raw.tags) ? [...new Set(raw.tags.map((tag) => String(tag).trim()).filter(Boolean).map((tag) => tag.slice(0,30)))].slice(0,10) : [];
+    return { title: String(raw.title || "").trim(), course: String(raw.course || "").trim(), tags, questions: ordered, warnings };
   }
   async function saveQuiz(event) {
     event.preventDefault();
@@ -204,7 +217,7 @@ RULES:
       if (!title) throw new Error("Enter a quiz title.");
       const hasObjective = parsed.questions.some((q) => q.type !== "theory");
       const hasTheory = parsed.questions.some((q) => q.type === "theory");
-      pendingQuiz = { title, course: $("cloudCourse").value.trim() || parsed.course, questions: parsed.questions, warnings: parsed.warnings };
+      pendingQuiz = { title, course: $("cloudCourse").value.trim() || parsed.course, tags: parsed.tags, questions: parsed.questions, warnings: parsed.warnings };
       let fields = '<h3>Step 3 · Set the time limit</h3><p class="muted small">The timer starts only when you start the quiz. You can leave and resume later.</p>';
       if (hasObjective) fields += '<label for="cloudObjTime">Objective time (minutes)</label><input id="cloudObjTime" type="number" min="1" max="1440" value="30" required>';
       if (hasTheory) fields += '<label for="cloudTheoryTime">Theory time (minutes)</label><input id="cloudTheoryTime" type="number" min="1" max="1440" value="30" required>';
@@ -235,7 +248,7 @@ RULES:
     const title = $("cloudTitle").value.trim() || pendingQuiz.title;
     const course = $("cloudCourse").value.trim() || pendingQuiz.course;
     const result = await api("create_quiz", {
-      title, course, questions: pendingQuiz.questions,
+      title, course, tags: pendingQuiz.tags, questions: pendingQuiz.questions,
       objectiveTimeLimitMinutes: objectiveMinutes, theoryTimeLimitMinutes: theoryMinutes,
     });
     const saved = pendingQuiz;
@@ -407,6 +420,13 @@ RULES:
       }
       if (action === "start" && quiz) return startQuiz(quiz);
       if (action === "retake" && quiz) { await api("reset_quiz", { quizId:quiz.id }); await load(); return startQuiz(quizzes.find((q) => q.id === quiz.id)); }
+      if (action === "reset-progress" && quiz) {
+        if (!confirm("Reset this quiz? Your saved answers and progress will be cleared, but the quiz will stay in your dashboard.")) return;
+        await api("reset_quiz", { quizId:quiz.id });
+        await load();
+        showMessage("Progress cleared. The quiz is ready to start again.");
+        return;
+      }
       if (action === "delete" && quiz) { if (!confirm("Delete this quiz from your dashboard?")) return; await api("delete_quiz", { quizId:quiz.id }); await load(); return; }
       if (action === "share" && quiz) {
         if (!quiz.source_quiz_id) return;
@@ -451,7 +471,30 @@ RULES:
           const batchCount = batchEnd - batchStart + 1;
           const host = $("content");
           const perfect = batchScore === batchCount;
-          host.innerHTML = '<div class="cloud-page"><div class="card cloud-result ' + (perfect ? 'cloud-perfect' : '') + '"><span class="status">Objective checkpoint</span><h1>' + batchScore + ' / ' + batchCount + ' correct</h1><p>' + (perfect ? 'Perfect checkpoint. Keep it up!' : (lastQuestion ? 'That was the final objective batch.' : 'Your answers are saved. The timer is paused.')) + '</p><button class="primary" data-cloud="continue">' + (lastQuestion ? 'View final result' : 'Continue quiz') + '</button></div></div>';
+          const ratio = batchScore / batchCount;
+          const level = ratio >= 1 ? "ELITE" : ratio >= .8 ? "STRONG" : ratio >= .6 ? "SOLID" : ratio >= .4 ? "DEVELOPING" : "REVIEW NEEDED";
+          const levelMessage = level === "ELITE" ? "Perfect run. Elite level." : level === "STRONG" ? "Strong work. Keep the pressure on." : level === "SOLID" ? "Good progress. Tighten the weak spots." : level === "DEVELOPING" ? "You found some gaps. Fix them." : "Review this block carefully before the next round.";
+          const hasTheory = objectiveCount < active.questions.length;
+          let heading = "Objective checkpoint";
+          let scoreLine = batchScore + " / " + batchCount + " correct";
+          let detailLine = levelMessage;
+          let nextLabel = lastQuestion ? "View final result" : "Continue quiz";
+          if (objectiveBoundary) {
+            let totalObjectiveScore = 0;
+            for (let i = 0; i < objectiveCount; i++) {
+              const item = active.questions[i];
+              const given = answers[String(item.number)];
+              const correct = item.type === "obj"
+                ? String(given || "").toUpperCase() === String(item.answer).toUpperCase()
+                : item.type === "truefalse" && String(given).toLowerCase() === String(item.answer).toLowerCase();
+              if (correct) totalObjectiveScore++;
+            }
+            heading = "Objective section complete";
+            scoreLine = "Objective score: " + totalObjectiveScore + " / " + objectiveCount;
+            detailLine = levelMessage + " Final batch: " + batchScore + " / " + batchCount + ".";
+            nextLabel = hasTheory ? "Start theory section" : "View final result";
+          }
+          host.innerHTML = '<div class="cloud-page"><div class="card cloud-result ' + (perfect ? 'cloud-perfect' : '') + '"><span class="status">' + heading + '</span><h1>' + scoreLine + '</h1><p class="cloud-level">' + level + '</p><p>' + detailLine + '</p><button class="primary" data-cloud="continue">' + nextLabel + '</button></div></div>';
           return;
         }
         current++;
