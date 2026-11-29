@@ -445,8 +445,8 @@ RULES:
           }
           checkpointFinal = lastQuestion;
           if (!lastQuestion) current++;
-          await saveProgress();
           clearInterval(timer); timer = null;
+          await saveProgress();
           checkpointPaused = true;
           const batchCount = batchEnd - batchStart + 1;
           const host = $("content");
