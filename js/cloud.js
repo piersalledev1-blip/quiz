@@ -465,6 +465,10 @@ RULES:
           }
           checkpointFinal = lastQuestion;
           if (!lastQuestion) current++;
+          remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+          if (section === "objective") remainingObjective = remaining;
+          else remainingTheory = remaining;
+          deadline = Date.now() + remaining * 1000;
           clearInterval(timer); timer = null;
           await saveProgress();
           checkpointPaused = true;
@@ -491,10 +495,14 @@ RULES:
             }
             heading = "Objective section complete";
             scoreLine = "Objective score: " + totalObjectiveScore + " / " + objectiveCount;
-            detailLine = levelMessage + " Final batch: " + batchScore + " / " + batchCount + ".";
+            const overallRatio = totalObjectiveScore / objectiveCount;
+            const overallLevel = overallRatio >= 1 ? "ELITE" : overallRatio >= .8 ? "STRONG" : overallRatio >= .6 ? "SOLID" : overallRatio >= .4 ? "DEVELOPING" : "REVIEW NEEDED";
+            const overallMessage = overallLevel === "ELITE" ? "Perfect run. Elite level." : overallLevel === "STRONG" ? "Strong work. Keep the pressure on." : overallLevel === "SOLID" ? "Good progress. Tighten the weak spots." : overallLevel === "DEVELOPING" ? "You found some gaps. Fix them." : "Review this section carefully.";
+            detailLine = overallMessage + " Final batch: " + batchScore + " / " + batchCount + ".";
             nextLabel = hasTheory ? "Start theory section" : "View final result";
           }
-          host.innerHTML = '<div class="cloud-page"><div class="card cloud-result ' + (perfect ? 'cloud-perfect' : '') + '"><span class="status">' + heading + '</span><h1>' + scoreLine + '</h1><p class="cloud-level">' + level + '</p><p>' + detailLine + '</p><button class="primary" data-cloud="continue">' + nextLabel + '</button></div></div>';
+          const displayedLevel = objectiveBoundary ? (function(){let total=0;for(let i=0;i<objectiveCount;i++){const item=active.questions[i];const given=answers[String(item.number)];if(item.type==="obj"?String(given||"").toUpperCase()===String(item.answer).toUpperCase():item.type==="truefalse"&&String(given).toLowerCase()===String(item.answer).toLowerCase())total++;}const ratio=total/objectiveCount;return ratio>=1?"ELITE":ratio>=.8?"STRONG":ratio>=.6?"SOLID":ratio>=.4?"DEVELOPING":"REVIEW NEEDED";})() : level;
+          host.innerHTML = '<div class="cloud-page"><div class="card cloud-result ' + (perfect ? 'cloud-perfect' : '') + '"><span class="status">' + heading + '</span><h1>' + scoreLine + '</h1><p class="cloud-level">' + displayedLevel + '</p><p>' + detailLine + '</p><button class="primary" data-cloud="continue">' + nextLabel + '</button></div></div>';
           return;
         }
         current++;
