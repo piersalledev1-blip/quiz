@@ -477,3 +477,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cloud-timer-setup label{font-size:13px;font-weight:700;margin-top:4px}
 .cloud-timer-setup input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;font:inherit}
 .cloud-timer-setup button{justify-self:start;margin-top:6px}
+
+.cloud-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.cloud-tags span{display:inline-flex;padding:3px 8px;border-radius:20px;background:var(--soft);color:var(--muted);font-size:11px;font-weight:650}
+.cloud-level{font-size:14px;font-weight:850;letter-spacing:.08em;color:var(--accent)}
+.cloud-trend{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
