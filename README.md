@@ -29,11 +29,11 @@ Push changes to `main`; GitHub Actions builds and publishes the Pages site. The 
 - Objective tests: automatic marking, question navigator, countdown, centered submit on the final question / final minute, topic and difficulty filters, and the 25% / 15% / 30% / 30% mixed blueprint.
 - Theory tests: sub-questions, indicative marks and marking guidance; optional JSON export for AI-assisted marking and report import with a review/publish step.
 - **Courses page**: upload course packs, switch courses, export, delete, reset progress.
-- **Cloud quiz library**: users can create quizzes from AI-generated JSON, upload a file or paste JSON, resume across devices, share by code, filter by course, retake with shuffled question and option order, review answers and inspect attempt history.
+- **Cloud quiz library**: users can create quizzes from AI-generated JSON, upload a file or paste JSON, resume across devices, share by code, filter by course and optional tags, retake with shuffled question and option order, review answers and inspect attempt history with a score trend.
 - **Supabase accounts**: sign-up requires a name and password; email is optional. A unique username is generated as the primary sign-in ID. Users can add and verify a recovery email in Settings, or configure two security questions for account recovery. Email sign-in and password-reset links are available only after the address is verified. Security-question recovery resets the password; it does not bypass password sign-in.
 - **Cloud progress**: quiz copies, answers, separate objective/theory timer state, scores and attempt history are stored in Supabase. Mixed quizzes run the objective section first, pause at 10-question checkpoints, then use a separate theory countdown.
 - **Backup**: export and import a course's progress as JSON.
-- Light and dark appearance, optional activity sounds, reduced-motion support.
+- About page credits Piersalle and Godfred, explains the independent UCC-student project and provides a feedback link.\n- Light and dark appearance, optional activity sounds, reduced-motion support.
 - Legacy course-pack practice and reports still use browser-local storage. The new AI-generated quiz library uses Supabase.
 
 ## Supabase backend
