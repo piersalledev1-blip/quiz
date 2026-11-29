@@ -210,12 +210,7 @@ Deno.serve(async (req: Request) => {
           profile = data;
         }
         if (!profile) {
-          const escapedName = identifier.replace(/[\\%_]/g, "\\      } else if (/^[a-z0-9][a-z0-9._-]{2,23}$/.test(identifier)) {
-        const { data } = await admin.from("profiles")
-          .select("id, display_name, username, contact_email").eq("username", identifier).maybeSingle();
-        profile = data;
-      }
-      if (profile) {");
+          const escapedName = identifier.replace(/[\\%_]/g, (character) => "\\" + character);
           const { data: matches, error: nameError } = await admin.from("profiles")
             .select("id, display_name, username, contact_email")
             .ilike("display_name", escapedName).limit(2);
