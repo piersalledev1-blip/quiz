@@ -4,8 +4,7 @@
 
 /* ---------------- storage ---------------- */
 const AS_PACKS = "as_course_packs_v1",
-  AS_ACTIVE = "as_active_course_v1",
-  AS_THEME = "as_theme";
+  AS_ACTIVE = "as_active_course_v1";
 
 function readJSON(key, fallback) {
   try {
@@ -1311,13 +1310,6 @@ state.active.answers[state.active.index] = Number(e.target.value);
     if (f) loadCourseFile(f);
   });
 }
-const themeToggle = document.querySelector("#themeToggle");
-if (themeToggle) {
-  themeToggle.onclick = () => {
-    document.body.classList.toggle("dark");
-    localStorage.setItem(AS_THEME, document.body.classList.contains("dark") ? "dark" : "light");
-  };
-}
 const menuToggle = document.querySelector("#menuToggle");
 if (menuToggle) menuToggle.onclick = () => {
   const sidebar = document.querySelector(".sidebar");
@@ -1374,7 +1366,6 @@ window.loadCourseFile = loadCourseFile;
 /* ---------------- boot ---------------- */
 applyPack(DEFAULT_COURSE);
 applyBranding();
-if (localStorage.getItem(AS_THEME) === "dark") document.body.classList.add("dark");
 if (user) {
   state = loadProfileState(user, pack.course.id);
   const login = document.querySelector("#login");
