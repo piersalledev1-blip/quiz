@@ -126,8 +126,8 @@ Deno.serve(async (req: Request) => {
     if (action === "import_code") {
       const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!/^[A-HJ-NP-Z2-9]{6,8}$/.test(code)) return reply({ error: "Enter a valid 6–8 character quiz code." }, 400);
-      const { data: source, error } = await admin.from("quizzes").select("id,title,course,tags,questions,time_limit_seconds,objective_time_limit_seconds,theory_time_limit_seconds,owner_id").eq("share_code", code).eq("sharing_enabled", true).maybeSingle();
-      if (error || !source) return reply({ error: "That code is invalid or sharing has been turned off." }, 404);
+      const { data: source, error } = await admin.from("quizzes").select("id,title,course,tags,questions,time_limit_seconds,objective_time_limit_seconds,theory_time_limit_seconds,owner_id").eq("share_code", code).maybeSingle();
+      if (error || !source) return reply({ error: "That quiz code is invalid. Check it and try again." }, 404);
       if (source.owner_id === userId) return reply({ error: "This quiz is already in your dashboard." }, 409);
       const { data: existing } = await admin.from("user_quizzes").select("id").eq("user_id", userId).eq("source_quiz_id", source.id).maybeSingle();
       if (existing) return reply({ error: "You already added this quiz." }, 409);
@@ -268,13 +268,6 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await admin.from("quiz_attempts").select("*").eq("user_quiz_id", quizId).eq("user_id", userId).order("attempt_number", { ascending: false });
       if (error) return reply({ error: "Could not load attempt history." }, 500);
       return reply({ attempts: data || [] });
-    }
-
-    if (action === "toggle_sharing") {
-      const enabled = !!body.enabled;
-      const { data, error } = await admin.from("quizzes").update({ sharing_enabled: enabled }).eq("id", String(body.sourceQuizId || "")).eq("owner_id", userId).select("share_code,sharing_enabled").maybeSingle();
-      if (error || !data) return reply({ error: "Could not update sharing for this quiz." }, 400);
-      return reply({ shareCode: data.share_code, sharingEnabled: data.sharing_enabled });
     }
 
     if (action === "delete_source_quiz") {
