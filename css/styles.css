@@ -1279,17 +1279,19 @@ body, body.dark{
 .assistant-face[data-state="error"] { background: #b94f39; box-shadow: 0 0 0 3px rgba(185,79,57,.18); }
 .assistant-face[data-state="error"] .assistant-face-orb, .assistant-face[data-state="error"] .assistant-face-lid { fill: #b94f39; }
 .assistant-face[data-state="error"] .assistant-face-pupil { transform: translate(calc(var(--gaze-x) * 4px), 1px) scale(.88); }
-.assistant-face-launcher { width: 44px; height: 44px; }
+.assistant-face-launcher { width: 30px; height: 30px; }
+.assistant-face-launcher::after { display: none; }
+.assistant-face-launcher .assistant-face-orb { stroke: none; }
 .assistant-face-message { width: 30px; height: 30px; }
-.assistant-face-header { width: 64px; height: 64px; }
+.assistant-face-header { width: 42px; height: 42px; }
 .ai-widget-launcher { gap: 9px; }
 .ai-widget-header > div:first-child { min-width: 0; }
 .ai-widget-header .assistant-face-header { margin-bottom: 9px; }
 .assistant-face-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body:has(.cloud-runner-page) #aiWidgetRoot { display: none; }
 @media (max-width: 699px) {
-  .assistant-face-launcher { width: 44px; height: 44px; }
-  .ai-widget-header .assistant-face-header { width: 56px; height: 56px; }
+  .assistant-face-launcher { width: 30px; height: 30px; }
+  .ai-widget-header .assistant-face-header { width: 42px; height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .assistant-face, .assistant-face::after, .assistant-face-pupil, .assistant-face-lid { transition: none; }
