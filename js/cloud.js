@@ -69,6 +69,9 @@ RULES:
   let checkpointState = null;
   let objectiveTimedOut = false;
   let pendingQuiz = null;
+  let assistantMessages = [];
+  let assistantBusy = false;
+  let assistantQuiz = null;
   let syncInProgress = false;
   let syncButtonProgress = 0;
   let serverClockOffsetMs = 0;
@@ -298,12 +301,57 @@ RULES:
     const el = $("cloudMessage");
     if (el) { el.textContent = text; el.classList.toggle("error", error); }
   }
-  function addPage() {
+  function renderAssistant() {
     const host = $("content");
     if (!host) return;
-    pendingQuiz = null;
-    host.innerHTML = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>Add a quiz</h1><p class="muted">Continue the AI conversation, then paste the generated JSON. The AI supplies the course, topics and question details.</p><div class="card cloud-instructions"><h3>Step 1 · Give these instructions to your AI</h3><p>They preserve decisions already made in the chat and ask only for missing details. Copy them into a new chat or an ongoing conversation.</p><div class="actions"><button data-cloud="copy-instructions">Copy instructions</button><button data-cloud="download-instructions">Download instructions</button></div></div><form id="cloudQuizForm" class="card cloud-form"><h3>Step 2 · Add the generated quiz</h3><label for="cloudTitle">Quiz name</label><input id="cloudTitle" maxlength="140" placeholder="e.g. Introduction to Computing"><p class="muted small">Course, topics and question mix come from the AI-generated JSON.</p><label for="cloudJson">Paste quiz JSON</label><textarea id="cloudJson" rows="12" placeholder="Paste the AI-generated JSON here..."></textarea><label for="cloudFile">Or upload a JSON file</label><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudFormMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate questions</button><div id="cloudTimerSetup" class="card cloud-timer-setup hidden" aria-live="polite"></div></form></div>';
+    const title = assistantQuiz?.title || "";
+    let html = '<div class="cloud-page assistant-page"><button class="text-link" data-cloud="back">← Dashboard</button><div class="assistant-intro"><span class="assistant-kicker">ASSESSMENT STUDIO AI</span><h1>Build a quiz by talking it through</h1><p>Tell the assistant what you want. It remembers this conversation, asks only for missing details, and prepares a quiz for your dashboard.</p></div><div class="assistant-layout"><section class="card assistant-chat"><div class="assistant-chat-head"><div><h2>Quiz assistant</h2><p class="muted small">NVIDIA NIM first · Gemini next · OpenRouter fallback</p></div><button type="button" data-cloud="assistant-reset">New conversation</button></div><div class="assistant-messages" aria-live="polite">';
+    if (!assistantMessages.length) html += '<div class="assistant-empty"><span>✦</span><p>Start with something like “Create 10 maths questions on quadratic equations, OBJ only, medium difficulty.”</p></div>';
+    assistantMessages.forEach((message) => { html += '<div class="assistant-message ' + message.role + '"><span>' + (message.role === "user" ? "You" : "Assistant") + '</span><p>' + esc(message.content) + '</p></div>'; });
+    if (assistantBusy) html += '<div class="assistant-message assistant"><span>Assistant</span><p class="assistant-thinking">Thinking through the requirements…</p></div>';
+    html += '</div><form id="cloudAssistantForm" class="assistant-composer"><label class="sr-only" for="assistantPrompt">Message the quiz assistant</label><textarea id="assistantPrompt" rows="3" maxlength="6000" placeholder="Describe the quiz you want…" ' + (assistantBusy ? "disabled" : "") + '></textarea><div class="assistant-composer-foot"><span class="muted small">The course and topics come from the conversation.</span><button class="primary" type="submit" ' + (assistantBusy ? "disabled" : "") + '>' + (assistantBusy ? "Generating…" : "Send request") + '</button></div></form></section>';
+    html += '<section class="card assistant-preview"><div class="assistant-preview-head"><span class="assistant-kicker">PREVIEW</span><h2>' + (assistantQuiz ? 'Your quiz draft' : 'Your draft will appear here') + '</h2></div>';
+    if (!assistantQuiz) html += '<p class="muted">Once the requirements are clear, the assistant will show the course, topics and question mix here for review before anything is saved.</p>';
+    else { html += '<label for="cloudTitle">Quiz name</label><input id="cloudTitle" maxlength="140" value="' + esc(title) + '" placeholder="e.g. Introduction to Computing"><div class="assistant-quiz-meta"><span>' + esc(assistantQuiz.course) + '</span><span>' + assistantQuiz.questions.length + ' questions</span></div><div class="assistant-tag-list">' + assistantQuiz.tags.map((tag) => '<span>' + esc(tag) + '</span>').join('') + '</div><ol class="assistant-question-list">' + assistantQuiz.questions.slice(0, 5).map((q) => '<li><b>' + esc(q.type === 'obj' ? 'OBJ' : q.type === 'truefalse' ? 'T/F' : 'Theory') + '</b> ' + esc(q.question) + '</li>').join('') + (assistantQuiz.questions.length > 5 ? '<li class="muted">+' + (assistantQuiz.questions.length - 5) + ' more questions</li>' : '') + '</ol><p id="cloudFormMessage" class="cloud-message" role="status"></p><div id="cloudTimerSetup" class="assistant-timer-setup hidden" aria-live="polite"></div>'; }
+    html += '</section></div><details class="assistant-manual"><summary>Use manual JSON instead</summary><form id="cloudQuizForm" class="card cloud-form"><p class="muted small">This fallback keeps the original import workflow available.</p><label for="cloudManualTitle">Quiz name</label><input id="cloudManualTitle" maxlength="140" placeholder="e.g. Introduction to Computing"><textarea id="cloudJson" rows="8" placeholder="Paste the AI-generated JSON here..."></textarea><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudManualMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate questions</button><div id="cloudManualTimerSetup" class="assistant-timer-setup hidden" aria-live="polite"></div></form></details></div>';
+    host.innerHTML = html;
+    if (assistantQuiz) prepareTimerSetup();
+    const messages = host.querySelector('.assistant-messages');
+    if (messages) messages.scrollTop = messages.scrollHeight;
   }
+  function assistantReset() { assistantMessages = []; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
+  async function sendAssistantMessage(event) {
+    event.preventDefault();
+    const input = $("assistantPrompt");
+    const text = (input?.value || "").trim();
+    if (!text || assistantBusy) return;
+    assistantMessages.push({ role: "user", content: text });
+    assistantBusy = true; renderAssistant();
+    try {
+      const result = await api("ai_generate", { title: $("cloudTitle")?.value?.trim() || "", messages: assistantMessages });
+      if (result.needsInput) {
+        assistantMessages.push({ role: "assistant", content: result.message || "Tell me a little more about the quiz you want." });
+        return;
+      }
+      const normalized = normalizeQuiz(result.quiz);
+      assistantQuiz = { title: normalized.title || $("cloudTitle")?.value?.trim() || "", course: normalized.course, tags: normalized.tags, questions: normalized.questions };
+      pendingQuiz = { title: assistantQuiz.title, course: assistantQuiz.course, tags: assistantQuiz.tags, questions: assistantQuiz.questions, warnings: normalized.warnings || [] };
+      assistantMessages.push({ role: "assistant", content: "I prepared a " + assistantQuiz.questions.length + "-question " + assistantQuiz.course + " quiz. Review the draft, name it, and set the timer before saving." });
+    } catch (error) { assistantMessages.push({ role: "assistant", content: error.message || "I could not generate that quiz. Try again with a little more detail." }); }
+    finally { assistantBusy = false; renderAssistant(); }
+  }
+  function prepareTimerSetup() {
+    const timerSetup = $("cloudTimerSetup");
+    if (!timerSetup || !assistantQuiz) return;
+    const hasObjective = assistantQuiz.questions.some((q) => q.type !== "theory");
+    const hasTheory = assistantQuiz.questions.some((q) => q.type === "theory");
+    let fields = '<h3>Set the time limit</h3><p class="muted small">The timer starts only when you start the quiz.</p>';
+    if (hasObjective) fields += '<label for="cloudObjTime">Objective time (minutes)</label><input id="cloudObjTime" type="number" min="1" max="1440" value="30" required>';
+    if (hasTheory) fields += '<label for="cloudTheoryTime">Theory time (minutes)</label><input id="cloudTheoryTime" type="number" min="1" max="1440" value="30" required>';
+    fields += '<button class="primary" type="button" data-cloud="save-validated">Save quiz to my dashboard</button>';
+    timerSetup.innerHTML = fields; timerSetup.classList.remove("hidden");
+  }
+  function addPage() { assistantMessages = []; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
   function extractJson(text) {
     let value = String(text || "").trim().replace(/^\uFEFF/, "");
     value = value.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
@@ -386,14 +434,14 @@ RULES:
   }
   async function saveQuiz(event) {
     event.preventDefault();
-    const msg = $("cloudFormMessage");
-    const timerSetup = $("cloudTimerSetup");
+    const msg = $("cloudManualMessage") || $("cloudFormMessage");
+    const timerSetup = $("cloudManualTimerSetup") || $("cloudTimerSetup");
     try {
       let rawText = $("cloudJson").value;
       const file = $("cloudFile").files[0];
       if (file) rawText = await file.text();
       const parsed = normalizeQuiz(extractJson(rawText));
-      const title = $("cloudTitle").value.trim() || parsed.title;
+      const title = $("cloudManualTitle")?.value.trim() || $("cloudTitle")?.value.trim() || parsed.title;
       if (!title) throw new Error("Enter a quiz title.");
       if (!parsed.course) throw new Error("The AI output must include a course or subject in the course field.");
       const hasObjective = parsed.questions.some((q) => q.type !== "theory");
@@ -426,7 +474,7 @@ RULES:
       throw new Error("Enter at least 1 minute for each section in this quiz.");
     }
     if (objectiveMinutes + theoryMinutes > 1440) throw new Error("The combined time limit cannot exceed 1,440 minutes.");
-    const title = $("cloudTitle").value.trim() || pendingQuiz.title;
+    const title = $("cloudTitle")?.value.trim() || $("cloudManualTitle")?.value.trim() || pendingQuiz.title;
     const course = pendingQuiz.course;
     const result = await api("create_quiz", {
       title, course, tags: pendingQuiz.tags, questions: pendingQuiz.questions,
@@ -744,6 +792,7 @@ RULES:
     const quiz = card ? quizzes.find((q) => q.id === card.dataset.quizId) : null;
     try {
       if (action === "add") return addPage();
+      if (action === "assistant-reset") return assistantReset();
       if (action === "save-validated") return createValidatedQuiz();
       if (action === "settings") { window.go("settings"); return; }
       if (action === "back") { window.go("dashboard"); await load(); return; }
@@ -948,6 +997,7 @@ RULES:
   });
   document.addEventListener("submit", async (event) => {
     if (event.target.id === "cloudQuizForm") saveQuiz(event);
+    if (event.target.id === "cloudAssistantForm") sendAssistantMessage(event);
 
   });
   document.addEventListener("input", (event) => {
