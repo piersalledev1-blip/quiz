@@ -110,7 +110,7 @@ RULES:
           if (status === "in_progress") html += '<button data-cloud="reset-progress">Reset progress</button>';
         }
         if (source) html += '<button data-cloud="share" data-enabled="' + source.sharing_enabled + '">' + (source.sharing_enabled ? "Turn sharing off" : "Turn sharing on") + '</button>';
-        html += '<button class="danger-text" data-cloud="delete">Delete</button></div></article>';
+        html += '<button data-cloud="export-quiz">Export JSON</button><button class="danger-text" data-cloud="delete">Delete</button></div></article>';
       }
       html += '</div>';
     }
@@ -434,6 +434,17 @@ RULES:
         await api("toggle_sharing", { sourceQuizId:source.id, enabled:!source.sharing_enabled }); await load(); return;
       }
       if (action === "copy") { await navigator.clipboard.writeText(button.dataset.code); button.textContent = "Copied"; return; }
+      if (action === "export-quiz" && quiz) {
+        const payload = { title:quiz.title, course:quiz.course || "", tags:quiz.tags || [], questions:quiz.questions };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = (String(quiz.title || "quiz").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "quiz") + ".json";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
       if (action === "answers" && quiz) return reviewQuiz(quiz.id);
       if (action === "history" && quiz) return showHistory(quiz.id);
       if (action === "history-review") {
