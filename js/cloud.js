@@ -523,6 +523,8 @@ RULES:
     }
   }
   async function startQuiz(q) {
+    syncButtonProgress = 0;
+    updateSyncButtons("synced", 0);
     active = q; current = Number(q.current_question || 0);
     active.progress_revision = Number(q.progress_revision || 0);
     const draft = readProgressDraft(q.id);
@@ -774,6 +776,7 @@ RULES:
               questionTransitioning = false;
               current++;
               renderRunner();
+              markProgressDirty();
             }, 230);
             return;
           }
