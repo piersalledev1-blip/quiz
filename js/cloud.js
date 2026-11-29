@@ -202,19 +202,18 @@ RULES:
         } else {
           html += '<p class="cloud-progress-label">' + (status === "in_progress" ? progress + '% answered · ' + Math.ceil(q.remaining_seconds / 60) + ' min remaining' : 'Ready when you are') + '</p>';
         }
-        if (source && source.sharing_enabled) html += '<p class="cloud-code">Share code: <b>' + esc(source.share_code) + '</b> <button data-cloud="copy" data-code="' + esc(source.share_code) + '">Copy</button></p>';
+        if (source && source.share_code) html += '<p class="cloud-code">Share code: <b>' + esc(source.share_code) + '</b> <button data-cloud="copy" data-code="' + esc(source.share_code) + '">Copy</button></p>';
         html += '</div><div class="cloud-actions">';
         if (status === "completed") html += '<button data-cloud="answers">Review</button><button data-cloud="history">History</button><button data-cloud="retake">Retake</button><button data-cloud="reset-progress">Reset quiz progress</button>';
         else {
           html += '<button class="primary" data-cloud="start">' + (status === "in_progress" ? "Continue" : "Start quiz") + '</button>';
           if (status === "in_progress") html += '<button data-cloud="reset-progress">Reset progress</button>';
         }
-        if (source) html += '<button data-cloud="share" data-enabled="' + source.sharing_enabled + '">' + (source.sharing_enabled ? "Turn sharing off" : "Turn sharing on") + '</button>';
         html += '<button data-cloud="export-quiz">Export JSON</button><button class="danger-text" data-cloud="delete">Delete</button></div></article>';
       }
       html += '</div>';
     }
-    html += '<div class="cloud-account"><b>Account settings</b><p class="muted small">Manage your recovery email, security questions and password from Settings.</p><button data-cloud="settings">Open settings</button><div class="actions"><button class="danger-text" data-cloud="clear-data">Clear all my quiz data</button><button class="danger-text" data-cloud="delete-account">Delete account</button></div></div>';
+    html += '<div class="cloud-account"><b>Account actions</b><div class="actions"><button class="danger-text" data-cloud="clear-data">Clear all my quiz data</button><button class="danger-text" data-cloud="delete-account">Delete account</button></div></div>';
     html += '</section>';
     host.innerHTML = html;
   }
@@ -706,11 +705,6 @@ RULES:
         return;
       }
       if (action === "delete" && quiz) { if (!confirm("Delete this quiz from your dashboard?")) return; await api("delete_quiz", { quizId:quiz.id }); clearProgressDraft(quiz.id); await load(); return; }
-      if (action === "share" && quiz) {
-        if (!quiz.source_quiz_id) return;
-        const source = sources.find((s) => s.id === quiz.source_quiz_id); if (!source) return;
-        await api("toggle_sharing", { sourceQuizId:source.id, enabled:!source.sharing_enabled }); await load(); return;
-      }
       if (action === "copy") { await navigator.clipboard.writeText(button.dataset.code); button.textContent = "Copied"; return; }
       if (action === "export-quiz" && quiz) {
         const payload = { title:quiz.title, course:quiz.course || "", tags:quiz.tags || [], questions:quiz.questions };
