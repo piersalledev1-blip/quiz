@@ -342,7 +342,11 @@ RULES:
   function fmtTime(sec) { return Math.floor(Math.max(0,sec)/60) + ":" + String(Math.max(0,sec)%60).padStart(2,"0"); }
   async function saveProgress() {
     if (!active) return;
-    if (savePromise) return savePromise;
+    // Serialize writes so a later answer cannot be overwritten by an older in-flight save.
+    while (savePromise) {
+      try { await savePromise; } catch (_error) {}
+    }
+    if (!active) return;
     if (!checkpointPaused) remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     if (section === "objective") remainingObjective = remaining;
     else remainingTheory = remaining;
@@ -354,12 +358,14 @@ RULES:
       remainingSeconds: remaining, remainingObjectiveSeconds: remainingObjective,
       remainingTheorySeconds: remainingTheory, startedAt: active.started_at,
     };
-    savePromise = api("save_progress", payload).then(() => {
+    const request = api("save_progress", payload);
+    savePromise = request;
+    try {
+      await request;
       lastSavedAt = Date.now();
-    }).finally(() => {
-      savePromise = null;
-    });
-    return savePromise;
+    } finally {
+      if (savePromise === request) savePromise = null;
+    }
   }
   async function startQuiz(q) {
     active = q; current = Number(q.current_question || 0);
