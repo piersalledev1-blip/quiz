@@ -449,3 +449,25 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* Account recovery settings */
 .recovery-settings{max-width:820px}.recovery-card{margin:16px 0}.recovery-card h2{margin:0 0 8px}.recovery-form{display:grid;gap:10px;max-width:520px;margin-top:16px}.recovery-form label{font-size:13px;font-weight:700}.recovery-form input,.recovery-form select{width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.recovery-form .actions{justify-content:flex-start;flex-wrap:wrap}.recovery-form .actions button{flex:0 1 auto}.recovery-form .cloud-message{min-height:18px}
+
+
+/* Cloud quiz library improvements */
+.cloud-filter{display:flex;align-items:center;gap:10px;margin:0 0 14px;max-width:420px}
+.cloud-filter label{font-size:13px;font-weight:700;white-space:nowrap}
+.cloud-filter select{flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;font:inherit}
+.cloud-timer-section{font-size:12px;font-weight:700;color:var(--muted)}
+.cloud-history-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:10px 0}
+.cloud-history-row p{margin:5px 0 0}
+.cloud-history-row>div:last-child{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cloud-perfect{position:relative;overflow:hidden;animation:cloudPerfectPulse .85s ease-in-out 2;border-color:#d4a72c}
+.cloud-perfect:after{content:"✦  ✧  ✦  ✧  ✦";position:absolute;top:8px;right:14px;color:#d4a72c;letter-spacing:8px;animation:cloudSparkle 1.4s ease-in-out infinite}
+@keyframes cloudPerfectPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.015);box-shadow:0 0 0 5px rgba(212,167,44,.12)}}
+@keyframes cloudSparkle{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+@media(max-width:700px){
+ .cloud-filter{max-width:none;align-items:stretch;flex-direction:column;gap:6px}
+ .cloud-history-row{align-items:flex-start;flex-direction:column}
+ .cloud-history-row>div:last-child{width:100%;justify-content:space-between}
+}
+@media(prefers-reduced-motion:reduce){
+ .cloud-perfect,.cloud-perfect:after{animation:none}
+}
