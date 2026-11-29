@@ -370,7 +370,7 @@ Rules:
       try {
         await window.assessmentUpdateContactEmail(email);
         $("cloudEmailMessage").textContent = email ? "Contact email saved. It is not verified and cannot be used for password recovery." : "Contact email removed.";
-        event.target.reset();
+        $("cloudAccountEmail").value = email;
       } catch (error) {
         $("cloudEmailMessage").textContent = error.message;
         $("cloudEmailMessage").classList.add("error");
