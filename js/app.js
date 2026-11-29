@@ -1330,6 +1330,13 @@ if (nav) {
     if (b) go(b.dataset.page);
   });
 }
+const sidebarBottom = document.querySelector(".sidebar-bottom");
+if (sidebarBottom) {
+  sidebarBottom.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-page]");
+    if (b) go(b.dataset.page);
+  });
+}
 const siteFooter = document.querySelector("#siteFooter");
 if (siteFooter) {
   siteFooter.addEventListener("click", (e) => {
