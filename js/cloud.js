@@ -167,44 +167,72 @@ RULES:
     if (raw.questions.length < 1 || raw.questions.length > 500) throw new Error("A quiz must contain between 1 and 500 questions.");
     const cleaned = [];
     const warnings = [];
+    const pick = (object, keys) => {
+      for (const key of keys) {
+        if (object[key] !== undefined && object[key] !== null && String(object[key]).trim() !== "") return object[key];
+      }
+      return undefined;
+    };
     raw.questions.forEach((q, index) => {
       try {
-        if (!q || typeof q !== "object" || !String(q.question || "").trim()) throw new Error("missing question text");
-        let type = String(q.type || "").trim().toLowerCase().replace(/[ _-]/g, "");
-        if (["multiplechoice","mcq","objective"].includes(type)) type = "obj";
-        if (["true/false","tf"].includes(type)) type = "truefalse";
-        if (!["obj","truefalse","theory"].includes(type)) throw new Error("unsupported question type");
-        const item = { number: index + 1, type, question: String(q.question).trim(), answer: q.answer, explanation: String(q.explanation || "").trim() };
+        if (!q || typeof q !== "object" || Array.isArray(q)) throw new Error("question must be an object");
+        const questionText = pick(q, ["question", "text", "prompt"]);
+        if (!String(questionText || "").trim()) throw new Error("missing question text");
+        let type = String(q.type || "").trim().toLowerCase().replace(/[\s_-]/g, "");
+        if (["multiplechoice", "mcq", "objective", "multiplechoicequestion"].includes(type)) type = "obj";
+        if (["true/false", "truefalse", "trueorfalse", "tf"].includes(type)) type = "truefalse";
+        if (!["obj", "truefalse", "theory"].includes(type)) throw new Error("unsupported question type");
+        const answerValue = pick(q, ["answer", "correct_answer", "correctAnswer", "correct answer", "correct_option", "correctOption"]);
+        const explanation = String(pick(q, ["explanation", "reason", "solution"]) || "").trim();
+        const item = { number: index + 1, type, question: String(questionText).trim(), answer: answerValue, explanation };
         if (type === "obj") {
-          let opts = q.options;
+          let opts = pick(q, ["options", "choices", "alternatives"]);
           if (Array.isArray(opts)) {
             const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-            opts = Object.fromEntries(opts.map((v, i) => [letters[i], String(v)]));
+            opts = Object.fromEntries(opts.slice(0, 26).map((v, i) => [letters[i], String(v)]));
           }
           if (!opts || typeof opts !== "object" || Array.isArray(opts) || Object.keys(opts).length < 2) throw new Error("needs at least two options");
           const normalized = {};
-          for (const [key,value] of Object.entries(opts)) normalized[String(key).trim().toUpperCase().replace(/^OPTION\s+/i,"").replace(/[.)]$/,"")] = String(value).trim();
-          let answer = (q.answer == null ? "" : String(q.answer)).trim().toUpperCase().replace(/^OPTION\s+/,"").replace(/[.)]$/,"");
-          if (/^\d+$/.test(answer)) answer = Object.keys(normalized)[Number(answer)] || answer;
+          for (const [key, value] of Object.entries(opts)) {
+            const letter = String(key).trim().toUpperCase().replace(/^OPTION\s+/i, "").replace(/[.)\s:]+$/, "");
+            const text = String(value == null ? "" : value).trim();
+            if (!/^[A-Z]$/.test(letter) || !text) throw new Error("options must use letters A–Z and contain text");
+            if (Object.prototype.hasOwnProperty.call(normalized, letter)) throw new Error("contains duplicate option letters");
+            normalized[letter] = text;
+          }
+          if (Object.keys(normalized).length < 2) throw new Error("needs at least two valid options");
+          let answer = String(answerValue == null ? "" : answerValue).trim();
+          const letterMatch = answer.toUpperCase().match(/^(?:OPTION\s+)?([A-Z])(?:[.)\s:,-]|$)/);
+          if (letterMatch) answer = letterMatch[1];
+          else {
+            const textMatch = Object.entries(normalized).find(([, value]) => value.toLowerCase() === answer.toLowerCase());
+            if (textMatch) answer = textMatch[0];
+            else if (/^\d+$/.test(answer)) answer = Object.keys(normalized)[Number(answer) - 1] || answer;
+          }
+          answer = answer.toUpperCase();
           if (!Object.prototype.hasOwnProperty.call(normalized, answer)) throw new Error("answer does not match an option");
-          item.options = normalized; item.answer = answer;
+          item.options = normalized;
+          item.answer = answer;
         } else if (type === "truefalse") {
-          item.answer = String(q.answer).trim().toLowerCase();
-          if (!["true","false"].includes(item.answer)) throw new Error("answer must be true or false");
+          const answer = typeof answerValue === "boolean" ? String(answerValue) : String(answerValue || "").trim().toLowerCase();
+          item.answer = answer;
+          if (!["true", "false"].includes(answer)) throw new Error("answer must be true or false");
         } else {
-          item.answer = String(q.answer || "").trim();
+          item.answer = String(pick(q, ["answer", "model_answer", "modelAnswer", "sample_answer", "sampleAnswer", "solution"]) || "").trim();
           if (!item.answer) throw new Error("missing model answer");
+          item.explanation = "";
         }
         cleaned.push(item);
       } catch (error) {
         warnings.push("Question " + (index + 1) + ": " + error.message);
       }
     });
-    if (!cleaned.length) throw new Error("None of the questions passed validation. " + warnings.slice(0,4).join("; "));
+    if (!cleaned.length) throw new Error("None of the questions passed validation. " + warnings.slice(0, 4).join("; "));
     const ordered = cleaned.filter((q) => q.type !== "theory").concat(cleaned.filter((q) => q.type === "theory"));
     ordered.forEach((q, i) => q.number = i + 1);
-    const tags = Array.isArray(raw.tags) ? [...new Set(raw.tags.map((tag) => String(tag).trim()).filter(Boolean).map((tag) => tag.slice(0,30)))].slice(0,10) : [];
-    return { title: String(raw.title || "").trim(), course: String(raw.course || "").trim(), tags, questions: ordered, warnings };
+    const rawTags = Array.isArray(raw.tags) ? raw.tags : Array.isArray(raw.topics) ? raw.topics : [];
+    const tags = [...new Set(rawTags.map((tag) => String(tag).trim()).filter(Boolean).map((tag) => tag.slice(0, 30)))].slice(0, 10);
+    return { title: String(raw.title || raw.name || "").trim(), course: String(raw.course || raw.programme || raw.program || "").trim(), tags, questions: ordered, warnings };
   }
   async function saveQuiz(event) {
     event.preventDefault();
