@@ -211,7 +211,7 @@ RULES:
     if (!host) return;
     const sourceById = new Map(sources.map((s) => [s.id, s]));
     const currentEmail = localStorage.getItem("as_user_contact_email") || "";
-    let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p></div><div class="actions"><button class="sync-button is-clean" data-cloud="sync-now" aria-label="Progress synced" ' + (syncInProgress ? "disabled" : "") + '>Synced</button><button class="primary" data-cloud="add">+ Add quiz</button></div></div>';
+    let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2></div><div class="actions"><button class="sync-button is-clean" data-cloud="sync-now" aria-label="Progress synced" ' + (syncInProgress ? "disabled" : "") + '>Synced</button><button class="primary" data-cloud="add">+ Add quiz</button></div></div>';
     html += '<div class="cloud-import"><label for="cloudCode">Have a quiz code?</label><div class="cloud-import-row"><input id="cloudCode" maxlength="8" placeholder="Enter 6–8 character code"><button data-cloud="import">Add quiz</button></div><p id="cloudMessage" class="cloud-message" role="status"></p></div>';
     const courseNames = [...new Set(quizzes.map((q) => String(q.course || "General").trim() || "General"))].sort((a,b) => a.localeCompare(b));
     html += '<div class="cloud-filter"><label for="cloudCourseFilter">Filter by course</label><select id="cloudCourseFilter"><option value="all">All courses</option>' +
@@ -242,18 +242,16 @@ RULES:
         } else {
           html += '<p class="cloud-progress-label">' + (status === "in_progress" ? progress + '% answered · ' + Math.ceil(q.remaining_seconds / 60) + ' min remaining' : 'Ready when you are') + '</p>';
         }
-        if (source && source.share_code) html += '<p class="cloud-code">Share code: <b>' + esc(source.share_code) + '</b> <button data-cloud="copy" data-code="' + esc(source.share_code) + '">Copy</button></p>';
-        html += '</div><div class="cloud-actions">';
-        if (status === "completed") html += '<button data-cloud="answers">Review</button><button data-cloud="history">History</button><button data-cloud="retake">Retake</button><button data-cloud="reset-progress">Reset quiz progress</button>';
-        else {
-          html += '<button class="primary" data-cloud="start">' + (status === "in_progress" ? "Continue" : "Start quiz") + '</button>';
-          if (status === "in_progress") html += '<button data-cloud="reset-progress">Reset progress</button>';
-        }
-        html += '<button data-cloud="export-quiz">Export JSON</button><button class="danger-text" data-cloud="delete">Delete</button></div></article>';
+        if (source && source.share_code) html += '<div class="cloud-share-code"><span>Code</span><b>' + esc(source.share_code) + '</b><button type="button" data-cloud="copy" data-code="' + esc(source.share_code) + '" aria-label="Copy quiz code">Copy</button></div>';
+        html += '</div><div class="cloud-card-controls">';
+        html += '<button class="primary cloud-main-action" data-cloud="' + (status === "completed" ? "retake" : "start") + '">' + (status === "in_progress" ? "Continue quiz" : status === "completed" ? "Retake quiz" : "Start quiz") + '</button>';
+        html += '<details class="cloud-more"><summary aria-label="More quiz options" title="More options"><span aria-hidden="true">•••</span></summary><div class="cloud-more-menu">';
+        html += '<button data-cloud="answers">Review answers</button><button data-cloud="history">History &amp; progress</button><button data-cloud="retake">Retake quiz</button><button data-cloud="reset-progress">Reset progress</button><button data-cloud="export-quiz">Export JSON</button><button class="danger-text" data-cloud="delete">Delete quiz</button>';
+        html += '</div></details></div></article>';
       }
       html += '</div>';
     }
-    html += '<div class="cloud-account"><b>Account actions</b><div class="actions"><button class="danger-text" data-cloud="clear-data">Clear all my quiz data</button><button class="danger-text" data-cloud="delete-account">Delete account</button></div></div>';
+
     html += '</section>';
     host.innerHTML = html;
   }
