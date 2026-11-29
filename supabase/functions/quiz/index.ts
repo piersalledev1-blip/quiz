@@ -157,7 +157,8 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
 async function recordChatMessage(admin: any, userId: string, conversationId: string, role: "user" | "assistant", content: string) {
   const text = String(content || "").trim().slice(0, 20000);
   if (!text) return;
-  await admin.from("ai_chat_messages").insert({ user_id: userId, conversation_id: conversationId, role, content: text });
+  const { error } = await admin.from("ai_chat_messages").insert({ user_id: userId, conversation_id: conversationId, role, content: text });
+  if (error) throw new Error("Could not save assistant conversation history.");
 }
 
 async function checkQuizAvailability(admin: any, userId: string, quizId: string) {
