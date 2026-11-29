@@ -1,0 +1,25 @@
+name: Keep Supabase active
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  database-ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run a minimal database-backed health check
+        env:
+          SUPABASE_URL: https://pmltlbgaazgfkhgxsaxu.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_PLTDroAZJ0umLWZLUyzXyA_pAiMUQPg
+        run: |
+          curl --fail --silent --show-error \
+            --retry 2 --retry-delay 5 --max-time 20 \
+            --request POST "$SUPABASE_URL/functions/v1/quiz" \
+            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            --header "Content-Type: application/json" \
+            --data '{"action":"health_ping"}'
