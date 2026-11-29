@@ -233,7 +233,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "set_pending_contact_email") {
       const email = String(body.email || "").trim().toLowerCase();
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return reply({ error: "Enter a valid email address." }, 400);
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) === false) return reply({ error: "Enter a valid email address." }, 400);
       const { error } = await admin.from("profiles").update({ pending_contact_email: email }).eq("id", authData.user.id);
       if (error) return reply({ error: "Could not save the pending email address." }, 400);
       return reply({ success: true });
