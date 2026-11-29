@@ -1764,3 +1764,21 @@ body:has(#cloudQuizPanel){background:var(--bg)!important;background-image:radial
 .cloud-filter{border-radius:14px;background:#eee9df!important}.cloud-card{background:#f3efe7!important;border-bottom-color:#c8c4bb}.cloud-card:hover{background:#faf7f0!important}.cloud-main-action{background:#26373a!important;border-color:#26373a!important}.cloud-more>summary{background:#dce7e2}.cloud-empty{background:#eee9df!important}
 @media(max-width:760px){.dashboard-identity{padding:26px 22px;border-radius:18px;margin-bottom:30px}.dashboard-identity:after{right:22px;bottom:17px;font-size:8px;letter-spacing:.09em}.dashboard-identity .welcome h1{font-size:clamp(30px,9vw,42px)}.user-avatar{width:46px;height:46px;flex-basis:46px}.cloud-import{border-radius:12px!important}.cloud-filter{border-radius:12px!important}}
 @media(max-width:380px){.dashboard-identity{padding:22px 17px}.dashboard-identity:after{display:none}}
+
+/* Flat dashboard composition — remove competing containers and nested boxes. */
+.cloud-section,.cloud-heading,.cloud-list{background:transparent!important;border:0!important;box-shadow:none!important}
+.cloud-heading{padding:0;margin:0 0 24px;border-bottom:0!important}
+.cloud-controls-row{display:flex;align-items:center;gap:28px;margin:0 0 34px;padding:16px 0;border-top:1px solid rgba(38,55,58,.22);border-bottom:1px solid rgba(38,55,58,.22)}
+.cloud-import{display:flex;align-items:center;justify-content:space-between;gap:20px;flex:1;margin:0;padding:0;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.cloud-import-copy label{font-size:13px;font-weight:700}.cloud-import-copy span{font-size:12px}
+.cloud-import-row{display:flex;flex:0 1 360px}.cloud-filter{flex:0 0 210px;max-width:210px;margin:0;padding:0;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.cloud-filter select{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0;color:var(--text)}
+.cloud-list{display:grid;gap:0;margin:0;border-top:0!important}
+.cloud-card{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto auto;column-gap:28px;row-gap:5px;margin:0;padding:24px 0;background:transparent!important;border:0;border-bottom:1px solid var(--line);border-radius:0!important;box-shadow:none!important;overflow:visible}
+.cloud-card:before{display:none}.cloud-card:hover{background:rgba(255,255,255,.18)!important;border-color:var(--line);box-shadow:none!important;transform:none}
+.cloud-card-primary-row{grid-column:2;grid-row:1 / span 4}.cloud-more>summary{background:transparent;border:0;border-radius:0;color:var(--muted)}.cloud-more>summary:hover,.cloud-more[open]>summary{background:var(--soft);border:0}
+.cloud-tags span{background:transparent;border:1px solid var(--line)}
+.cloud-empty{padding:56px 0!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important}
+.cloud-toolbar{margin:0 0 8px}.cloud-summary>div{background:transparent;border:0;padding:0;border-radius:0}
+@media(max-width:860px){.cloud-controls-row{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:20px}.cloud-import{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.cloud-import-row{max-width:none}.cloud-filter{max-width:none}}
+@media(max-width:600px){.cloud-controls-row{display:flex;align-items:stretch;flex-direction:column;gap:16px;padding:16px 0;margin-bottom:26px}.cloud-import{display:grid;grid-template-columns:1fr;gap:10px}.cloud-import-row{display:grid;grid-template-columns:1fr;flex:1}.cloud-filter{flex:0 0 auto;max-width:none}.cloud-card{grid-template-columns:minmax(0,1fr);row-gap:7px;padding:22px 0}.cloud-card-primary-row{grid-column:1;grid-row:auto;margin-top:10px}.cloud-empty{padding:42px 0!important}}
