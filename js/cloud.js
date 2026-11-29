@@ -323,9 +323,9 @@ RULES:
     const leakedInstruction = /^(?:one concise, friendly question|your helpful educational answer|one short question|ask one concise question|your answer here)[.\s]*$/i.test(message);
     if (!leakedInstruction) return message || "What would you like help with?";
     const greeting = /^(?:yo|hey|hi|hello|heyy|what's up|whats up|sup)[!.?\s]*$/i.test(String(userText || "").trim());
-    return greeting ? "Hey! What would you like to work on?" : "Could you tell me a little more about what you need?";
+    return greeting ? "Hey! 👋 What would you like to work on?" : "Could you tell me a little more about what you need?";
   }
-  function assistantReset() { assistantMessages = [{ role: "assistant", content: "Hi! I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
+  function assistantReset() { assistantMessages = [{ role: "assistant", content: "Hi! 👋 I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
   async function sendAssistantMessage(event) {
     event.preventDefault();
     const input = $("assistantPrompt");
@@ -357,10 +357,10 @@ RULES:
     fields += '<button class="primary" type="button" data-cloud="save-validated">Save quiz to my dashboard</button>';
     timerSetup.innerHTML = fields; timerSetup.classList.remove("hidden");
   }
-  function addPage() { assistantMessages = [{ role: "assistant", content: "Hi! I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
+  function addPage() { assistantMessages = [{ role: "assistant", content: "Hi! 👋 I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
   let aiWidgetOpen = false;
   let aiWidgetBusy = false;
-  let aiWidgetMessages = [{ role: "assistant", content: "Hi! I’m your quiz-building partner. Tell me your course, topic, and the kind of questions you need. We can work through the details together before creating anything." }];
+  let aiWidgetMessages = [{ role: "assistant", content: "Hi! 👋 I’m your quiz-building partner. Tell me your course, topic, and the kind of questions you need. We can work through the details together before creating anything." }];
   let aiWidgetQuiz = null;
   let aiWidgetDuration = 30;
   let aiWidgetDurationChosen = false;
