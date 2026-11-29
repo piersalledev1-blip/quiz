@@ -368,16 +368,13 @@ RULES:
       if (aiWidgetQuiz) {
         html += '<div class="ai-widget-draft"><b>Draft ready ✨</b><span>' + esc(aiWidgetQuiz.course) + ' · ' + aiWidgetQuiz.questions.length + ' questions</span><label for="aiWidgetTitle">Quiz name</label><input id="aiWidgetTitle" maxlength="140" value="' + esc(aiWidgetQuiz.title) + '" placeholder="Name your quiz"><div class="ai-widget-times"><label>Objective min<input id="aiWidgetObjTime" type="number" min="1" max="1440" value="30"></label><label>Theory min<input id="aiWidgetTheoryTime" type="number" min="1" max="1440" value="30"></label></div><button class="primary" type="button" data-ai-widget="save">Save to dashboard</button></div>';
       }
-      html += '<form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><textarea id="aiWidgetPrompt" rows="2" maxlength="6000" placeholder="Ask for a quiz or refine your draft…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><button class="primary" type="submit" ' + (aiWidgetBusy ? "disabled" : "") + '>' + (aiWidgetBusy ? "Thinking…" : "Send") + '</button></form></section>';
+      html += '<form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><textarea id="aiWidgetPrompt" rows="2" maxlength="6000" placeholder="Ask a study question, request a quiz, or refine your draft…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><div class="ai-widget-composer-actions"><label class="ai-widget-upload" title="Upload question material"><span aria-hidden="true">↥</span><span>Upload</span><input id="aiWidgetFile" type="file" accept=".txt,.json,.csv,.md,application/json,text/plain,text/csv,text/markdown" ' + (aiWidgetBusy ? "disabled" : "") + '></label><button class="primary" type="submit" ' + (aiWidgetBusy ? "disabled" : "") + '>' + (aiWidgetBusy ? "Thinking…" : "Send") + '</button></div></form></section>';
     }
     root.innerHTML = html;
     const messages = root.querySelector('.ai-widget-messages');
     if (messages) messages.scrollTop = messages.scrollHeight;
   }
-  async function sendAiWidgetMessage(event) {
-    event.preventDefault();
-    const input = $("aiWidgetPrompt");
-    const text = (input?.value || "").trim();
+  async function requestAiWidget(text) {
     if (!text || aiWidgetBusy) return;
     aiWidgetMessages.push({ role: "user", content: text });
     aiWidgetBusy = true; renderAiWidget();
@@ -391,6 +388,21 @@ RULES:
       }
     } catch (error) { aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t create that quiz yet. Try again." }); }
     finally { aiWidgetBusy = false; renderAiWidget(); }
+  }
+  async function sendAiWidgetMessage(event) {
+    event.preventDefault();
+    const input = $("aiWidgetPrompt");
+    const text = (input?.value || "").trim();
+    if (!text || aiWidgetBusy) return;
+    await requestAiWidget(text);
+  }
+  async function uploadAiWidgetQuestions(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || aiWidgetBusy) return;
+    const content = (await file.text()).slice(0, 50000);
+    if (!content.trim()) return;
+    await requestAiWidget("Please turn this uploaded question material into a complete, accurate quiz for my dashboard. Preserve the intended answers where they are clear, repair formatting, and ask me only if something essential is missing. File: " + file.name + "\n\n" + content);
   }
   async function saveAiWidgetQuiz() {
     if (!aiWidgetQuiz) return;
@@ -1074,6 +1086,7 @@ RULES:
     }
   });
   document.addEventListener("change", (event) => {
+    if (event.target.id === "aiWidgetFile") { uploadAiWidgetQuestions(event).catch((error) => aiWidgetMessages.push({ role: "assistant", content: error.message || "I could not read that file." })); return; }
     if (event.target.id === "cloudFile" && pendingQuiz) {
       pendingQuiz = null;
       $("cloudTimerSetup")?.classList.add("hidden");
