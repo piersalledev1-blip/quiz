@@ -331,7 +331,8 @@ function dashboard() {
   const displayName = localStorage.getItem("as_user") || "Student";
   const username = localStorage.getItem("as_user_username");
   const welcomeText = (username ? "Username: @" + esc(username) + " · " : "") + esc(c.name) + " · Continue a test or review your previous results.";
-  let html = header("Welcome, " + esc(displayName), welcomeText);
+  const initial = esc((displayName.trim().charAt(0) || "S").toUpperCase());
+  let html = '<div class="dashboard-identity"><div class="user-avatar" aria-hidden="true">' + initial + '</div>' + header("Welcome, " + esc(displayName), welcomeText) + '</div>';
   html += '<div id="cloudQuizPanel"></div>';
   html += '<div class="section-title dashboard-section"><h2>Your assessments</h2><span class="muted small">' + attempts.length + ' completed</span></div>';
 
