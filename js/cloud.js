@@ -5,27 +5,40 @@
     return window.assessmentCloudRequest(action, payload || {});
   };
   const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  const instructions = `Create a quiz in RAW JSON only. Do not add markdown fences, greetings or commentary.
-Ask me for the course/program, topics and desired question count before generating.
+  const instructions = `You are a quiz-question generator. Follow these instructions exactly.
+
+FIRST, ask me these questions one at a time and wait for my answers:
+1. What course or programme is this quiz for?
+2. Which topics should the quiz cover?
+3. How many objective (OBJ) questions do I want?
+4. Should the quiz include theory questions? If yes, how many?
+5. Should each OBJ question have 2, 3, 4 or 5 options? True/false questions may also be included.
+
+AFTER I ANSWER, return ONLY one valid JSON object. Do not include a greeting, explanation, markdown code fence or commentary before or after it.
+
 Use this exact structure:
 {
   "title": "Quiz title",
-  "course": "Optional course or programme",
+  "course": "Course or programme name",
   "questions": [
-    {"number":1,"type":"obj","question":"Question text","options":{"A":"Option A","B":"Option B","C":"Option C","D":"Option D"},"answer":"B","explanation":"Short explanation"},
-    {"number":2,"type":"truefalse","question":"Statement","answer":"true","explanation":"Short explanation"},
-    {"number":3,"type":"theory","question":"Theory question","answer":"Model answer"}
+    {"number":1,"type":"obj","question":"Question text","options":{"A":"Option A","B":"Option B","C":"Option C","D":"Option D"},"answer":"B","explanation":"One or two sentences explaining why B is correct."},
+    {"number":2,"type":"truefalse","question":"Statement text","answer":"true","explanation":"One or two sentences explaining why."},
+    {"number":3,"type":"theory","question":"Theory question text","answer":"A clear model answer."}
   ]
 }
-Rules:
-- Use only question types: obj, truefalse, theory.
-- OBJ: options must be an object with 2 or more lettered options. answer must be the correct option letter.
-- True/false: answer must be exactly true or false.
-- Theory: answer must contain the model answer. No options or explanation needed.
-- Put all OBJ and truefalse questions before all theory questions.
-- Number questions sequentially from 1.
-- Make questions accurate and appropriate to my course level.
-- Return valid JSON only.`;
+
+RULES:
+- The type must be exactly one of: obj, truefalse, theory.
+- Number every question sequentially, starting at 1.
+- OBJ questions must have an options object with at least two lettered options. Use the number of options I requested. The answer must be the correct option letter in uppercase.
+- True/false answers must be exactly true or false in lowercase. Include a short explanation.
+- Theory questions must have a model answer in answer. Do not include options or an explanation for theory questions.
+- Put all OBJ and truefalse questions first, followed by all theory questions.
+- Include the requested number of questions. Do not silently reduce the count.
+- Make every question accurate, unambiguous and appropriate for the course level.
+- Use double quotes for JSON strings. Escape quotation marks inside text. Do not use trailing commas.
+- Do not add a time limit; the website asks the student to set the time after validation.
+- Return valid JSON only. No markdown fences or extra text.`;
   let quizzes = [];
   let sources = [];
   let active = null;
