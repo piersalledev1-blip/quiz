@@ -788,3 +788,52 @@ body.dark .practice-option.wrong-option,body.dark .feedback-wrong{background:var
 @media(prefers-reduced-motion:reduce){
   .cloud-option,.sync-button{transition:none!important}
 }
+
+
+/* Dashboard refresh: one consistent geometry, fewer competing controls. */
+.dashboard-identity{margin:0 0 22px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.dashboard-identity .welcome{margin:0}
+.dashboard-identity .welcome p{display:none}
+.cloud-section,.cloud-import,.cloud-card,.cloud-empty,.cloud-more-menu,.recovery-card{border-radius:8px!important}
+.cloud-section{margin-bottom:24px}
+.cloud-heading{margin:0 0 18px}
+.cloud-heading>.actions{gap:8px}
+.cloud-heading>.actions button{min-height:42px}
+.cloud-import{padding:14px 16px;border:1px solid var(--line);box-shadow:none}
+.cloud-filter{max-width:340px;margin:16px 0 18px}
+.cloud-filter label{display:block;margin-bottom:7px;font-size:13px;font-weight:700;color:var(--muted)}
+.cloud-filter select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.cloud-list{gap:12px}
+.cloud-card{grid-template-columns:minmax(0,1fr) auto;gap:18px;padding:18px;border:1px solid var(--line);box-shadow:none;background:var(--surface)}
+.cloud-card:hover{transform:none;box-shadow:0 4px 14px rgba(20,40,65,.06)}
+.cloud-card-title{align-items:center}
+.cloud-card-title h3{font-size:16px;letter-spacing:-.01em}
+.cloud-card-main>p{margin:7px 0}
+.cloud-card .assessment-progress{margin:12px 0 7px}
+.cloud-share-code{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:5px 7px 5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:12px}
+.cloud-share-code span{color:var(--muted)}
+.cloud-share-code b{font-size:13px;letter-spacing:.08em}
+.cloud-share-code button{min-height:28px;padding:4px 8px;border-radius:5px;font-size:11px}
+.cloud-card-controls{display:flex;align-items:center;gap:8px}
+.cloud-main-action{min-width:116px;min-height:42px}
+.cloud-more{position:relative;flex:0 0 auto}
+.cloud-more>summary{list-style:none;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);cursor:pointer;font-weight:800;letter-spacing:2px}
+.cloud-more>summary::-webkit-details-marker{display:none}
+.cloud-more>summary:hover,.cloud-more[open]>summary{border-color:var(--accent);background:var(--soft)}
+.cloud-more-menu{position:absolute;z-index:8;right:0;top:calc(100% + 7px);width:190px;display:grid;gap:3px;padding:6px;border:1px solid var(--line);background:var(--surface);box-shadow:0 12px 30px rgba(15,30,50,.16)}
+.cloud-more-menu button{width:100%;min-height:38px;padding:9px 10px;border:0;border-radius:5px;background:transparent;text-align:left;font-size:13px;box-shadow:none}
+.cloud-more-menu button:hover{background:var(--soft);transform:none;box-shadow:none}
+.cloud-more-menu .danger-text{color:var(--danger)}
+.cloud-empty{border:1px solid var(--line);background:var(--surface)}
+.settings-danger-zone{border-color:color-mix(in srgb,var(--danger) 28%,var(--line))}
+.settings-danger-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:14px}
+.settings-danger-actions>div{min-width:0;padding:14px;border:1px solid var(--line);border-radius:8px}
+.settings-danger-actions p{min-height:38px}
+.settings-danger-actions button{margin-top:8px}
+@media(max-width:700px){
+ .cloud-card{grid-template-columns:minmax(0,1fr);gap:12px}
+ .cloud-card-controls{justify-content:space-between}
+ .cloud-main-action{flex:1}
+ .settings-danger-actions{grid-template-columns:1fr}
+ .settings-danger-actions p{min-height:0}
+}
