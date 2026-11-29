@@ -1832,3 +1832,68 @@ body:has(#cloudQuizPanel){background:var(--bg)!important;background-image:radial
   color:#fff!important;
 }
 .sidebar-backdrop{background:rgba(7,17,31,.62)!important}
+
+/* Responsive audit fixes — keep the dashboard usable from small phones through tablets. */
+.cloud-page h1,
+.cloud-page h2,
+.cloud-runner-top>div>b{
+  min-width:0;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.cloud-runner-top>div{min-width:0}
+
+@media(max-width:800px){
+  .sidebar{
+    position:fixed;
+    inset:0 auto 0 0;
+    z-index:12;
+    width:min(290px,86vw);
+    transform:translateX(-105%);
+    transition:transform .22s ease;
+    box-shadow:16px 0 36px rgba(6,19,38,.28);
+  }
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-backdrop{
+    display:block;
+    position:fixed;
+    inset:0;
+    z-index:11;
+    opacity:0;
+    visibility:hidden;
+    transition:opacity .2s ease,visibility .2s ease;
+  }
+  .sidebar-backdrop.visible{opacity:1;visibility:visible}
+  .main{width:100%;margin-left:0;min-width:0}
+  .menu-toggle{display:inline-grid;place-items:center;flex:0 0 var(--tap-size)}
+  .topbar{height:60px;padding-inline:14px;gap:8px}
+  .content{padding:30px clamp(16px,4vw,36px) 56px}
+  .cloud-controls-row{grid-template-columns:minmax(0,1fr);gap:16px}
+  .cloud-import{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  .cloud-import-row{display:grid;grid-template-columns:minmax(0,1fr) auto;max-width:none}
+  .cloud-filter{max-width:none}
+  .cloud-card{grid-template-columns:minmax(0,1fr)}
+  .cloud-card-primary-row{grid-column:1;grid-row:auto;justify-content:flex-start;margin-top:10px}
+  .cloud-card-secondary-row{grid-column:1}
+}
+
+@media(max-width:430px){
+  .content{padding-inline:14px}
+  .dashboard-identity{padding:24px 18px}
+  .dashboard-identity .welcome h1{font-size:clamp(29px,9vw,40px)}
+  .cloud-heading h2{font-size:clamp(22px,8vw,30px)}
+  .cloud-import-row{grid-template-columns:minmax(0,1fr)}
+  .cloud-import-row button{width:100%}
+  .cloud-summary{gap:12px}
+  .cloud-card{padding-right:0}
+  .cloud-card-head h3{font-size:16px}
+}
+
+@media(max-width:360px){
+  .topbar{padding-inline:10px}
+  .top-title{font-size:11px}
+  .content{padding-inline:12px}
+  .dashboard-identity{padding:22px 16px}
+  .cloud-summary>div{font-size:11px}
+  .cloud-summary strong{font-size:14px}
+}

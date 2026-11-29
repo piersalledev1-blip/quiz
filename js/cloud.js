@@ -449,7 +449,7 @@ RULES:
     const total = active.questions.length;
     const answered = Object.keys(answers).length;
     const sectionLabel = section === "theory" ? "Theory section" : "Objective section";
-    let html = '<div class="cloud-page"><div class="cloud-runner-top"><button data-cloud="pause">← Save and exit</button><div><b>' + esc(active.title) + '</b><span class="cloud-timer-section">' + sectionLabel + '</span><span id="cloudTimer">' + fmtTime(remaining) + '</span></div><button class="sync-button is-synced" data-cloud="sync-now" aria-label="Progress synced">Synced</button></div>';
+    let html = '<div class="cloud-page cloud-runner-page"><div class="cloud-runner-top"><button data-cloud="pause">← Save and exit</button><div><b>' + esc(active.title) + '</b><span class="cloud-timer-section">' + sectionLabel + '</span><span id="cloudTimer">' + fmtTime(remaining) + '</span></div><button class="sync-button is-synced" data-cloud="sync-now" aria-label="Progress synced">Synced</button></div>';
     html += '<div class="assessment-progress"><span style="width:' + ((current+1)/total*100) + '%"></span></div><p class="muted small">Question ' + (current+1) + ' of ' + total + ' · ' + answered + ' answered</p>';
     html += '<article class="card cloud-question"><span class="status">' + esc(q.type === "theory" ? "Theory" : q.type === "truefalse" ? "True or false" : "Multiple choice") + '</span><h2>' + esc(q.question) + '</h2>';
     if (q.type === "obj") {
