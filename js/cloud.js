@@ -805,7 +805,7 @@ RULES:
           checkpointPaused = false;
           remaining = section === "objective" ? remainingObjective : remainingTheory;
           deadline = Date.now() + remaining * 1000;
-          await saveProgress();
+          saveLocalProgress();
           return finishQuiz();
         }
         checkpointState = null;
@@ -815,7 +815,7 @@ RULES:
           section = "theory";
           remaining = remainingTheory;
           deadline = Date.now() + remaining * 1000;
-          await saveProgress();
+          saveLocalProgress();
           renderRunner(); startTimer(); return;
         }
         checkpointPaused = false;
@@ -827,7 +827,7 @@ RULES:
           remaining = section === "objective" ? remainingObjective : remainingTheory;
         }
         deadline = Date.now() + remaining * 1000;
-        await saveProgress();
+        saveLocalProgress();
         renderRunner(); startTimer(); return;
       }
     } catch (error) { alert(error.message); }
