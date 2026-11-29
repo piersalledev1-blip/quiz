@@ -112,7 +112,8 @@ RULES:
       let draft; try { draft = JSON.parse(localStorage.getItem(key) || "null"); } catch (_e) { localStorage.removeItem(key); continue; }
       if (!draft || !draft.payload || !draft.payload.quizId) { localStorage.removeItem(key); continue; }
       const server = byId.get(draft.payload.quizId);
-      if (!server || server.status === "completed") continue;
+      if (!server) continue;
+      if (server.status === "completed") { localStorage.removeItem(key); continue; }
       if (Number(draft.baseRevision || 0) !== Number(server.progress_revision || 0) && Date.parse(draft.updatedAt || 0) <= Date.parse(server.updated_at || 0)) { localStorage.removeItem(key); continue; }
       const payload = { ...draft.payload, baseRevision:Number(server.progress_revision || 0) };
       try {
@@ -414,7 +415,7 @@ RULES:
   }
   function fmtTime(sec) { return Math.floor(Math.max(0,sec)/60) + ":" + String(Math.max(0,sec)%60).padStart(2,"0"); }
   async function saveProgress() {
-    if (!active) return;
+    if (!active || active.status === "completed") return;
     while (savePromise) { try { await savePromise; } catch (_error) {} }
     if (!active) return;
     if (!checkpointPaused) remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -441,6 +442,12 @@ RULES:
         updateServerClock(error.details && error.details.serverNow);
         const remote = error.details && error.details.serverProgress;
         if (error.status !== 409 || !remote) throw error;
+        if (remote.status === "completed") {
+          applyServerProgress(remote);
+          clearProgressDraft(active.id, draft.updatedAt);
+          lastSavedAt = Date.now();
+          return;
+        }
         if (Date.parse(draft.updatedAt) > Date.parse(remote.updated_at || 0)) {
           active.progress_revision = Number(remote.progress_revision || 0);
           result = await performSave(active.progress_revision);
