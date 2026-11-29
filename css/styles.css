@@ -1489,3 +1489,69 @@ body.dark .cloud-import-copy label{color:var(--dash-text)}
 /* Single-card grid: span the available row, then cap the card at 560px. */
 .cloud-card:only-child{grid-column:1/-1;justify-self:start}
 .cloud-share-code button{min-height:44px}
+
+
+/* Mobile responsiveness hardening — final overrides */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{min-width:320px}
+.app,.main,.content,#content{min-width:0;max-width:100%}
+img,video,canvas,svg{max-width:100%}
+input,select,textarea{min-width:0;max-width:100%}
+.cloud-section,.cloud-page,.cloud-card,.cloud-question,.cloud-result,
+.cloud-runner-page,.cloud-runner-top,.cloud-runner-actions,
+.dashboard-identity,.dashboard-lower,.review-layout{min-width:0;max-width:100%}
+.cloud-card,.cloud-question,.cloud-result{overflow-wrap:anywhere}
+.cloud-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.cloud-controls-row{min-width:0}
+.cloud-import-row input{flex:1 1 0}
+.cloud-import-row button{flex:0 0 auto}
+.cloud-card-primary-row,.cloud-card-secondary-row{min-width:0}
+.cloud-card-secondary-row{flex-wrap:wrap}
+.cloud-share-code{flex-wrap:wrap;overflow-wrap:anywhere}
+.cloud-runner-top>div{min-width:0;flex-wrap:wrap}
+.cloud-runner-actions,.actions{min-width:0;flex-wrap:wrap}
+.cloud-runner-actions button,.actions button{max-width:100%}
+.cloud-question h2,.cloud-option,.cloud-review-q,.cloud-result p{overflow-wrap:anywhere;word-break:normal}
+.auth-gate{overflow-y:auto;place-items:center}
+.auth-panel{width:min(100%,420px);max-height:calc(100dvh - 32px);overflow-y:auto}
+table{display:block;max-width:100%;overflow-x:auto}
+pre,code{max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:760px){
+  .main{margin-left:0;width:100%;min-width:0}
+  .content{padding:16px 12px 28px}
+  .topbar{width:100%;min-width:0;padding-inline:10px;gap:7px}
+  .top-title{min-width:0;flex:1 1 auto}
+  .topbar .navbar-sync{flex:0 1 auto;min-width:0;margin-left:0}
+  .cloud-controls-row{grid-template-columns:minmax(0,1fr)}
+  .cloud-import{grid-template-columns:minmax(0,1fr);padding:13px}
+  .cloud-filter{width:100%;max-width:none}
+  .cloud-list{grid-template-columns:minmax(0,1fr)}
+  .cloud-card{width:100%;max-width:none;padding:14px}
+  .cloud-card-head{min-width:0;flex-wrap:wrap}
+  .cloud-card-head h3{flex:1 1 160px;overflow-wrap:anywhere}
+  .cloud-card-primary-row{display:flex}
+  .cloud-main-action{min-width:0}
+  .cloud-runner-page{width:100%;padding-inline:0}
+  .cloud-question{width:100%;min-height:0;padding:18px 14px}
+  .cloud-option{width:100%;text-align:left;white-space:normal}
+  .cloud-runner-forward{width:100%;flex-wrap:wrap}
+  .cloud-runner-forward button{flex:1 1 120px}
+  .dashboard-stats,.overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid.two,.grid.four,.question-layout,.review-layout,.dashboard-lower{grid-template-columns:minmax(0,1fr)}
+  .auth-gate{padding:16px}
+  .auth-panel{padding:22px 18px}
+}
+@media(max-width:380px){
+  .topbar{gap:5px;padding-inline:8px}
+  .topbar .navbar-sync{font-size:10px;padding-inline:6px}
+  .topbar .icon-btn{width:36px;height:36px;flex:0 0 36px}
+  .content{padding-inline:10px}
+  .cloud-card{padding:12px}
+  .cloud-import-row{flex-wrap:wrap}
+  .cloud-import-row input{flex:1 1 150px}
+  .cloud-import-row button{flex:1 1 100%}
+  .cloud-score-row{flex-wrap:wrap}
+  .cloud-share-code{width:100%}
+  .dashboard-stats,.overview-metrics{grid-template-columns:minmax(0,1fr)}
+  .auth-panel{padding:18px 14px}
+}
