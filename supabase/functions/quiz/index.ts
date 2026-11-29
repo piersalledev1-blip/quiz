@@ -139,7 +139,7 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   const failures: string[] = [];
   const nimKey = Deno.env.get("NVIDIA_NIM_API_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
-  if (nimKey && !geminiKey) {
+  if (nimKey) {
     try {
       const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", { method: "POST", headers: { "Authorization": `Bearer ${nimKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: Deno.env.get("NVIDIA_NIM_MODEL") || "meta/llama-3.1-70b-instruct", temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: quizSystemPrompt }, ...messages] }) });
       return providerResult("NVIDIA NIM", await readProviderResponse(response, "NVIDIA NIM"), requestedTitle, messages);
@@ -159,12 +159,6 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
       const searchQueries = Array.isArray(grounding.webSearchQueries) ? grounding.webSearchQueries.map((query: any) => String(query)).filter(Boolean).slice(0, 5) : [];
       return { ...providerResult("Google Gemini", JSON.parse(cleanJsonText(generatedText)), requestedTitle, messages), sources, searchQueries, searchSuggestionHtml: String(grounding.searchEntryPoint?.renderedContent || ""), searched: sources.length > 0 || searchQueries.length > 0 };
     } catch (error) { failures.push(error instanceof Error ? error.message : "Google Gemini failed"); }
-  }
-  if (nimKey && geminiKey) {
-    try {
-      const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", { method: "POST", headers: { "Authorization": `Bearer ${nimKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: Deno.env.get("NVIDIA_NIM_MODEL") || "meta/llama-3.1-70b-instruct", temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: quizSystemPrompt }, ...messages] }) });
-      return providerResult("NVIDIA NIM", await readProviderResponse(response, "NVIDIA NIM"), requestedTitle, messages);
-    } catch (error) { failures.push(error instanceof Error ? error.message : "NVIDIA NIM failed"); }
   }
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
   if (openRouterKey) {
