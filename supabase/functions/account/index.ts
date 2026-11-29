@@ -81,10 +81,10 @@ Deno.serve(async (req: Request) => {
       if (!identifier || identifier.length > 254 || password.length < 1) {
         return reply({ error: "Those sign-in details could not be verified." }, 401);
       }
-      let profile = null;
+      let profile: { id: string; display_name: string | null; username: string | null; contact_email: string | null } | null = null;
       if (identifier.includes("@")) {
         const { data } = await admin.from("profiles")
-          .select("id, display_name, username, contact_email").ilike("contact_email", identifier).maybeSingle();
+          .select("id, display_name, username, contact_email").eq("contact_email", identifier).maybeSingle();
         profile = data;
       } else if (/^[a-z0-9][a-z0-9._-]{2,23}$/.test(identifier)) {
         const { data } = await admin.from("profiles")
