@@ -319,6 +319,13 @@ RULES:
     const messages = host.querySelector('.assistant-messages');
     if (messages) messages.scrollTop = messages.scrollHeight;
   }
+  function safeAssistantMessage(value, userText) {
+    const message = String(value || "").trim();
+    const leakedInstruction = /^(?:one concise, friendly question|your helpful educational answer|one short question|ask one concise question|your answer here)[.\s]*$/i.test(message);
+    if (!leakedInstruction) return message || "What would you like help with?";
+    const greeting = /^(?:yo|hey|hi|hello|heyy|what's up|whats up|sup)[!.?\s]*$/i.test(String(userText || "").trim());
+    return greeting ? "Hey! What would you like to work on?" : "Could you tell me a little more about what you need?";
+  }
   function assistantReset() { assistantMessages = [{ role: "assistant", content: "Hi! I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
   async function sendAssistantMessage(event) {
     event.preventDefault();
@@ -330,7 +337,7 @@ RULES:
     try {
       const result = await api("ai_generate", { title: $("cloudTitle")?.value?.trim() || "", messages: assistantMessages });
       if (result.needsInput) {
-        assistantMessages.push({ role: "assistant", content: result.message || "Tell me a little more about the quiz you want." });
+        assistantMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, text) || "Tell me a little more about the quiz you want." });
         return;
       }
       const normalized = normalizeQuiz(result.quiz);
@@ -399,7 +406,7 @@ RULES:
         aiWidgetConversationId = result.conversationId;
         localStorage.setItem("assessment-ai-conversation:" + (localStorage.getItem("as_user_id") || "unknown"), aiWidgetConversationId);
       }
-      if (result.needsInput) aiWidgetMessages.push({ role: "assistant", content: result.message || "Tell me a little more about what you need." });
+      if (result.needsInput) aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, text) || "Tell me a little more about what you need." });
       else {
         const normalized = normalizeQuiz(result.quiz);
         aiWidgetQuiz = { title: normalized.title || "Generated quiz", course: normalized.course, tags: normalized.tags, questions: normalized.questions };
