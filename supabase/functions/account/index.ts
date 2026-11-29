@@ -209,6 +209,16 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return reply({ error: "Your session has expired. Sign in again." }, 401);
 
 
+
+    if (action === "verify_current_password") {
+      const currentPassword = String(body.password || "");
+      const authEmail = String(authData.user.email || "");
+      if (!currentPassword || !authEmail) return reply({ error: "Enter your current password to continue." }, 400);
+      const { error } = await admin.auth.signInWithPassword({ email: authEmail, password: currentPassword });
+      if (error) return reply({ error: "Your current password could not be verified." }, 401);
+      return reply({ success: true });
+    }
+
     if (action === "get_recovery_settings") {
       const { data: profile } = await admin.from("profiles").select("contact_email, contact_email_verified, pending_contact_email").eq("id", authData.user.id).maybeSingle();
       const { data: questions } = await admin.from("account_recovery_questions").select("question_one, question_two").eq("user_id", authData.user.id).maybeSingle();
