@@ -8,7 +8,7 @@
   const instructions = `You are a quiz-question generator. Follow these instructions exactly.
 
 FIRST, ask me these questions one at a time and wait for my answers:
-1. What course or programme is this quiz for?
+1. What course is this quiz for?
 2. Which topics should the quiz cover?
 3. How many objective (OBJ) questions do I want?
 4. Should the quiz include theory questions? If yes, how many?
@@ -19,7 +19,7 @@ AFTER I ANSWER, return ONLY one valid JSON object. Do not include a greeting, ex
 Use this exact structure:
 {
   "title": "Quiz title",
-  "course": "Course or programme name",
+  "course": "Course name",
   "tags": ["Topic 1", "Topic 2"],
   "questions": [
     {"number":1,"type":"obj","question":"Question text","options":{"A":"Option A","B":"Option B","C":"Option C","D":"Option D"},"answer":"B","explanation":"One or two sentences explaining why B is correct."},
@@ -67,6 +67,7 @@ RULES:
   let objectiveTimedOut = false;
   let pendingQuiz = null;
   let syncInProgress = false;
+  let syncButtonProgress = 0;
   let serverClockOffsetMs = 0;
   function updateServerClock(serverNow) { const stamp = Date.parse(serverNow || ""); if (Number.isFinite(stamp)) serverClockOffsetMs = stamp - Date.now(); }
   function draftPrefix() { return "assessment-progress:" + (localStorage.getItem("as_user_id") || "unknown") + ":"; }
@@ -166,12 +167,47 @@ RULES:
       loadPromise = null;
     }
   }
+  function updateSyncButtons(state, progress = syncButtonProgress) {
+    syncButtonProgress = Math.max(0, Math.min(10, Number(progress) || 0));
+    document.querySelectorAll('[data-cloud="sync-now"]').forEach((button) => {
+      button.classList.remove("is-synced", "is-syncing", "is-dirty");
+      button.style.setProperty("--sync-progress", String(syncButtonProgress / 10));
+      if (state === "syncing") {
+        button.classList.add("is-syncing");
+        button.textContent = "Syncing…";
+        button.setAttribute("aria-label", "Syncing progress");
+      } else if (state === "synced") {
+        button.classList.add("is-synced");
+        button.textContent = "Synced";
+        button.setAttribute("aria-label", "Progress synced");
+      } else {
+        button.classList.add("is-dirty");
+        button.textContent = "Sync now";
+        button.setAttribute("aria-label", "Sync progress now");
+      }
+    });
+  }
+  function markProgressDirty() {
+    const nextCount = Math.min(10, syncButtonProgress + 1);
+    updateSyncButtons("dirty", nextCount);
+    if (nextCount >= 10 && !syncInProgress) {
+      syncInProgress = true;
+      updateSyncButtons("syncing", 10);
+      saveProgress().then(() => {
+        syncButtonProgress = 0;
+        updateSyncButtons("synced", 0);
+      }).catch((error) => {
+        console.warn("Automatic progress sync failed:", error);
+        updateSyncButtons("dirty", 10);
+      }).finally(() => { syncInProgress = false; });
+    }
+  }
   function renderPanel() {
     const host = $("cloudQuizPanel");
     if (!host) return;
     const sourceById = new Map(sources.map((s) => [s.id, s]));
     const currentEmail = localStorage.getItem("as_user_contact_email") || "";
-    let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p><p id="cloudSyncStatus" class="cloud-sync-status" role="status">Progress syncs every 10 questions. Your latest answers are also saved on this device.</p></div><div class="actions"><button data-cloud="sync-now" ' + (syncInProgress ? "disabled" : "") + '>Sync now</button><button class="primary" data-cloud="add">+ Add quiz</button></div></div>';
+    let html = '<section class="cloud-section"><div class="cloud-heading"><div><h2>My quizzes</h2><p class="muted small">Saved to your account and available on any device.</p></div><div class="actions"><button class="sync-button is-synced" data-cloud="sync-now" aria-label="Progress synced" ' + (syncInProgress ? "disabled" : "") + '>Synced</button><button class="primary" data-cloud="add">+ Add quiz</button></div></div>';
     html += '<div class="cloud-import"><label for="cloudCode">Have a quiz code?</label><div class="cloud-import-row"><input id="cloudCode" maxlength="8" placeholder="Enter 6–8 character code"><button data-cloud="import">Add quiz</button></div><p id="cloudMessage" class="cloud-message" role="status"></p></div>';
     const courseNames = [...new Set(quizzes.map((q) => String(q.course || "General").trim() || "General"))].sort((a,b) => a.localeCompare(b));
     html += '<div class="cloud-filter"><label for="cloudCourseFilter">Filter by course</label><select id="cloudCourseFilter"><option value="all">All courses</option>' +
@@ -249,7 +285,7 @@ RULES:
     const host = $("content");
     if (!host) return;
     pendingQuiz = null;
-    host.innerHTML = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>Add a quiz</h1><p class="muted">Generate your questions with any AI, then paste the JSON or upload the file.</p><div class="card cloud-instructions"><h3>Step 1 · Give these instructions to your AI</h3><p>They tell the AI exactly how to format the questions so the website can mark them.</p><div class="actions"><button data-cloud="copy-instructions">Copy instructions</button><button data-cloud="download-instructions">Download instructions</button></div></div><form id="cloudQuizForm" class="card cloud-form"><h3>Step 2 · Add the generated quiz</h3><label for="cloudTitle">Quiz title</label><input id="cloudTitle" maxlength="140" placeholder="e.g. Introduction to Computing"><label for="cloudCourse">Course / programme (optional)</label><input id="cloudCourse" maxlength="120" placeholder="e.g. BSc Computer Science"><label for="cloudJson">Paste quiz JSON</label><textarea id="cloudJson" rows="12" placeholder="Paste the AI-generated JSON here..."></textarea><label for="cloudFile">Or upload a JSON file</label><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudFormMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate questions</button><div id="cloudTimerSetup" class="card cloud-timer-setup hidden" aria-live="polite"></div></form></div>';
+    host.innerHTML = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>Add a quiz</h1><p class="muted">Generate your questions with any AI, then paste the JSON or upload the file.</p><div class="card cloud-instructions"><h3>Step 1 · Give these instructions to your AI</h3><p>They tell the AI exactly how to format the questions so the website can mark them.</p><div class="actions"><button data-cloud="copy-instructions">Copy instructions</button><button data-cloud="download-instructions">Download instructions</button></div></div><form id="cloudQuizForm" class="card cloud-form"><h3>Step 2 · Add the generated quiz</h3><label for="cloudTitle">Quiz title</label><input id="cloudTitle" maxlength="140" placeholder="e.g. Introduction to Computing"><label for="cloudCourse">Course (optional)</label><input id="cloudCourse" maxlength="120" placeholder="e.g. Software Suite"><label for="cloudJson">Paste quiz JSON</label><textarea id="cloudJson" rows="12" placeholder="Paste the AI-generated JSON here..."></textarea><label for="cloudFile">Or upload a JSON file</label><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudFormMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate questions</button><div id="cloudTimerSetup" class="card cloud-timer-setup hidden" aria-live="polite"></div></form></div>';
   }
   function extractJson(text) {
     let value = String(text || "").trim().replace(/^\uFEFF/, "");
@@ -397,7 +433,7 @@ RULES:
     const total = active.questions.length;
     const answered = Object.keys(answers).length;
     const sectionLabel = section === "theory" ? "Theory section" : "Objective section";
-    let html = '<div class="cloud-page"><div class="cloud-runner-top"><button data-cloud="pause">← Save and exit</button><div><b>' + esc(active.title) + '</b><span class="cloud-timer-section">' + sectionLabel + '</span><span id="cloudTimer">' + fmtTime(remaining) + '</span><small id="cloudRunnerSyncStatus" role="status">Saving progress automatically</small></div><button data-cloud="sync-now">Sync now</button></div>';
+    let html = '<div class="cloud-page"><div class="cloud-runner-top"><button data-cloud="pause">← Save and exit</button><div><b>' + esc(active.title) + '</b><span class="cloud-timer-section">' + sectionLabel + '</span><span id="cloudTimer">' + fmtTime(remaining) + '</span></div><button class="sync-button is-synced" data-cloud="sync-now" aria-label="Progress synced">Synced</button></div>';
     html += '<div class="assessment-progress"><span style="width:' + ((current+1)/total*100) + '%"></span></div><p class="muted small">Question ' + (current+1) + ' of ' + total + ' · ' + answered + ' answered</p>';
     html += '<article class="card cloud-question"><span class="status">' + esc(q.type === "theory" ? "Theory" : q.type === "truefalse" ? "True or false" : "Multiple choice") + '</span><h2>' + esc(q.question) + '</h2>';
     if (q.type === "obj") {
@@ -407,7 +443,7 @@ RULES:
     } else {
       html += '<p class="muted">Think through your answer or write it on paper. The model answer will be available after you submit.</p>';
     }
-    html += '<div class="actions cloud-runner-actions"><button data-cloud="previous" ' + (current === 0 ? "disabled" : "") + '>Previous</button><button class="primary" data-cloud="next">' + (current === total-1 ? "Finish quiz" : "Next") + '</button></div></article></div>';
+    html += '<div class="actions cloud-runner-actions"><button data-cloud="previous" ' + (current === 0 ? "disabled" : "") + '>Previous</button><button data-cloud="skip">Skip</button><button class="primary" data-cloud="next">' + (current === total-1 ? "Finish quiz" : "Next") + '</button></div></article></div>';
     host.innerHTML = html;
     const questionCard = host.querySelector(".cloud-question");
     if (questionCard && section === "objective" && runnerEntryDirection) {
@@ -480,13 +516,9 @@ RULES:
       active.updated_at = result.updatedAt || active.updated_at;
       clearProgressDraft(active.id, draft.updatedAt);
       lastSavedAt = Date.now();
-      const status = $("cloudSyncStatus");
-      if (status) status.textContent = "All progress synced · " + new Date(result.updatedAt || Date.now()).toLocaleTimeString();
-      const runnerStatus = $("cloudRunnerSyncStatus");
-      if (runnerStatus) runnerStatus.textContent = "Synced";
+      updateSyncButtons("synced", 0);
     } catch (error) {
-      const status = $("cloudRunnerSyncStatus") || $("cloudSyncStatus");
-      if (status) status.textContent = "Not synced — saved on this device";
+      updateSyncButtons("dirty", 10);
       throw error;
     }
   }
@@ -680,17 +712,16 @@ RULES:
       if (action === "refresh") return load();
       if (action === "sync-now") {
         if (syncInProgress) return;
-        syncInProgress = true; button.disabled = true; button.textContent = "Syncing…";
-        const status = $("cloudSyncStatus") || $("cloudRunnerSyncStatus");
-        if (status) status.textContent = "Checking both copies…";
+        syncInProgress = true; updateSyncButtons("syncing", syncButtonProgress);
+        document.querySelectorAll('[data-cloud="sync-now"]').forEach((item) => { item.disabled = true; });
         try {
           if (active) await saveProgress();
           else await load();
-          const label = $("cloudSyncStatus") || $("cloudRunnerSyncStatus");
-          if (label) label.textContent = "Everything is up to date.";
+          syncButtonProgress = 0;
+          updateSyncButtons("synced", 0);
         } finally {
           syncInProgress = false;
-          document.querySelectorAll('[data-cloud="sync-now"]').forEach((item) => { item.disabled = false; item.textContent = "Sync now"; });
+          document.querySelectorAll('[data-cloud="sync-now"]').forEach((item) => { item.disabled = false; });
         }
         return;
       }
@@ -726,16 +757,16 @@ RULES:
       if (action === "review-result" && window.__lastCloudReview) return reviewQuiz(button.dataset.id);
       if (action === "pause") return pauseQuiz();
       if (action === "previous" && active) { current = Math.max(0,current-1); saveLocalProgress(); renderRunner(); return; }
-      if (action === "next" && active) {
+      if ((action === "next" || action === "skip") && active) {
         const objectiveTotalForAnimation = active.questions.filter((item) => item.type !== "theory").length;
-        const isCheckpointTransition = current + 1 === objectiveTotalForAnimation ||
-          ((current + 1) % 10 === 0 && current + 1 < objectiveTotalForAnimation);
+        const isCheckpointTransition = current + 1 === objectiveTotalForAnimation;
         if (section === "objective" && !isCheckpointTransition && !questionTransitioning && current < active.questions.length - 1) {
           const currentCard = $("content")?.querySelector(".cloud-question");
           if (currentCard) {
             questionTransitioning = true;
-            const checkedBeforeTransition = document.querySelector('input[name="cloudAnswer"]:checked');
+            const checkedBeforeTransition = action === "skip" ? null : document.querySelector('input[name="cloudAnswer"]:checked');
             if (checkedBeforeTransition) answers[String(active.questions[current].number)] = checkedBeforeTransition.value;
+            if (action === "skip") delete answers[String(active.questions[current].number)];
             saveLocalProgress();
             currentCard.classList.add("question-exit-to-left");
             window.setTimeout(() => {
@@ -747,12 +778,13 @@ RULES:
             return;
           }
         }
-        const checked = document.querySelector('input[name="cloudAnswer"]:checked');
+        const checked = action === "skip" ? null : document.querySelector('input[name="cloudAnswer"]:checked');
         if (checked) answers[String(active.questions[current].number)] = checked.value;
+        if (action === "skip") delete answers[String(active.questions[current].number)];
         const lastQuestion = current === active.questions.length - 1;
         const objectiveCount = active.questions.filter((item) => item.type !== "theory").length;
         const objectiveBoundary = objectiveCount > 0 && current + 1 === objectiveCount;
-        const checkpointDue = objectiveCount > 0 && (objectiveBoundary || ((current + 1) % 10 === 0 && current + 1 < objectiveCount));
+        const checkpointDue = objectiveCount > 0 && objectiveBoundary;
         if (lastQuestion && !checkpointDue) return finishQuiz();
         if (checkpointDue) {
           const batchStart = Math.floor(current / 10) * 10;
@@ -816,9 +848,10 @@ RULES:
           return;
         }
         current++;
-        if ((current % 10) === 0) await saveProgress();
-        else saveLocalProgress();
-        renderRunner(); return;
+        saveLocalProgress();
+        renderRunner();
+        markProgressDirty();
+        return;
       }
       if (action === "continue" && active) {
         if (checkpointFinal || (checkpointState && checkpointState.final)) {
