@@ -51,6 +51,8 @@ RULES:
   let remaining = 0;
   let deadline = 0;
   let timer = null;
+  let accessCheckTimer = null;
+  let handlingUnavailableQuiz = false;
   let lastSavedAt = 0;
   let lastLocalSavedAt = 0;
   let runnerEntryDirection = null;
@@ -481,6 +483,41 @@ RULES:
     };
     return { payload, draft: writeProgressDraft(payload, active.progress_revision) };
   }
+  async function handleUnavailableQuiz(quizId) {
+    if (!quizId || handlingUnavailableQuiz) return;
+    handlingUnavailableQuiz = true;
+    clearInterval(timer); timer = null;
+    clearInterval(accessCheckTimer); accessCheckTimer = null;
+    if (active && active.id === quizId) active = null;
+    clearProgressDraft(quizId);
+    checkpointState = null;
+    checkpointPaused = false;
+    checkpointFinal = false;
+    objectiveTimedOut = false;
+    try {
+      window.go("dashboard");
+      await load();
+      showMessage("This quiz is no longer available. Its owner may have deleted it.", true);
+    } catch (_error) {
+      const host = $("cloudQuizPanel");
+      if (host) host.innerHTML = '<section class="cloud-section"><div class="cloud-empty"><h3>This quiz is no longer available</h3><p>Its owner may have deleted it. Refresh to sync your dashboard.</p><button class="primary" data-cloud="refresh" type="button">Refresh dashboard</button></div></section>';
+    } finally {
+      handlingUnavailableQuiz = false;
+    }
+  }
+  function startAccessChecks() {
+    clearInterval(accessCheckTimer);
+    accessCheckTimer = setInterval(async () => {
+      if (!active) { clearInterval(accessCheckTimer); accessCheckTimer = null; return; }
+      const quizId = active.id;
+      try {
+        await api("verify_quiz", { quizId });
+      } catch (error) {
+        if (error.status === 410) await handleUnavailableQuiz(quizId);
+        else console.warn("Quiz availability check failed temporarily; keeping the current in-memory session:", error);
+      }
+    }, 15000);
+  }
   async function saveProgress() {
     if (!active || active.status === "completed") return;
     while (savePromise) { try { await savePromise; } catch (_error) {} }
@@ -528,6 +565,7 @@ RULES:
       updateSyncButtons("synced", 0);
     } catch (error) {
       updateSyncButtons("dirty", 10);
+      if (error.status === 410 && active) await handleUnavailableQuiz(active.id);
       throw error;
     }
   }
@@ -574,8 +612,10 @@ RULES:
     }
     deadline = Date.now() + remaining * 1000;
     await saveProgress();
+    if (!active) return;
     renderRunner();
     startTimer();
+    startAccessChecks();
   }
   function startTimer() {
     clearInterval(timer);
@@ -596,6 +636,7 @@ RULES:
     clearInterval(timer); timer = null;
     try {
       await saveProgress();
+      clearInterval(accessCheckTimer); accessCheckTimer = null;
       active = null;
       window.go("dashboard");
       await load();
@@ -654,6 +695,7 @@ RULES:
         remainingObjectiveSeconds: remainingObjective, remainingTheorySeconds: remainingTheory,
       });
       const finished = active;
+      clearInterval(accessCheckTimer); accessCheckTimer = null;
       active = null;
       await load();
       renderResult(finished, lastResult, answers);
@@ -879,7 +921,12 @@ RULES:
         saveLocalProgress();
         renderRunner(); startTimer(); return;
       }
-    } catch (error) { alert(error.message); }
+    } catch (error) {
+      if (error.status === 410) {
+        const quizId = active?.id || quiz?.id;
+        if (quizId) await handleUnavailableQuiz(quizId);
+      } else alert(error.message);
+    }
   }
   document.addEventListener("click", (event) => {
     const button = event.target.closest("[data-cloud]");
