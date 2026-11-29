@@ -298,18 +298,7 @@ Deno.serve(async (req: Request) => {
       return reply({ user: { id: authData.user.id, displayName, username, contactEmail, contactEmailVerified } });
     }
 
-    if (action === "update_contact_email") {
-      const contactEmail = String(body.contactEmail || "").trim().toLowerCase();
-      if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
-        return reply({ error: "Enter a valid email address or leave it blank." }, 400);
-      }
-      const { error } = await admin.from("profiles").update({ contact_email: contactEmail || null }).eq("id", authData.user.id);
-      if (error) return reply({ error: "Your contact email could not be updated." }, 400);
-      await admin.auth.admin.updateUserById(authData.user.id, {
-        user_metadata: { ...authData.user.user_metadata, contact_email: contactEmail || null },
-      });
-      return reply({ success: true, contactEmail: contactEmail || null });
-    }
+    if (action === "update_contact_email") return reply({ error: "Use the verified recovery email option in Settings." }, 400);
 
     if (action === "change_password") {
       if (password.length < 8 || password.length > 128) return reply({ error: "Your new password must be at least 8 characters." }, 400);
