@@ -235,9 +235,9 @@ Deno.serve(async (req: Request) => {
         conversationId = latest?.conversation_id || "";
       }
       if (!conversationId) return reply({ conversationId: null, messages: [] });
-      const { data, error } = await admin.from("ai_chat_messages").select("role,content,created_at,attachment_name,attachment_type").eq("user_id", userId).eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(100);
+      const { data, error } = await admin.from("ai_chat_messages").select("role,content,created_at,attachment_name,attachment_type").eq("user_id", userId).eq("conversation_id", conversationId).order("created_at", { ascending: false }).limit(100);
       if (error) return reply({ error: "Could not load your assistant history." }, 500);
-      return reply({ conversationId, messages: data || [] });
+      return reply({ conversationId, messages: (data || []).reverse() });
     }
 
     if (action === "ai_generate") {
