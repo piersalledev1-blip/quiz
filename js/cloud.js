@@ -530,7 +530,7 @@ RULES:
   async function extractAiWidgetDocumentText(file) {
     if (file.size > 10 * 1024 * 1024) throw new Error("That file is too large. Please upload a document under 10 MB.");
     const name = String(file.name || "document");
-    const isPdf = file.type === "application/pdf" || /\\.pdf$/i.test(name);
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(name);
     let text = "";
     if (isPdf) {
       aiWidgetActivity = "reading";
@@ -544,13 +544,13 @@ RULES:
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
         pages.push(content.items.map((item) => item.str || "").join(" "));
-        if (pages.join("\\n").length > 100000) break;
+        if (pages.join("\n").length > 100000) break;
       }
-      text = pages.join("\\n\\n");
+      text = pages.join("\n\n");
     } else {
       text = await file.text();
     }
-    text = String(text || "").replace(/\\u0000/g, "").trim();
+    text = String(text || "").replace(/\u0000/g, "").trim();
     if (!text) throw new Error(isPdf ? "I couldn’t find selectable text in that PDF. If it is a scanned document, upload a text-based PDF or paste the questions here." : "That file appears to be empty.");
     if (text.length > 100000) text = text.slice(0, 100000);
     return text;
@@ -560,7 +560,7 @@ RULES:
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || aiWidgetBusy) return;
-    const allowed = /\\.(txt|json|csv|md|pdf)$/i.test(file.name || "");
+    const allowed = /\.(txt|json|csv|md|pdf)$/i.test(file.name || "");
     if (!allowed) {
       aiWidgetMessages.push({ role: "assistant", content: "Please upload a TXT, PDF, JSON, CSV or Markdown document." });
       renderAiWidget();
