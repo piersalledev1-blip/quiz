@@ -1382,3 +1382,15 @@ body:has(.cloud-runner-page) #aiWidgetRoot { display: none; }
 .ai-chat-progress .ai-widget-thinking span {
   margin-left: 8px;
 }
+
+/* Refined AI widget proportions and document attachment contrast. */
+.ai-widget-panel{width:min(360px,calc(100vw - 28px));border-radius:14px}
+.ai-widget-header{padding:13px 14px;gap:10px}
+.ai-widget-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.ai-widget-brand>div{min-width:0}
+.ai-widget-header .assistant-face-header{width:36px;height:36px;flex:0 0 36px;margin:0}
+.ai-widget-header h2{line-height:1.15}
+.ai-widget-eyebrow{display:block;margin-bottom:3px}
+.ai-chat-attachment{background:var(--surface-raised);border-color:color-mix(in srgb,var(--accent) 28%,var(--line));box-shadow:0 2px 8px rgba(30,42,45,.06)}
+.ai-chat-attachment-icon{background:var(--accent);color:#fff}
+@media(max-width:520px){.ai-widget-panel{width:calc(100vw - 28px)}.ai-widget-header .assistant-face-header{width:34px;height:34px;flex-basis:34px}}
