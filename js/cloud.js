@@ -552,6 +552,12 @@ RULES:
       aiWidgetBusy = true;
     }
     renderAiWidget();
+    // Allocate and persist the conversation ID before the network request.
+    // If the first document review fails, a retry must still use the same
+    // server-side conversation so its saved attachment remains available.
+    if (!aiWidgetConversationId) aiWidgetConversationId = crypto.randomUUID();
+    const conversationUserId = (window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "unknown";
+    localStorage.setItem("assessment-ai-conversation:" + conversationUserId, aiWidgetConversationId);
     const jobId = crypto.randomUUID();
     let keepPolling = true;
     const progressPoll = (async () => {
@@ -571,7 +577,7 @@ RULES:
       const result = await api("ai_generate", {
         jobId,
         title: $("aiWidgetTitle")?.value?.trim() || "",
-        conversationId: aiWidgetConversationId || undefined,
+        conversationId: aiWidgetConversationId,
         messages: aiWidgetMessages.map(({ role, content }) => ({ role, content })),
         attachment: attachment ? { name: attachment.name, type: attachment.type, text: attachment.text } : undefined
       });
