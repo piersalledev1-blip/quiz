@@ -6,18 +6,14 @@
   const form = document.querySelector("#authForm");
   if (!gate || !form) return;
   let mode = "login";
-  const SESSION_KEYS = ["as_user","as_user_id","as_user_email","as_user_contact_email","as_user_username","as_access_token","as_refresh_token","as_token_expiry","as_session_last_activity"];
-  const SESSION_TIMEOUT_MS = 5 * 60 * 1000;
+  const SESSION_KEYS = ["as_user","as_user_id","as_user_email","as_user_contact_email","as_user_username","as_access_token","as_refresh_token","as_token_expiry"];
   const $ = (id) => document.getElementById(id);
   const sessionGet = (key) => sessionStorage.getItem(key);
   const sessionSet = (key, value) => sessionStorage.setItem(key, value);
   const sessionRemove = (key) => sessionStorage.removeItem(key);
-  const touchSession = () => { if (sessionGet("as_access_token")) sessionSet("as_session_last_activity", String(Date.now())); };
   window.assessmentSessionGet = sessionGet;
-  window.assessmentSessionTouch = touchSession;
   // Remove credentials left by older releases; quiz drafts and saved quiz data are not touched.
   ["as_user","as_user_id","as_user_email","as_user_contact_email","as_user_username","as_access_token","as_refresh_token","as_token_expiry"].forEach((key) => localStorage.removeItem(key));
-  ["click","keydown","pointerdown","touchstart"].forEach((eventName) => window.addEventListener(eventName, touchSession, { passive: true }));
   const message = (text, error = false) => {
     const el = $("authMessage");
     if (el) { el.textContent = text; el.classList.toggle("error", error); }
@@ -36,7 +32,6 @@
     sessionSet("as_access_token", session.access_token);
     sessionSet("as_refresh_token", session.refresh_token);
     sessionSet("as_token_expiry", String(session.expires_at || Math.floor(Date.now()/1000) + session.expires_in));
-    touchSession();
     return true;
   };
   const clearSession = () => SESSION_KEYS.forEach((key) => sessionRemove(key));
@@ -206,9 +201,6 @@
       return false;
     }
     try {
-      const lastActivity = Number(sessionGet("as_session_last_activity") || 0);
-      if (!lastActivity || Date.now() - lastActivity >= SESSION_TIMEOUT_MS) throw new Error("Session timed out");
-      touchSession();
       const expiry = Number(sessionGet("as_token_expiry") || 0);
       if (expiry < Math.floor(Date.now()/1000) + 60) {
         const session = await authRequest("token?grant_type=refresh_token", "POST", { refresh_token: refresh });
@@ -251,15 +243,6 @@
     return true;
   }
   renderAuthFields();
-  window.setInterval(() => {
-    const lastActivity = Number(sessionGet("as_session_last_activity") || 0);
-    if (sessionGet("as_access_token") && (!lastActivity || Date.now() - lastActivity >= SESSION_TIMEOUT_MS)) {
-      clearSession();
-      if (app) app.classList.add("hidden");
-      gate.classList.remove("hidden");
-      message("Your session timed out. Please sign in again.", true);
-    }
-  }, 30000);
   handleAuthRedirect().then((handled) => {
     if (!handled) validateSession().then((valid) => {
       if (valid) window.dispatchEvent(new Event("assessment:authenticated"));
