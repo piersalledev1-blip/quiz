@@ -533,7 +533,7 @@ RULES:
         jobId,
         title: $("aiWidgetTitle")?.value?.trim() || "",
         conversationId: aiWidgetConversationId || undefined,
-        messages: (() => { const outgoing = aiWidgetMessages.map(({ role, content }) => ({ role, content })); if (attachment && messageAlreadyAdded && outgoing.length) outgoing[outgoing.length - 1].content = ""; return outgoing; })(),
+        messages: aiWidgetMessages.map(({ role, content }) => ({ role, content })),
         attachment: attachment ? { name: attachment.name, type: attachment.type, text: attachment.text } : undefined
       });
       if (result.conversationId) {
@@ -570,6 +570,7 @@ RULES:
     if (file.size > 10 * 1024 * 1024) throw new Error("That file is too large. Please upload a document under 10 MB.");
     const name = String(file.name || "document");
     const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(name);
+    const isDocx = /\.docx$/i.test(name) || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     let text = "";
     if (isPdf) {
       aiWidgetActivity = "reading";
@@ -589,6 +590,14 @@ RULES:
         if (pages.join("\n").length > 100000) throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
       }
       text = pages.join("\n\n");
+    } else if (isDocx) {
+      aiWidgetActivity = "reading";
+      aiWidgetActivityText = "Extracting text from " + name + "…";
+      renderAiWidget();
+      const mammothModule = await import("https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm");
+      const mammoth = mammothModule.default || mammothModule;
+      const extracted = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      text = extracted.value || "";
     } else {
       aiWidgetActivity = "reading";
       aiWidgetActivityText = "Reading " + name + "…";
@@ -605,15 +614,15 @@ RULES:
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || aiWidgetBusy) return;
-    const allowed = /\.(txt|json|csv|md|pdf)$/i.test(file.name || "");
+    const allowed = /\.(txt|json|csv|md|pdf|docx)$/i.test(file.name || "");
     if (!allowed) {
-      aiWidgetMessages.push({ role: "assistant", content: "Please upload a TXT, PDF, JSON, CSV or Markdown document." });
+      aiWidgetMessages.push({ role: "assistant", content: "Please upload a TXT, PDF, DOCX, JSON, CSV or Markdown document." });
       renderAiWidget();
       return;
     }
-    const message = "";
+    const message = "Please review the uploaded document and explain what quiz you can create from it. Do not generate the quiz until I approve.";
     const attachment = { name: file.name, type: file.type || "Document", sizeLabel: Math.max(1, Math.round(file.size / 1024)) + " KB", status: "reading" };
-    aiWidgetMessages.push({ role: "user", content: "Document uploaded", attachment });
+    aiWidgetMessages.push({ role: "user", content: message, attachment });
     aiWidgetBusy = true;
     aiWidgetFaceState = "thinking";
     aiWidgetActivity = "reading";
