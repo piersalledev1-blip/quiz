@@ -306,7 +306,6 @@ Deno.serve(async (req: Request) => {
       const rawMessages = Array.isArray(body.messages) ? body.messages : [];
       const latest = rawMessages[rawMessages.length - 1];
       const userText = String(latest?.content || "").trim().slice(0, 20000);
-      if (!userText || latest?.role === "assistant") return reply({ error: "Write a request for the quiz assistant first." }, 400);
 
       const rawAttachment = body.attachment && typeof body.attachment === "object" ? body.attachment : null;
       const attachmentText = String(rawAttachment?.text || "").trim().slice(0, 100000);
@@ -315,6 +314,7 @@ Deno.serve(async (req: Request) => {
         type: String(rawAttachment?.type || "application/octet-stream").trim().slice(0, 120),
         text: attachmentText,
       } : null;
+      if ((!userText && !attachment) || latest?.role === "assistant") return reply({ error: attachment ? "The uploaded document could not be read." : "Write a request for the quiz assistant first." }, 400);
 
       try {
         // Build context from the server-side conversation history. This means
@@ -336,11 +336,11 @@ Deno.serve(async (req: Request) => {
         messages.push({
           role: "user",
           content: attachment
-            ? userText + "\n\nBEGIN UPLOADED DOCUMENT\nFilename: " + attachment.name + "\n" + attachment.text + "\nEND UPLOADED DOCUMENT"
+            ? (userText ? userText + "\n\n" : "") + "BEGIN UPLOADED DOCUMENT\nFilename: " + attachment.name + "\n" + attachment.text + "\nEND UPLOADED DOCUMENT"
             : userText,
         });
 
-        await recordChatMessage(admin, userId, conversationId, "user", userText, attachment);
+        await recordChatMessage(admin, userId, conversationId, "user", userText || (attachment ? "Document uploaded" : ""), attachment);
         const jobId = String(body.jobId || "");
         const updateJob = async (stage: string, provider = "") => {
           if (!jobId) return;
