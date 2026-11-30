@@ -453,6 +453,9 @@ RULES:
       html += '</div><form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><div class="ai-widget-compose-box"><textarea id="aiWidgetPrompt" rows="1" maxlength="6000" placeholder="Message your AI assistant…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><label class="ai-widget-upload" title="Attach question material"><span aria-hidden="true">＋</span><input id="aiWidgetFile" type="file" accept=".txt,.json,.csv,.md,.pdf,application/json,text/plain,text/csv,text/markdown,application/pdf" ' + (aiWidgetBusy ? "disabled" : "") + '></label><button class="ai-widget-send" type="submit" aria-label="Send message" ' + (aiWidgetBusy ? "disabled" : "") + '><span>↑</span></button></div><div class="ai-widget-compose-hint">Enter to send · Shift + Enter for a new line</div></form></section>';
     }
     root.innerHTML = html;
+    // Bind directly to the newly rendered form so submission is always intercepted,
+    // even when the widget is re-rendered during progress updates.
+    root.querySelector("#aiWidgetForm")?.addEventListener("submit", sendAiWidgetMessage);
     window.assistantFace?.refresh();
     window.assistantFace?.setState(aiWidgetBusy ? (aiWidgetActivity === "creating" ? "creating" : "thinking") : aiWidgetFaceState);
     document.body.classList.toggle("ai-widget-open", aiWidgetOpen);
@@ -1387,10 +1390,6 @@ RULES:
   document.addEventListener("submit", async (event) => {
     if (event.target.id === "cloudQuizForm") saveQuiz(event);
     if (event.target.id === "cloudAssistantForm") sendAssistantMessage(event);
-    if (event.target.id === "aiWidgetForm") {
-      event.preventDefault();
-      sendAiWidgetMessage(event);
-    }
   });
   document.addEventListener("input", (event) => {
     if (event.target.name === "cloudAnswer" && active && active.questions[current]?.type === "fillblank" && event.target.tagName === "INPUT") {
