@@ -658,6 +658,7 @@ RULES:
         let type = String(q.type || "").trim().toLowerCase().replace(/[\s_-]/g, "");
         if (["multiplechoice", "mcq", "objective", "multiplechoicequestion"].includes(type)) type = "obj";
         if (["true/false", "truefalse", "trueorfalse", "tf"].includes(type)) type = "truefalse";
+        if (["fillintheblank", "fillintheblanks", "fillblankquestion", "wordbank", "wordbankcompletion"].includes(type)) type = "fillblank";
         if (!["obj", "truefalse", "fillblank", "theory"].includes(type)) throw new Error("unsupported question type");
         const answerValue = pick(q, ["answer", "correct_answer", "correctAnswer", "correct answer", "correct_option", "correctOption"]);
         const explanation = String(pick(q, ["explanation", "reason", "solution"]) || "").trim();
