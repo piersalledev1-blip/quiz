@@ -408,7 +408,9 @@ RULES:
     if (aiWidgetOpen) {
       html += '<div class="ai-widget-scrim" data-ai-widget="close" aria-hidden="true"></div><section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-modal="true" aria-label="Assessment Studio AI quiz assistant"><header class="ai-widget-header"><div class="ai-widget-brand"><span class="assistant-face assistant-face-header" aria-hidden="true"></span><div><span class="ai-widget-eyebrow">ASSESSMENT STUDIO</span><h2>Quiz assistant</h2><p class="ai-widget-status-line ' + (aiWidgetBusy ? "is-busy" : "") + '"><i class="ai-widget-live-dot"></i><span>' + esc(aiWidgetStatusText()) + '</span></p></div></div><div class="ai-widget-header-actions"><button type="button" class="ai-widget-close" data-ai-widget="close" aria-label="Close quiz assistant">×</button></div></header><div class="ai-widget-messages" id="aiWidgetMessages" aria-live="polite" aria-relevant="additions text">';
       aiWidgetMessages.forEach((message) => {
-        html += '<article class="ai-chat-row ' + (message.role === "user" ? "is-user" : "is-assistant") + '">' + (message.role === "user" ? '<span class="ai-chat-avatar">You</span>' : '') + '<div class="ai-chat-bubble"><span class="ai-chat-name">' + (message.role === "user" ? "You" : "Assessment Studio AI") + '</span><p>' + esc(message.content) + '</p>' + (Array.isArray(message.sources) && message.sources.length ? '<div class="ai-chat-sources"><b>Sources</b>' + message.sources.filter((source) => source && (["http:","https:"].includes((() => { try { return new URL(String(source.url || "")).protocol; } catch (_error) { return ""; } })()))).slice(0, 8).map((source) => '<a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.title || source.url) + '</a>').join("") + '</div>' : '') + (message.searchSuggestionHtml ? '<iframe class="ai-chat-search-suggestion" title="Google Search suggestions" sandbox="allow-popups" referrerpolicy="no-referrer" srcdoc="' + esc(message.searchSuggestionHtml) + '"></iframe>' : '') + '</div></article>';
+        const attachment = message.attachment;
+        const attachmentCard = attachment ? '<div class="ai-chat-attachment"><span class="ai-chat-attachment-icon">▤</span><span class="ai-chat-attachment-meta"><b>' + esc(attachment.name || "Attached document") + '</b><small>' + esc(attachment.sizeLabel || attachment.type || "Document") + '</small></span><span class="ai-chat-attachment-state">' + (attachment.status === "reading" ? "Reading…" : "Attached") + '</span></div>' : '';
+        html += '<article class="ai-chat-row ' + (message.role === "user" ? "is-user" : "is-assistant") + '">' + (message.role === "user" ? '<span class="ai-chat-avatar">You</span>' : '') + '<div class="ai-chat-bubble"><span class="ai-chat-name">' + (message.role === "user" ? "You" : "Assessment Studio AI") + '</span>' + attachmentCard + '<p>' + esc(message.content) + '</p>' + (Array.isArray(message.sources) && message.sources.length ? '<div class="ai-chat-sources"><b>Sources</b>' + message.sources.filter((source) => source && (["http:","https:"].includes((() => { try { return new URL(String(source.url || "")).protocol; } catch (_error) { return ""; } })()))).slice(0, 8).map((source) => '<a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.title || source.url) + '</a>').join("") + '</div>' : '') + (message.searchSuggestionHtml ? '<iframe class="ai-chat-search-suggestion" title="Google Search suggestions" sandbox="allow-popups" referrerpolicy="no-referrer" srcdoc="' + esc(message.searchSuggestionHtml) + '"></iframe>' : '') + '</div></article>';
       });
       if (aiWidgetBusy) {
         const activityLabel = aiWidgetActivity === "creating" ? "Creating your quiz" : "Thinking through your request";
@@ -424,7 +426,7 @@ RULES:
         const theoryCount = aiWidgetQuiz.questions.length - objectiveCount;
         html += '<section class="ai-widget-draft"><div class="ai-widget-draft-top"><span class="ai-widget-draft-icon">✓</span><div><b>Your quiz is ready</b><small>Review the details before adding it to your dashboard.</small></div></div><label for="aiWidgetTitle">Quiz title</label><input id="aiWidgetTitle" maxlength="140" value="' + esc(aiWidgetQuiz.title) + '" placeholder="Give your quiz a name"><div class="ai-widget-draft-stats"><span><b>' + aiWidgetQuiz.questions.length + '</b> questions</span><span><b>' + aiWidgetDuration + ' min</b> per section</span>' + (objectiveCount ? '<span>' + objectiveCount + ' objective</span>' : '') + (theoryCount ? '<span>' + theoryCount + ' theory</span>' : '') + '</div><button class="ai-widget-create" type="button" data-ai-widget="save" ' + (aiWidgetBusy ? "disabled" : "") + '>Create quiz <span>→</span></button><button class="ai-widget-edit" type="button" data-ai-widget="change-time">Change time limit</button></section>';
       }
-      html += '</div><form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><div class="ai-widget-compose-box"><textarea id="aiWidgetPrompt" rows="1" maxlength="6000" placeholder="Message your AI assistant…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><label class="ai-widget-upload" title="Attach question material"><span aria-hidden="true">＋</span><input id="aiWidgetFile" type="file" accept=".txt,.json,.csv,.md,application/json,text/plain,text/csv,text/markdown" ' + (aiWidgetBusy ? "disabled" : "") + '></label><button class="ai-widget-send" type="submit" aria-label="Send message" ' + (aiWidgetBusy ? "disabled" : "") + '><span>↑</span></button></div><div class="ai-widget-compose-hint">Enter to send · Shift + Enter for a new line</div></form></section>';
+      html += '</div><form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><div class="ai-widget-compose-box"><textarea id="aiWidgetPrompt" rows="1" maxlength="6000" placeholder="Message your AI assistant…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><label class="ai-widget-upload" title="Attach question material"><span aria-hidden="true">＋</span><input id="aiWidgetFile" type="file" accept=".txt,.json,.csv,.md,.pdf,application/json,text/plain,text/csv,text/markdown,application/pdf" ' + (aiWidgetBusy ? "disabled" : "") + '></label><button class="ai-widget-send" type="submit" aria-label="Send message" ' + (aiWidgetBusy ? "disabled" : "") + '><span>↑</span></button></div><div class="ai-widget-compose-hint">Enter to send · Shift + Enter for a new line</div></form></section>';
     }
     root.innerHTML = html;
     window.assistantFace?.refresh();
@@ -467,7 +469,7 @@ RULES:
     try {
       const result = await api("list_ai_chat", { conversationId: aiWidgetConversationId || undefined });
       if (result.conversationId) { aiWidgetConversationId = result.conversationId; localStorage.setItem(storageKey, aiWidgetConversationId); }
-      if (Array.isArray(result.messages) && result.messages.length) aiWidgetMessages = result.messages.map((message) => ({ role: message.role === "assistant" ? "assistant" : "user", content: message.content }));
+      if (Array.isArray(result.messages) && result.messages.length) aiWidgetMessages = result.messages.map((message) => ({ role: message.role === "assistant" ? "assistant" : "user", content: message.content, attachment: message.attachment_name ? { name: message.attachment_name, type: message.attachment_type || "Document", status: "attached" } : null }));
       aiWidgetHistoryLoaded = true;
       renderAiWidget();
     } catch (_error) {
@@ -477,14 +479,22 @@ RULES:
       aiWidgetHistoryLoading = false;
     }
   }
-  async function requestAiWidget(message) {
-    if (!message || aiWidgetBusy) return;
-    aiWidgetFaceState = "thinking";
-    aiWidgetActivity = "thinking";
-    aiWidgetMessages.push({ role: "user", content: message });
-    aiWidgetBusy = true; renderAiWidget();
+  async function requestAiWidget(message, attachment = null, messageAlreadyAdded = false) {
+    if (!message || (aiWidgetBusy && !messageAlreadyAdded)) return;
+    if (!messageAlreadyAdded) aiWidgetMessages.push({ role: "user", content: message, attachment: attachment ? { name: attachment.name, type: attachment.type, status: "attached" } : null });
+    if (!aiWidgetBusy) {
+      aiWidgetFaceState = "thinking";
+      aiWidgetActivity = attachment ? "processing" : "thinking";
+      aiWidgetBusy = true;
+    }
+    renderAiWidget();
     try {
-      const result = await api("ai_generate", { title: $("aiWidgetTitle")?.value?.trim() || "", conversationId: aiWidgetConversationId || undefined, messages: aiWidgetMessages });
+      const result = await api("ai_generate", {
+        title: $("aiWidgetTitle")?.value?.trim() || "",
+        conversationId: aiWidgetConversationId || undefined,
+        messages: aiWidgetMessages.map(({ role, content }) => ({ role, content })),
+        attachment: attachment ? { name: attachment.name, type: attachment.type, text: attachment.text } : undefined
+      });
       if (result.conversationId) {
         aiWidgetConversationId = result.conversationId;
         localStorage.setItem("assessment-ai-conversation:" + (localStorage.getItem("as_user_id") || "unknown"), aiWidgetConversationId);
@@ -493,7 +503,6 @@ RULES:
         aiWidgetFaceState = "needsInfo";
         aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message) || "Tell me a little more about what you need.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
       } else if (result.message && !result.quiz) {
-        // A text-only reply is a completed response, not a successfully generated quiz.
         aiWidgetFaceState = "idle";
         aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message), sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
       } else {
@@ -503,24 +512,75 @@ RULES:
         aiWidgetDurationChosen = false;
         aiWidgetMessages.push({ role: "assistant", content: (result.searched ? "I researched the topic and prepared your quiz draft. Check the sources below. " : "") + "Choose a time limit below, then review the details before creating it.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
       }
-    } catch (error) { aiWidgetFaceState = "error"; aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t create that quiz yet. Try again." }); }
-    finally { aiWidgetBusy = false; aiWidgetActivity = "idle"; renderAiWidget(); }
+    } catch (_error) {
+      aiWidgetFaceState = "error";
+      aiWidgetMessages.push({ role: "assistant", content: "I couldn’t finish that just now. Your message is saved—please try again." });
+    } finally {
+      aiWidgetBusy = false;
+      aiWidgetActivity = "idle";
+      renderAiWidget();
+    }
   }
-  async function sendAiWidgetMessage(event) {
-    event.preventDefault();
-    const input = $("aiWidgetPrompt");
-    const message = (input?.value || "").trim();
-    if (!message || aiWidgetBusy) return;
-    await requestAiWidget(message);
+
+  async function extractAiWidgetDocumentText(file) {
+    if (file.size > 10 * 1024 * 1024) throw new Error("That file is too large. Please upload a document under 10 MB.");
+    const name = String(file.name || "document");
+    const isPdf = file.type === "application/pdf" || /\\.pdf$/i.test(name);
+    let text = "";
+    if (isPdf) {
+      aiWidgetActivity = "reading";
+      renderAiWidget();
+      const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+      const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+      if (pdf.numPages > 100) throw new Error("This PDF has more than 100 pages. Please split it into smaller documents.");
+      const pages = [];
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        pages.push(content.items.map((item) => item.str || "").join(" "));
+        if (pages.join("\\n").length > 100000) break;
+      }
+      text = pages.join("\\n\\n");
+    } else {
+      text = await file.text();
+    }
+    text = String(text || "").replace(/\\u0000/g, "").trim();
+    if (!text) throw new Error(isPdf ? "I couldn’t find selectable text in that PDF. If it is a scanned document, upload a text-based PDF or paste the questions here." : "That file appears to be empty.");
+    if (text.length > 100000) text = text.slice(0, 100000);
+    return text;
   }
+
   async function uploadAiWidgetQuestions(event) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || aiWidgetBusy) return;
-    window.assistantFace?.setState("attentive");
-    const content = (await file.text()).slice(0, 50000);
-    if (!content.trim()) return;
-    await requestAiWidget("Please turn this uploaded question material into a complete, accurate quiz for my dashboard. Preserve intended answers where clear, repair formatting, and ask me only if something essential is missing. File: " + file.name + "\n\n" + content);
+    const allowed = /\\.(txt|json|csv|md|pdf)$/i.test(file.name || "");
+    if (!allowed) {
+      aiWidgetMessages.push({ role: "assistant", content: "Please upload a TXT, PDF, JSON, CSV or Markdown document." });
+      renderAiWidget();
+      return;
+    }
+    const message = "Please turn the attached question material into a complete, accurate quiz for my dashboard. Preserve intended answers where clear, repair formatting, and ask me only if something essential is missing.";
+    const attachment = { name: file.name, type: file.type || "Document", sizeLabel: Math.max(1, Math.round(file.size / 1024)) + " KB", status: "reading" };
+    aiWidgetMessages.push({ role: "user", content: message, attachment });
+    aiWidgetBusy = true;
+    aiWidgetFaceState = "thinking";
+    aiWidgetActivity = "reading";
+    renderAiWidget();
+    try {
+      const extractedText = await extractAiWidgetDocumentText(file);
+      aiWidgetActivity = "processing";
+      attachment.status = "attached";
+      renderAiWidget();
+      await requestAiWidget(message, { name: file.name, type: file.type || "text/plain", text: extractedText }, true);
+    } catch (error) {
+      aiWidgetFaceState = "error";
+      aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t read that document. Please try another file." });
+      aiWidgetBusy = false;
+      aiWidgetActivity = "idle";
+      renderAiWidget();
+    }
   }
   async function saveAiWidgetQuiz() {
     if (!aiWidgetQuiz || !aiWidgetDurationChosen || aiWidgetBusy) return;
