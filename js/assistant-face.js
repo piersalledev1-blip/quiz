@@ -1,5 +1,5 @@
 (() => {
-  const STATES = new Set(["idle", "attentive", "listening", "thinking", "needsInfo", "success", "error", "asleep"]);
+  const STATES = new Set(["idle", "attentive", "listening", "thinking", "creating", "needsInfo", "success", "error", "asleep"]);
   const faces = new Set();
   const target = { x: 0, y: 0 };
   const gaze = { x: 0, y: 0 };
@@ -51,6 +51,7 @@
       attentive: "Assessment Studio AI is paying attention.",
       listening: "Assessment Studio AI is listening.",
       thinking: "Assessment Studio AI is thinking.",
+      creating: "Assessment Studio AI is creating your quiz.",
       needsInfo: "Assessment Studio AI needs a little more information.",
       success: "Assessment Studio AI has a quiz draft ready.",
       error: "Assessment Studio AI needs attention.",
@@ -234,7 +235,16 @@
         if (timestamp > nextGlance) chooseIdleGlance();
         neutralizeIdleGlance();
         if (state === "needsInfo") { target.x = 0; target.y = -0.55; }
-        if (state === "thinking" && !reducedMotion) target.x = Math.sin(timestamp / 1000) * 0.45;
+        if (state === "thinking" && !reducedMotion) {
+          // A deliberate, searching gaze while an actual AI request is pending.
+          target.x = Math.sin(timestamp / 760) * 0.42;
+          target.y = -0.24 + Math.sin(timestamp / 1150) * 0.12;
+        }
+        if (state === "creating" && !reducedMotion) {
+          // Focused downward glances while the quiz is being saved.
+          target.x = Math.sin(timestamp / 920) * 0.2;
+          target.y = 0.28 + Math.sin(timestamp / 680) * 0.08;
+        }
         if (state === "success") { target.x *= 0.88; target.y = -0.18; }
       }
     }
