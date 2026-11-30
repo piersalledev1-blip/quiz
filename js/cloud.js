@@ -83,7 +83,7 @@ RULES:
   let syncButtonProgress = 0;
   let serverClockOffsetMs = 0;
   function updateServerClock(serverNow) { const stamp = Date.parse(serverNow || ""); if (Number.isFinite(stamp)) serverClockOffsetMs = stamp - Date.now(); }
-  function draftPrefix() { return "assessment-progress:" + (localStorage.getItem("as_user_id") || "unknown") + ":"; }
+  function draftPrefix() { return "assessment-progress:" + ((window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "unknown") + ":"; }
   function draftKey(id) { return draftPrefix() + id; }
   function readProgressDraft(id) { try { return JSON.parse(localStorage.getItem(draftKey(id)) || "null"); } catch (_e) { return null; } }
   function writeProgressDraft(payload, baseRevision) {
@@ -392,7 +392,7 @@ RULES:
   let aiWidgetActivity = "idle";
   let aiWidgetActivityText = "";
   let aiWidgetHistoryLoading = false;
-  const aiLearnerDisplayName = String(localStorage.getItem("as_user") || "").trim();
+  const aiLearnerDisplayName = String((window.assessmentSessionGet ? window.assessmentSessionGet("as_user") : sessionStorage.getItem("as_user")) || "").trim();
   const aiWidgetWelcome = "Hello" + (aiLearnerDisplayName ? " " + aiLearnerDisplayName : "") + "! 👋 I’m your quiz-building partner. Tell me what you’re working on, and we’ll work through it together.";
   let aiWidgetMessages = [{ role: "assistant", content: aiWidgetWelcome }];
   let aiWidgetQuiz = null;
@@ -487,7 +487,7 @@ RULES:
   async function loadAiWidgetHistory(force = false) {
     if (aiWidgetHistoryLoading || (aiWidgetHistoryLoaded && !force) || !window.assessmentCloudRequest || aiWidgetBusy) return;
     aiWidgetHistoryLoading = true;
-    const userId = localStorage.getItem("as_user_id") || "unknown";
+    const userId = (window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "unknown";
     const storageKey = "assessment-ai-conversation:" + userId;
     aiWidgetConversationId = localStorage.getItem(storageKey) || "";
     try {
@@ -538,7 +538,7 @@ RULES:
       });
       if (result.conversationId) {
         aiWidgetConversationId = result.conversationId;
-        localStorage.setItem("assessment-ai-conversation:" + (localStorage.getItem("as_user_id") || "unknown"), aiWidgetConversationId);
+        localStorage.setItem("assessment-ai-conversation:" + ((window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "unknown"), aiWidgetConversationId);
       }
       if (result.needsInput) {
         aiWidgetFaceState = "needsInfo";
@@ -1461,7 +1461,7 @@ RULES:
         startedAt:active.started_at || new Date().toISOString()
       };
       writeProgressDraft(payload, active.progress_revision);
-      const token = localStorage.getItem("as_access_token");
+      const token = (window.assessmentSessionGet ? window.assessmentSessionGet("as_access_token") : sessionStorage.getItem("as_access_token"));
       const key = "sb_publishable_PLTDroAZJ0umLWZLUyzXyA_pAiMUQPg";
       try { fetch("https://pmltlbgaazgfkhgxsaxu.supabase.co/functions/v1/quiz", {
         method:"POST", keepalive:true, cache:"no-store", headers:{"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+token},

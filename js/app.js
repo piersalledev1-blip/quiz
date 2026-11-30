@@ -129,7 +129,7 @@ function applyBranding() {
 }
 
 /* ---------------- identity + state ---------------- */
-let user = localStorage.getItem("as_user") || "",
+let user = (window.assessmentSessionGet ? window.assessmentSessionGet("as_user") : sessionStorage.getItem("as_user")) || "",
   page = "dashboard",
   state = freshState();
 
@@ -301,7 +301,7 @@ function practiceExit() {
 
 /* ---------------- dashboard ---------------- */
 function dashboard() {
-  const displayName = localStorage.getItem("as_user") || "Student";
+  const displayName = (window.assessmentSessionGet ? window.assessmentSessionGet("as_user") : sessionStorage.getItem("as_user")) || "Student";
   const initial = esc((displayName.trim().charAt(0) || "S").toUpperCase());
   return '<div class="dashboard-page"><div class="dashboard-identity"><div class="user-avatar" aria-hidden="true">' + initial + '</div>' +
     header("Welcome, " + esc(displayName), "") +

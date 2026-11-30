@@ -6,7 +6,18 @@
   const form = document.querySelector("#authForm");
   if (!gate || !form) return;
   let mode = "login";
+  const SESSION_KEYS = ["as_user","as_user_id","as_user_email","as_user_contact_email","as_user_username","as_access_token","as_refresh_token","as_token_expiry","as_session_last_activity"];
+  const SESSION_TIMEOUT_MS = 5 * 60 * 1000;
   const $ = (id) => document.getElementById(id);
+  const sessionGet = (key) => sessionStorage.getItem(key);
+  const sessionSet = (key, value) => sessionStorage.setItem(key, value);
+  const sessionRemove = (key) => sessionStorage.removeItem(key);
+  const touchSession = () => { if (sessionGet("as_access_token")) sessionSet("as_session_last_activity", String(Date.now())); };
+  window.assessmentSessionGet = sessionGet;
+  window.assessmentSessionTouch = touchSession;
+  // Remove credentials left by older releases; quiz drafts and saved quiz data are not touched.
+  ["as_user","as_user_id","as_user_email","as_user_contact_email","as_user_username","as_access_token","as_refresh_token","as_token_expiry"].forEach((key) => localStorage.removeItem(key));
+  ["click","keydown","pointerdown","touchstart"].forEach((eventName) => window.addEventListener(eventName, touchSession, { passive: true }));
   const message = (text, error = false) => {
     const el = $("authMessage");
     if (el) { el.textContent = text; el.classList.toggle("error", error); }
@@ -17,17 +28,18 @@
   };
   const saveSession = (session, user) => {
     if (!session || !session.access_token || !session.refresh_token) return false;
-    localStorage.setItem("as_user", user?.user_metadata?.display_name || user?.email || "Student");
-    localStorage.setItem("as_user_id", user?.id || "");
-    if (user?.email && !user.email.endsWith("@accounts.assessment-studio.invalid")) localStorage.setItem("as_user_email", user.email);
-    if (user?.user_metadata?.contact_email) localStorage.setItem("as_user_contact_email", user.user_metadata.contact_email);
-    if (user?.user_metadata?.username) localStorage.setItem("as_user_username", user.user_metadata.username);
-    localStorage.setItem("as_access_token", session.access_token);
-    localStorage.setItem("as_refresh_token", session.refresh_token);
-    localStorage.setItem("as_token_expiry", String(session.expires_at || Math.floor(Date.now()/1000) + session.expires_in));
+    sessionSet("as_user", user?.user_metadata?.display_name || user?.email || "Student");
+    sessionSet("as_user_id", user?.id || "");
+    if (user?.email && !user.email.endsWith("@accounts.assessment-studio.invalid")) sessionSet("as_user_email", user.email);
+    if (user?.user_metadata?.contact_email) sessionSet("as_user_contact_email", user.user_metadata.contact_email);
+    if (user?.user_metadata?.username) sessionSet("as_user_username", user.user_metadata.username);
+    sessionSet("as_access_token", session.access_token);
+    sessionSet("as_refresh_token", session.refresh_token);
+    sessionSet("as_token_expiry", String(session.expires_at || Math.floor(Date.now()/1000) + session.expires_in));
+    touchSession();
     return true;
   };
-  const clearSession = () => ["as_user","as_user_id","as_user_email","as_user_contact_email","as_user_username","as_access_token","as_refresh_token","as_token_expiry"].forEach((k) => localStorage.removeItem(k));
+  const clearSession = () => SESSION_KEYS.forEach((key) => sessionRemove(key));
   async function authRequest(path, method, body, token) {
     const response = await fetch(PROJECT_URL + "/auth/v1/" + path, {
       method, cache: "no-store",
@@ -47,11 +59,11 @@
     });
     if (!response.ok) throw new Error("Signed in, but your profile could not be loaded. Please try again.");
     const result = await response.json();
-    if (result.user?.displayName) localStorage.setItem("as_user", result.user.displayName);
-    if (result.user?.id) localStorage.setItem("as_user_id", result.user.id);
-    if (result.user?.contactEmail) localStorage.setItem("as_user_contact_email", result.user.contactEmail);
-    else localStorage.removeItem("as_user_contact_email");
-    if (result.user?.username) localStorage.setItem("as_user_username", result.user.username);
+    if (result.user?.displayName) sessionSet("as_user", result.user.displayName);
+    if (result.user?.id) sessionSet("as_user_id", result.user.id);
+    if (result.user?.contactEmail) sessionSet("as_user_contact_email", result.user.contactEmail);
+    else sessionRemove("as_user_contact_email");
+    if (result.user?.username) sessionSet("as_user_username", result.user.username);
   }
   const showApp = () => location.reload();
   function renderResetPassword() {
@@ -69,7 +81,7 @@
       if (next.length < 8) return message("Use at least 8 characters.", true);
       setBusy(true); message("");
       try {
-        const token = localStorage.getItem("as_access_token");
+        const token = sessionGet("as_access_token");
         await authRequest("user", "PUT", { password: next }, token);
         message("Password updated. You can now sign in.");
         clearSession();
@@ -153,7 +165,7 @@
   }
   window.assessmentAuthRequest = authRequest;
   window.assessmentAccountRequest = async (action, payload = {}) => {
-    const token = localStorage.getItem("as_access_token");
+    const token = sessionGet("as_access_token");
     if (!token) throw new Error("Sign in to continue.");
     const response = await fetch(PROJECT_URL + "/functions/v1/account", {
       method: "POST", cache: "no-store",
@@ -165,7 +177,7 @@
     return result;
   };
   window.assessmentCloudRequest = async (action, payload = {}) => {
-    const token = localStorage.getItem("as_access_token");
+    const token = sessionGet("as_access_token");
     if (!token) throw new Error("Sign in to continue.");
     const response = await fetch(PROJECT_URL + "/functions/v1/quiz", {
       method: "POST", cache: "no-store",
@@ -178,7 +190,7 @@
   };
   const logout = document.querySelector("#logoutBtn");
   if (logout) logout.addEventListener("click", async () => {
-    const token = localStorage.getItem("as_access_token");
+    const token = sessionGet("as_access_token");
     if (token) {
       try { await fetch(PROJECT_URL + "/auth/v1/logout", { method: "POST", cache: "no-store",
         headers: { "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token } }); } catch (_error) {}
@@ -186,24 +198,27 @@
     clearSession(); location.reload();
   });
   async function validateSession() {
-    const refresh = localStorage.getItem("as_refresh_token");
-    let access = localStorage.getItem("as_access_token");
+    const refresh = sessionGet("as_refresh_token");
+    let access = sessionGet("as_access_token");
     if (!access || !refresh) {
       if (app) app.classList.add("hidden");
       gate.classList.remove("hidden");
       return false;
     }
     try {
-      const expiry = Number(localStorage.getItem("as_token_expiry") || 0);
+      const lastActivity = Number(sessionGet("as_session_last_activity") || 0);
+      if (!lastActivity || Date.now() - lastActivity >= SESSION_TIMEOUT_MS) throw new Error("Session timed out");
+      touchSession();
+      const expiry = Number(sessionGet("as_token_expiry") || 0);
       if (expiry < Math.floor(Date.now()/1000) + 60) {
         const session = await authRequest("token?grant_type=refresh_token", "POST", { refresh_token: refresh });
-        saveSession(session, { id: localStorage.getItem("as_user_id"), user_metadata: { display_name: localStorage.getItem("as_user") } });
+        saveSession(session, { id: sessionGet("as_user_id"), user_metadata: { display_name: sessionGet("as_user") } });
         access = session.access_token;
       }
       const current = await authRequest("user", "GET", null, access);
-      if (current.id !== localStorage.getItem("as_user_id")) throw new Error("Account mismatch");
-      if (current.email && !current.email.endsWith("@accounts.assessment-studio.invalid")) localStorage.setItem("as_user_email", current.email);
-      if (current.user_metadata?.contact_email) localStorage.setItem("as_user_contact_email", current.user_metadata.contact_email);
+      if (current.id !== sessionGet("as_user_id")) throw new Error("Account mismatch");
+      if (current.email && !current.email.endsWith("@accounts.assessment-studio.invalid")) sessionSet("as_user_email", current.email);
+      if (current.user_metadata?.contact_email) sessionSet("as_user_contact_email", current.user_metadata.contact_email);
       if (app) app.classList.remove("hidden");
       gate.classList.add("hidden");
       return true;
@@ -236,6 +251,15 @@
     return true;
   }
   renderAuthFields();
+  window.setInterval(() => {
+    const lastActivity = Number(sessionGet("as_session_last_activity") || 0);
+    if (sessionGet("as_access_token") && (!lastActivity || Date.now() - lastActivity >= SESSION_TIMEOUT_MS)) {
+      clearSession();
+      if (app) app.classList.add("hidden");
+      gate.classList.remove("hidden");
+      message("Your session timed out. Please sign in again.", true);
+    }
+  }, 30000);
   handleAuthRedirect().then((handled) => {
     if (!handled) validateSession().then((valid) => {
       if (valid) window.dispatchEvent(new Event("assessment:authenticated"));
