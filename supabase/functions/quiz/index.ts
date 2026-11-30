@@ -169,7 +169,12 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
   if (nimKey) {
     const configured = (Deno.env.get("NVIDIA_NIM_MODELS") || "").split(",").map((item) => item.trim()).filter(Boolean);
-    const models = [...new Set([Deno.env.get("NVIDIA_NIM_MODEL") || "meta/llama-3.1-70b-instruct", ...configured])];
+    const models = [...new Set([
+      Deno.env.get("NVIDIA_NIM_MODEL") || "meta/llama-3.1-70b-instruct",
+      "meta/llama-3.3-70b-instruct",
+      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+      ...configured
+    ])];
     for (let index = 0; index < models.length; index++) {
       const model = models[index];
       try {
@@ -191,7 +196,7 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   if (geminiKey) {
     try {
       await onProgress(nimKey ? "NVIDIA models unavailable · switching to Gemini" : "Sending request to Gemini", "Google Gemini");
-      await onProgress("Searching the web with Google Search grounding while Gemini prepares a response", "Google Gemini");
+      await onProgress("Checking whether current web research is needed (Google Search is available)", "Google Gemini");
       const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
       const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
