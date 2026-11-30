@@ -311,7 +311,7 @@ RULES:
     const host = $("content");
     if (!host) return;
     const title = assistantQuiz?.title || "";
-    let html = '<div class="cloud-page assistant-page"><button class="text-link" data-cloud="back">← Dashboard</button><div class="assistant-intro"><span class="assistant-kicker">ASSESSMENT STUDIO AI</span><h1>Build a quiz by talking it through</h1><p>Tell the assistant what you want. It remembers this conversation, asks only for missing details, and prepares a quiz for your dashboard.</p></div><div class="assistant-layout"><section class="card assistant-chat"><div class="assistant-chat-head"><div><span class="assistant-face assistant-face-header" aria-hidden="true"></span><h2>Quiz assistant</h2><p class="muted small">NVIDIA NIM first · Gemini next · OpenRouter fallback</p></div><button type="button" data-cloud="assistant-reset">New conversation</button></div><div class="assistant-messages" aria-live="polite">';
+    let html = '<div class="cloud-page assistant-page"><button class="text-link" data-cloud="back">← Dashboard</button><div class="assistant-intro"><span class="assistant-kicker">ASSESSMENT STUDIO AI</span><h1>Build a quiz by talking it through</h1><p>Tell the assistant what you want. It remembers this conversation, asks only for missing details, and prepares a quiz for your dashboard.</p></div><div class="assistant-layout"><section class="card assistant-chat"><div class="assistant-chat-head"><div><span class="assistant-face assistant-face-header" aria-hidden="true"></span><h2>Quiz assistant</h2><p class="muted small">Ask questions, share a topic, or upload study material.</p></div><button type="button" data-cloud="assistant-reset">New conversation</button></div><div class="assistant-messages" aria-live="polite">';
     if (!assistantMessages.length) html += '<div class="assistant-empty"><span>✦</span><p>Try “Create 10 maths questions on quadratic equations, OBJ only, medium difficulty.”</p></div>';
     assistantMessages.forEach((message) => { html += '<div class="assistant-message ' + message.role + '"><span>' + (message.role === "user" ? "You" : "Assistant") + '</span><p>' + esc(message.content) + '</p></div>'; });
     if (assistantBusy) html += '<div class="assistant-message assistant"><span>Assistant</span><p class="assistant-thinking">' + esc(assistantActivityText || "Understanding your request…") + '</p></div>';
@@ -504,8 +504,8 @@ RULES:
     }
   }
   async function requestAiWidget(message, attachment = null, messageAlreadyAdded = false) {
-    if (!message || (aiWidgetBusy && !messageAlreadyAdded)) return;
-    if (!messageAlreadyAdded) aiWidgetMessages.push({ role: "user", content: message, attachment: attachment ? { name: attachment.name, type: attachment.type, status: "attached" } : null });
+    if ((!message && !attachment) || (aiWidgetBusy && !messageAlreadyAdded)) return;
+    if (!messageAlreadyAdded) aiWidgetMessages.push({ role: "user", content: message || "Document uploaded", attachment: attachment ? { name: attachment.name, type: attachment.type, status: "attached" } : null });
     if (!aiWidgetBusy) {
       aiWidgetFaceState = "thinking";
       aiWidgetActivity = attachment ? "processing" : "thinking";
@@ -533,7 +533,7 @@ RULES:
         jobId,
         title: $("aiWidgetTitle")?.value?.trim() || "",
         conversationId: aiWidgetConversationId || undefined,
-        messages: aiWidgetMessages.map(({ role, content }) => ({ role, content })),
+        messages: (() => { const outgoing = aiWidgetMessages.map(({ role, content }) => ({ role, content })); if (attachment && messageAlreadyAdded && outgoing.length) outgoing[outgoing.length - 1].content = ""; return outgoing; })(),
         attachment: attachment ? { name: attachment.name, type: attachment.type, text: attachment.text } : undefined
       });
       if (result.conversationId) {
@@ -611,9 +611,9 @@ RULES:
       renderAiWidget();
       return;
     }
-    const message = "Please turn the attached question material into a complete, accurate quiz for my dashboard. Preserve intended answers where clear, repair formatting, and ask me only if something essential is missing.";
+    const message = "";
     const attachment = { name: file.name, type: file.type || "Document", sizeLabel: Math.max(1, Math.round(file.size / 1024)) + " KB", status: "reading" };
-    aiWidgetMessages.push({ role: "user", content: message, attachment });
+    aiWidgetMessages.push({ role: "user", content: "Document uploaded", attachment });
     aiWidgetBusy = true;
     aiWidgetFaceState = "thinking";
     aiWidgetActivity = "reading";
