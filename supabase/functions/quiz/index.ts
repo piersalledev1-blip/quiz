@@ -210,8 +210,9 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
       const grounding = data?.candidates?.[0]?.groundingMetadata || data?.candidates?.[0]?.grounding_metadata || {};
       const sources = Array.isArray(grounding.groundingChunks) ? grounding.groundingChunks.map((chunk: any) => chunk?.web).filter((web: any) => web?.uri && ["http:","https:"].includes((() => { try { return new URL(String(web.uri)).protocol; } catch { return ""; } })())).map((web: any) => ({ title: String(web.title || web.uri).slice(0, 300), url: String(web.uri) })).filter((source: any, index: number, all: any[]) => all.findIndex((item: any) => item.url === source.url) === index).slice(0, 8) : [];
       const searchQueries = Array.isArray(grounding.webSearchQueries) ? grounding.webSearchQueries.map((query: any) => String(query)).filter(Boolean).slice(0, 5) : [];
-      if (sources.length) await onProgress("Reviewing " + sources.length + " web sources returned by Google Search", "Google Gemini");
-      else await onProgress("Checking Gemini's generated response", "Google Gemini");
+      if (sources.length) await onProgress("Reading " + sources.length + " web pages returned by Google Search", "Google Gemini");
+      else if (searchQueries.length) await onProgress("Google Search was used · organising the returned research context", "Google Gemini");
+      else await onProgress("Gemini is preparing the response", "Google Gemini");
       return { ...providerResult("Google Gemini", JSON.parse(cleanJsonText(generatedText)), requestedTitle, messages), sources, searchQueries, searchSuggestionHtml: String(grounding.searchEntryPoint?.renderedContent || ""), searched: sources.length > 0 || searchQueries.length > 0 };
     } catch (error) { failures.push(error instanceof Error ? error.message : "Google Gemini failed"); }
   }
