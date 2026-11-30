@@ -1320,3 +1320,65 @@ body:has(.cloud-runner-page) #aiWidgetRoot { display: none; }
 .ai-chat-attachment-meta b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .ai-chat-attachment-meta small{color:var(--muted);font-size:10px}
 .ai-chat-attachment-state{flex:0 0 auto;color:var(--muted);font-size:10px;font-weight:700}
+
+
+/* AI quiz custom duration controls */
+.ai-widget-custom-time {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ai-widget-custom-time label {
+  display: grid;
+  gap: 5px;
+  min-width: 92px;
+  color: var(--muted, #64748b);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ai-widget-custom-time input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 10px;
+  border: 1px solid var(--border, #dbe2ea);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--text, #172033);
+  font: inherit;
+}
+.ai-widget-custom-time button {
+  min-height: 42px;
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary, #315efb);
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.cloud-fillblank-label {
+  display: block;
+  margin: 18px 0 8px;
+  color: var(--muted, #64748b);
+  font-size: 13px;
+  font-weight: 650;
+}
+.cloud-fillblank-input {
+  box-sizing: border-box;
+  display: block;
+  width: min(100%, 520px);
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid var(--border, #dbe2ea);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--text, #172033);
+  font: inherit;
+}
+.ai-chat-progress .ai-widget-thinking span {
+  margin-left: 8px;
+}
