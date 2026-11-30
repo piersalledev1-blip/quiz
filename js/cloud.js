@@ -1311,7 +1311,7 @@ RULES:
         const hasTheory = aiWidgetQuiz?.questions.some((q) => q.type === "theory");
         const maxMinutes = hasObjective && hasTheory ? 720 : 1440;
         if (!totalMinutes || totalMinutes > maxMinutes) {
-          aiWidgetActivityText = "Choose a duration between 1 minute and 24 hours.";
+          aiWidgetMessages.push({ role: "assistant", content: "Please choose a duration between 1 minute and " + (maxMinutes / 60) + " hours for each applicable section." });
           renderAiWidget(); return;
         }
         aiWidgetDuration = totalMinutes;
