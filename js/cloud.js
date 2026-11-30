@@ -493,7 +493,8 @@ RULES:
         aiWidgetFaceState = "needsInfo";
         aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message) || "Tell me a little more about what you need.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
       } else if (result.message && !result.quiz) {
-        aiWidgetFaceState = "success";
+        // A text-only reply is a completed response, not a successfully generated quiz.
+        aiWidgetFaceState = "idle";
         aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message), sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
       } else {
         aiWidgetFaceState = "success";
