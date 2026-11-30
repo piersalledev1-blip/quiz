@@ -269,7 +269,7 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
         console.warn("[quiz-ai] NVIDIA provider failed:", model, reason.slice(0, 400));
         // A retired model (410) or invalid key (401/403) is not worth retrying
         // against every configured model. Continue to the next provider instead.
-        if (/request failed \((?:401|403|410)\)/.test(reason)) break;
+        if (/request failed \((?:401|403)\)/.test(reason)) break;
         if (index < models.length - 1) await onProgress("Trying another available AI service…", "NVIDIA NIM");
       }
     }
