@@ -3,6 +3,8 @@
   const PUBLISHABLE_KEY = "sb_publishable_PLTDroAZJ0umLWZLUyzXyA_pAiMUQPg";
   const gate = document.querySelector("#authGate");
   const app = document.querySelector("#app");
+  const boot = document.querySelector("#appBoot");
+  const finishBoot = () => boot?.classList.add("hidden");
   const form = document.querySelector("#authForm");
   if (!gate || !form) return;
   let mode = "login";
@@ -197,6 +199,7 @@
     let access = sessionGet("as_access_token");
     if (!access || !refresh) {
       if (app) app.classList.add("hidden");
+      finishBoot();
       gate.classList.remove("hidden");
       return false;
     }
@@ -213,10 +216,12 @@
       if (current.user_metadata?.contact_email) sessionSet("as_user_contact_email", current.user_metadata.contact_email);
       if (app) app.classList.remove("hidden");
       gate.classList.add("hidden");
+      finishBoot();
       return true;
     } catch (_error) {
       clearSession();
       if (app) app.classList.add("hidden");
+      finishBoot();
       gate.classList.remove("hidden");
       message("Your session expired. Please sign in again.", true);
       return false;
@@ -233,6 +238,7 @@
     saveSession(session, user);
     history.replaceState(null, "", location.pathname + location.search);
     if (type === "recovery") {
+      finishBoot();
       gate.classList.remove("hidden");
       if (app) app.classList.add("hidden");
       renderResetPassword();
@@ -248,7 +254,7 @@
       if (valid) window.dispatchEvent(new Event("assessment:authenticated"));
     });
   }).catch((error) => {
-    clearSession(); gate.classList.remove("hidden"); if (app) app.classList.add("hidden");
+    clearSession(); finishBoot(); gate.classList.remove("hidden"); if (app) app.classList.add("hidden");
     message(error.message || "Could not verify the email link. Request a new one.", true);
   });
 })();
