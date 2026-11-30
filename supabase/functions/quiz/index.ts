@@ -166,6 +166,9 @@ function providerResult(provider: string, raw: unknown, requestedTitle: string, 
 }
 async function generateWithProviders(messages: ChatMessage[], requestedTitle: string, learnerName: string, onProgress: (stage: string, provider?: string) => Promise<void> = async () => {}) {
   const failures: string[] = [];
+  // Keep the complete provider chain below the Edge Function execution limit.
+  const providerBudgetEndsAt = Date.now() + 125000;
+  const remainingProviderBudget = () => Math.max(0, providerBudgetEndsAt - Date.now());
   const personalizedSystemPrompt = learnerName
     ? quizSystemPrompt + "\n\nLEARNER CONTEXT: The learner's preferred display name is \"" + learnerName.replace(/[\\\\"]/g, "") + "\". Address them naturally by this name when greeting them or when it feels conversational. Do not use their internal account ID or generated sign-in username. Do not repeat their name in every message."
     : quizSystemPrompt;
@@ -173,19 +176,15 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
   if (geminiKey) {
-    const configuredModel = Deno.env.get("GEMINI_MODEL") || "";
-    // The project secret previously pinned Gemini 2.5 Flash, which is blocked
-    // for new projects. Prefer current stable models and only then try a
-    // non-retired custom model supplied by the project owner.
-    const geminiModels = [...new Set([
-      "gemini-3.8-flash",
-      "gemini-3.5-flash-lite",
-      ...(configuredModel && !/^gemini-2\.5-flash(?:-lite)?$/i.test(configuredModel) ? [configuredModel] : [])
-    ])];
+    // Do not trust a stale GEMINI_MODEL secret: these are the two supported
+    // stable models used by the production fallback chain.
+    const geminiModels = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
     const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
     const hasDocumentContext = messages.some((message) => message.content.includes("[Uploaded document:") || message.content.includes("[Attached document:"));
     for (let index = 0; index < geminiModels.length; index++) {
       const model = geminiModels[index];
+      const timeoutMs = Math.min(40000, remainingProviderBudget());
+      if (timeoutMs < 5000) break;
       try {
         await onProgress("Preparing your response…", "Google Gemini");
         if (!hasDocumentContext) await onProgress("Checking the information needed for your request…", "Google Gemini");
@@ -204,7 +203,7 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(45000),
+          signal: AbortSignal.timeout(timeoutMs),
           body: JSON.stringify(requestBody)
         });
         const data = await response.json().catch(() => ({}));
@@ -249,15 +248,17 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
       "nvidia/nemotron-3.5-lightning-30b-a3b",
       ...(configuredPrimary ? [configuredPrimary] : []),
       ...configured
-    ])].slice(0, 3);
+    ])].slice(0, 2);
     for (let index = 0; index < models.length; index++) {
       const model = models[index];
+      const timeoutMs = Math.min(25000, remainingProviderBudget());
+      if (timeoutMs < 5000) break;
       try {
         await onProgress("Preparing your response…", "NVIDIA NIM");
         const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
           method: "POST",
           headers: { "Authorization": `Bearer ${nimKey}`, "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(35000),
+          signal: AbortSignal.timeout(timeoutMs),
           body: JSON.stringify({ model, temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: personalizedSystemPrompt }, ...messages] })
         });
         const result = providerResult("NVIDIA NIM · " + model, await readProviderResponse(response, "NVIDIA NIM"), requestedTitle, messages);
@@ -269,19 +270,20 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
         console.warn("[quiz-ai] NVIDIA provider failed:", model, reason.slice(0, 400));
         // A retired model (410) or invalid key (401/403) is not worth retrying
         // against every configured model. Continue to the next provider instead.
-        if (/request failed \((?:401|403)\)/.test(reason)) break;
+        if (/request failed \(401\)/.test(reason)) break;
         if (index < models.length - 1) await onProgress("Trying another available AI service…", "NVIDIA NIM");
       }
     }
   }
-  if (openRouterKey) {
+  if (openRouterKey && remainingProviderBudget() >= 5000) {
+    const timeoutMs = Math.min(20000, remainingProviderBudget());
     try {
       await onProgress("Preparing your response…", "OpenRouter");
       await onProgress("Working on your request…", "OpenRouter");
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: { "Authorization": `Bearer ${openRouterKey}`, "Content-Type": "application/json", "HTTP-Referer": Deno.env.get("OPENROUTER_SITE_URL") || "https://assessment-studio.pages.dev", "X-Title": "Assessment Studio" },
-        signal: AbortSignal.timeout(35000),
+        signal: AbortSignal.timeout(timeoutMs),
         body: JSON.stringify({ model: Deno.env.get("OPENROUTER_MODEL") || "openai/gpt-4o-mini", temperature: 0.2, max_tokens: 16384, response_format: { type: "json_object" }, messages: [{ role: "system", content: personalizedSystemPrompt }, ...messages] })
       });
       const result = providerResult("OpenRouter", await readProviderResponse(response, "OpenRouter"), requestedTitle, messages);
