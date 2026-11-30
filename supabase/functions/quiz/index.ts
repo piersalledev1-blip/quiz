@@ -141,8 +141,13 @@ function normalizeGeneratedQuiz(raw: unknown, requestedTitle: string) {
 }
 async function readProviderResponse(response: Response, provider: string) {
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(`${provider} request failed (${response.status}).`);
-  const text = provider.includes("Gemini") ? data?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("") : data?.choices?.[0]?.message?.content;
+  if (!response.ok) {
+    const detail = String(data?.error?.message || data?.message || data?.error || "provider rejected the request").slice(0, 360);
+    throw new Error(`${provider} request failed (${response.status}): ${detail}`);
+  }
+  const text = provider.includes("Gemini")
+    ? data?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("")
+    : data?.choices?.[0]?.message?.content;
   if (!text) throw new Error(`${provider} returned no content.`);
   return JSON.parse(cleanJsonText(text));
 }
@@ -169,12 +174,14 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
   if (nimKey) {
     const configured = (Deno.env.get("NVIDIA_NIM_MODELS") || "").split(",").map((item) => item.trim()).filter(Boolean);
+    const configuredPrimary = Deno.env.get("NVIDIA_NIM_MODEL") || "";
+    // Keep a current hosted NIM model first; old Llama/Nemotron endpoints in
+    // existing project secrets may already have been retired by NVIDIA.
     const models = [...new Set([
-      Deno.env.get("NVIDIA_NIM_MODEL") || "meta/llama-3.1-70b-instruct",
-      "meta/llama-3.3-70b-instruct",
-      "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      ...(configuredPrimary ? [configuredPrimary] : []),
       ...configured
-    ])];
+    ])].slice(0, 3);
     for (let index = 0; index < models.length; index++) {
       const model = models[index];
       try {
@@ -182,6 +189,7 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
         const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
           method: "POST",
           headers: { "Authorization": `Bearer ${nimKey}`, "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(35000),
           body: JSON.stringify({ model, temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: personalizedSystemPrompt }, ...messages] })
         });
         const result = providerResult("NVIDIA NIM · " + model, await readProviderResponse(response, "NVIDIA NIM"), requestedTitle, messages);
@@ -191,48 +199,79 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
         const reason = error instanceof Error ? error.message : "request failed";
         failures.push("NVIDIA " + model + ": " + reason);
         console.warn("[quiz-ai] NVIDIA provider failed:", model, reason.slice(0, 400));
-        if (index < models.length - 1) await onProgress("Still working on your request…", "NVIDIA NIM");
+        // A retired model (410) or invalid key (401/403) is not worth retrying
+        // against every configured model. Continue to the next provider instead.
+        if (/request failed \((?:401|403|410)\)/.test(reason)) break;
+        if (index < models.length - 1) await onProgress("Trying another available AI service…", "NVIDIA NIM");
       }
     }
   }
   if (geminiKey) {
-    try {
-      await onProgress("Preparing your response…", "Google Gemini");
-      await onProgress("Checking the information needed for your request…", "Google Gemini");
-      const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
-      const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
-      // Gemini 2.5 does not support Google Search grounding and JSON response mode
-      // in the same request. Uploaded-document reviews and approvals should use
-      // the supplied source text directly, with structured JSON output enabled.
-      const hasDocumentContext = messages.some((message) => message.content.includes("[Uploaded document:") || message.content.includes("[Attached document:"));
-      const requestBody = {
-        systemInstruction: { parts: [{ text: personalizedSystemPrompt }] },
-        contents,
-        ...(hasDocumentContext ? {} : { tools: [{ google_search: {} }] }),
-        generationConfig: {
-          temperature: 0.2,
-          ...(hasDocumentContext ? { responseMimeType: "application/json" } : {})
+    const configuredModel = Deno.env.get("GEMINI_MODEL") || "";
+    // The project secret previously pinned Gemini 2.5 Flash, which is blocked
+    // for new projects. Prefer current stable models and only then try a
+    // non-retired custom model supplied by the project owner.
+    const geminiModels = [...new Set([
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+      ...(configuredModel && !/^gemini-2\.5-flash(?:-lite)?$/i.test(configuredModel) ? [configuredModel] : [])
+    ])];
+    const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
+    const hasDocumentContext = messages.some((message) => message.content.includes("[Uploaded document:") || message.content.includes("[Attached document:"));
+    for (let index = 0; index < geminiModels.length; index++) {
+      const model = geminiModels[index];
+      try {
+        await onProgress("Preparing your response…", "Google Gemini");
+        if (!hasDocumentContext) await onProgress("Checking the information needed for your request…", "Google Gemini");
+        // Document jobs use their uploaded source directly and structured JSON.
+        // General questions retain Google Search grounding for current research.
+        const requestBody = {
+          systemInstruction: { parts: [{ text: personalizedSystemPrompt }] },
+          contents,
+          ...(hasDocumentContext ? {} : { tools: [{ google_search: {} }] }),
+          generationConfig: {
+            temperature: 0.2,
+            maxOutputTokens: 16384,
+            ...(hasDocumentContext ? { responseMimeType: "application/json" } : {})
+          }
+        };
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(45000),
+          body: JSON.stringify(requestBody)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const detail = String(data?.error?.message || "provider rejected the request").slice(0, 360);
+          throw new Error(`Google Gemini model ${model} failed (${response.status}): ${detail}`);
         }
-      };
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody)
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(`Google Gemini request failed (${response.status}): ${String(data?.error?.message || "provider rejected the request").slice(0, 300)}`);
-      const generatedText = data?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("");
-      if (!generatedText) throw new Error("Google Gemini returned no content.");
-      const grounding = data?.candidates?.[0]?.groundingMetadata || data?.candidates?.[0]?.grounding_metadata || {};
-      const sources = Array.isArray(grounding.groundingChunks) ? grounding.groundingChunks.map((chunk: any) => chunk?.web).filter((web: any) => web?.uri && ["http:","https:"].includes((() => { try { return new URL(String(web.uri)).protocol; } catch { return ""; } })())).map((web: any) => ({ title: String(web.title || web.uri).slice(0, 300), url: String(web.uri) })).filter((source: any, index: number, all: any[]) => all.findIndex((item: any) => item.url === source.url) === index).slice(0, 8) : [];
-      const searchQueries = Array.isArray(grounding.webSearchQueries) ? grounding.webSearchQueries.map((query: any) => String(query)).filter(Boolean).slice(0, 5) : [];
-      if (sources.length) await onProgress("Reviewing relevant information…", "Google Gemini");
-      else if (searchQueries.length) await onProgress("Organising the information…", "Google Gemini");
-      else await onProgress("Preparing your response…", "Google Gemini");
-      return { ...providerResult("Google Gemini", JSON.parse(cleanJsonText(generatedText)), requestedTitle, messages), sources, searchQueries, searchSuggestionHtml: String(grounding.searchEntryPoint?.renderedContent || ""), searched: sources.length > 0 || searchQueries.length > 0 };
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : "Google Gemini failed";
-      failures.push(reason);
-      console.warn("[quiz-ai] Google Gemini provider failed:", reason.slice(0, 400));
+        const generatedText = data?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("");
+        if (!generatedText) throw new Error(`Google Gemini model ${model} returned no content.`);
+        const grounding = data?.candidates?.[0]?.groundingMetadata || data?.candidates?.[0]?.grounding_metadata || {};
+        const sources = Array.isArray(grounding.groundingChunks)
+          ? grounding.groundingChunks.map((chunk: any) => chunk?.web)
+            .filter((web: any) => web?.uri && ["http:", "https:"].includes((() => { try { return new URL(String(web.uri)).protocol; } catch { return ""; } })()))
+            .map((web: any) => ({ title: String(web.title || web.uri).slice(0, 300), url: String(web.uri) }))
+            .filter((source: any, sourceIndex: number, all: any[]) => all.findIndex((item: any) => item.url === source.url) === sourceIndex)
+            .slice(0, 8)
+          : [];
+        const searchQueries = Array.isArray(grounding.webSearchQueries) ? grounding.webSearchQueries.map((query: any) => String(query)).filter(Boolean).slice(0, 5) : [];
+        if (sources.length) await onProgress("Reviewing relevant information…", "Google Gemini");
+        else await onProgress("Organising your response…", "Google Gemini");
+        return {
+          ...providerResult("Google Gemini · " + model, JSON.parse(cleanJsonText(generatedText)), requestedTitle, messages),
+          sources,
+          searchQueries,
+          searchSuggestionHtml: String(grounding.searchEntryPoint?.renderedContent || ""),
+          searched: sources.length > 0 || searchQueries.length > 0
+        };
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : "Google Gemini failed";
+        failures.push(reason);
+        console.warn("[quiz-ai] Google Gemini provider failed:", model, reason.slice(0, 400));
+        if (index < geminiModels.length - 1) await onProgress("Trying another available AI model…", "Google Gemini");
+      }
     }
   }
   if (openRouterKey) {
@@ -242,7 +281,8 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: { "Authorization": `Bearer ${openRouterKey}`, "Content-Type": "application/json", "HTTP-Referer": Deno.env.get("OPENROUTER_SITE_URL") || "https://assessment-studio.pages.dev", "X-Title": "Assessment Studio" },
-        body: JSON.stringify({ model: Deno.env.get("OPENROUTER_MODEL") || "openai/gpt-4o-mini", temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: personalizedSystemPrompt }, ...messages] })
+        signal: AbortSignal.timeout(35000),
+        body: JSON.stringify({ model: Deno.env.get("OPENROUTER_MODEL") || "openai/gpt-4o-mini", temperature: 0.2, max_tokens: 16384, response_format: { type: "json_object" }, messages: [{ role: "system", content: personalizedSystemPrompt }, ...messages] })
       });
       const result = providerResult("OpenRouter", await readProviderResponse(response, "OpenRouter"), requestedTitle, messages);
       await onProgress("Reviewing your response…", "OpenRouter");
@@ -254,7 +294,8 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
     }
   }
   if (!nimKey && !geminiKey && !openRouterKey) throw new Error("No AI provider is configured yet.");
-  throw new Error("All configured AI providers were unavailable. Please try again.");
+  console.error("[quiz-ai] provider chain exhausted", failures.slice(0, 8));
+  throw new Error("All configured AI providers failed. Check the provider-specific log entries for model availability, authentication, quota or billing errors.");
 }
 
 async function recordChatMessage(admin: any, userId: string, conversationId: string, role: "user" | "assistant", content: string, attachment?: { name: string; type: string; text: string } | null) {
@@ -377,8 +418,22 @@ Deno.serve(async (req: Request) => {
         await recordChatMessage(admin, userId, conversationId, "assistant", assistantText);
         return reply({ ...result, conversationId });
       } catch (error) {
+        const failureMessage = "I couldn’t complete the request because the AI service is temporarily unavailable. Your message and uploaded document are saved, so you do not need to upload them again.";
+        const failedJobId = String(body.jobId || "");
+        if (failedJobId) {
+          const { error: jobError } = await admin.from("ai_chat_jobs").upsert({
+            job_id: failedJobId,
+            user_id: userId,
+            stage: "AI service unavailable · request saved for retry",
+            provider: "Unavailable",
+            updated_at: new Date().toISOString()
+          }, { onConflict: "job_id" });
+          if (jobError) console.warn("[quiz-ai] failed to mark job as failed", jobError.message);
+        }
+        try { await recordChatMessage(admin, userId, conversationId, "assistant", failureMessage); }
+        catch (historyError) { console.warn("[quiz-ai] could not save failure notice", historyError); }
         console.error("[quiz-ai] generation failed", error);
-        return reply({ error: "I couldn’t finish that just now. Your message is saved—please try again." }, 503);
+        return reply({ error: failureMessage, code: "AI_PROVIDER_UNAVAILABLE", conversationId }, 503);
       }
     }
 
