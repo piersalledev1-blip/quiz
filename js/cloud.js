@@ -386,7 +386,12 @@ RULES:
     document.documentElement.style.setProperty("--ai-viewport-height", Math.max(240, height) + "px");
   }
   function aiWidgetStatusText() {
-    if (aiWidgetBusy) return aiWidgetActivity === "creating" ? "Creating your quiz…" : "AI is thinking…";
+    if (aiWidgetBusy) {
+      if (aiWidgetActivity === "creating") return "Creating your quiz…";
+      if (aiWidgetActivity === "reading") return "Reading your document…";
+      if (aiWidgetActivity === "processing") return "Working with your document…";
+      return "AI is thinking…";
+    }
     if (aiWidgetFaceState === "error") return "Something went wrong";
     if (aiWidgetFaceState === "needsInfo") return "Waiting for your reply";
     if (aiWidgetQuiz) return "Quiz draft ready";
@@ -413,7 +418,7 @@ RULES:
         html += '<article class="ai-chat-row ' + (message.role === "user" ? "is-user" : "is-assistant") + '">' + (message.role === "user" ? '<span class="ai-chat-avatar">You</span>' : '') + '<div class="ai-chat-bubble"><span class="ai-chat-name">' + (message.role === "user" ? "You" : "Assessment Studio AI") + '</span>' + attachmentCard + '<p>' + esc(message.content) + '</p>' + (Array.isArray(message.sources) && message.sources.length ? '<div class="ai-chat-sources"><b>Sources</b>' + message.sources.filter((source) => source && (["http:","https:"].includes((() => { try { return new URL(String(source.url || "")).protocol; } catch (_error) { return ""; } })()))).slice(0, 8).map((source) => '<a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.title || source.url) + '</a>').join("") + '</div>' : '') + (message.searchSuggestionHtml ? '<iframe class="ai-chat-search-suggestion" title="Google Search suggestions" sandbox="allow-popups" referrerpolicy="no-referrer" srcdoc="' + esc(message.searchSuggestionHtml) + '"></iframe>' : '') + '</div></article>';
       });
       if (aiWidgetBusy) {
-        const activityLabel = aiWidgetActivity === "creating" ? "Creating your quiz" : "Thinking through your request";
+        const activityLabel = aiWidgetActivity === "creating" ? "Creating your quiz" : aiWidgetActivity === "reading" ? "Reading your document" : aiWidgetActivity === "processing" ? "Working with your document" : "Thinking through your request";
         html += '<article class="ai-chat-row is-assistant"><div class="ai-chat-bubble ai-chat-progress"><span class="ai-chat-name">Assessment Studio AI</span><p class="ai-widget-thinking"><i></i><i></i><i></i><span>' + activityLabel + '…</span></p></div></article>';
       }
       if (aiWidgetQuiz && !aiWidgetDurationChosen) {
