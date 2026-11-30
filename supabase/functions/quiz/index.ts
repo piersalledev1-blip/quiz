@@ -204,7 +204,7 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
       // Gemini 2.5 does not support Google Search grounding and JSON response mode
       // in the same request. Uploaded-document reviews and approvals should use
       // the supplied source text directly, with structured JSON output enabled.
-      const hasDocumentContext = messages.some((message) => /\\[(?:Uploaded|Attached) document:/i.test(message.content));
+      const hasDocumentContext = messages.some((message) => message.content.includes("[Uploaded document:") || message.content.includes("[Attached document:"));
       const requestBody = {
         systemInstruction: { parts: [{ text: personalizedSystemPrompt }] },
         contents,
