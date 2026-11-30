@@ -1296,11 +1296,12 @@ body, body.dark{
 .ai-widget-status-line.is-busy { color:#5368a8; }
 .ai-widget-status-line.is-busy .ai-widget-live-dot { background:#5368a8; animation:aiStatusPulse 1.15s ease-in-out infinite; }
 .ai-widget-thinking { display:flex; align-items:center; gap:6px; color:#5368a8!important; font-weight:700; }
-.ai-widget-thinking i { display:inline-block; width:6px; height:6px; border-radius:50%; background:currentColor; animation:aiTyping .95s ease-in-out infinite; }
+.ai-widget-thinking i { display:inline-block; width:6px; height:6px; border-radius:50%; background:currentColor; animation:aiThinkingPulse .95s ease-in-out infinite; }
 .ai-widget-thinking i:nth-child(2) { animation-delay:.14s; }
 .ai-widget-thinking i:nth-child(3) { animation-delay:.28s; }
 .ai-chat-progress { border-color:#dce3f5; }
 @keyframes aiStatusPulse { 0%,100% { opacity:.55; transform:scale(.82); } 50% { opacity:1; transform:scale(1.22); } }
+@keyframes aiThinkingPulse { 0%,80%,100% { opacity:.45; transform:translateY(0); } 40% { opacity:1; transform:translateY(-3px); } }
 body:has(.cloud-runner-page) #aiWidgetRoot { display: none; }
 @media (max-width: 699px) {
   .assistant-face-launcher { width: 30px; height: 30px; }
