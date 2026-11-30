@@ -385,13 +385,28 @@ Deno.serve(async (req: Request) => {
         // Build context from the server-side conversation history. This means
         // uploaded document text survives refreshes and is not dependent on
         // the browser keeping the full transcript in memory.
-        const { data: previousRows, error: historyError } = await admin.from("ai_chat_messages")
-          .select("role,content,attachment_name,attachment_text")
-          .eq("user_id", userId).eq("conversation_id", conversationId)
-          .order("created_at", { ascending: false }).limit(19);
-        if (historyError) throw new Error("Could not load the previous conversation.");
+        const [recentHistory, latestAttachment] = await Promise.all([
+          admin.from("ai_chat_messages")
+            .select("id,role,content,attachment_name,attachment_text,created_at")
+            .eq("user_id", userId).eq("conversation_id", conversationId)
+            .order("created_at", { ascending: false }).limit(19),
+          // Keep the most recent uploaded document available even after a long
+          // discussion pushes its original message outside the recent-history window.
+          admin.from("ai_chat_messages")
+            .select("id,role,content,attachment_name,attachment_text,created_at")
+            .eq("user_id", userId).eq("conversation_id", conversationId)
+            .not("attachment_text", "is", null)
+            .order("created_at", { ascending: false }).limit(1).maybeSingle()
+        ]);
+        if (recentHistory.error || latestAttachment.error) throw new Error("Could not load the previous conversation.");
+        const historyById = new Map<string, any>();
+        for (const row of recentHistory.data || []) historyById.set(String(row.id), row);
+        if (latestAttachment.data) historyById.set(String(latestAttachment.data.id), latestAttachment.data);
+        const previousRows = Array.from(historyById.values()).sort((a, b) =>
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        );
 
-        const messages: ChatMessage[] = (previousRows || []).reverse().map((row: any) => ({
+        const messages: ChatMessage[] = previousRows.map((row: any) => ({
           role: row.role === "assistant" ? "assistant" : "user",
           content: row.attachment_text
             ? String(row.content || "") + "\n\n[Attached document: " + String(row.attachment_name || "document") + "]\n" + String(row.attachment_text).slice(0, 100000)
