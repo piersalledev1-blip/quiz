@@ -553,6 +553,7 @@ RULES:
     let text = "";
     if (isPdf) {
       aiWidgetActivity = "reading";
+      aiWidgetActivityText = "Opening " + name + "…";
       renderAiWidget();
       const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
       pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
@@ -560,6 +561,8 @@ RULES:
       if (pdf.numPages > 100) throw new Error("This PDF has more than 100 pages. Please split it into smaller documents.");
       const pages = [];
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        aiWidgetActivityText = "Reading page " + pageNumber + " of " + pdf.numPages + "…";
+        renderAiWidget();
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
         pages.push(content.items.map((item) => item.str || "").join(" "));
@@ -567,6 +570,9 @@ RULES:
       }
       text = pages.join("\n\n");
     } else {
+      aiWidgetActivity = "reading";
+      aiWidgetActivityText = "Reading " + name + "…";
+      renderAiWidget();
       text = await file.text();
     }
     text = String(text || "").replace(/\u0000/g, "").trim();
@@ -595,6 +601,7 @@ RULES:
     try {
       const extractedText = await extractAiWidgetDocumentText(file);
       aiWidgetActivity = "processing";
+      aiWidgetActivityText = "Document extracted · sending it for analysis…";
       attachment.status = "attached";
       renderAiWidget();
       await requestAiWidget(message, { name: file.name, type: file.type || "text/plain", text: extractedText }, true);
