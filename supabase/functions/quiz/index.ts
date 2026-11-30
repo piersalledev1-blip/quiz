@@ -85,7 +85,7 @@ function normalizeGeneratedQuiz(raw: unknown, requestedTitle: string) {
     if (!item || typeof item !== "object") throw new Error(`Question ${index + 1} is invalid.`);
     const q = item as Record<string, unknown>;
     const type = String(q.type || "").trim().toLowerCase().replace(/[\s_-]/g, "");
-    const normalizedType = type === "multiplechoice" || type === "mcq" || type === "objective" ? "obj" : type === "tf" || type === "truefalse" ? "truefalse" : type;
+    const normalizedType = type === "multiplechoice" || type === "mcq" || type === "objective" ? "obj" : type === "tf" || type === "truefalse" ? "truefalse" : ["fillintheblank", "fillintheblanks", "fillblankquestion", "wordbank", "wordbankcompletion"].includes(type) ? "fillblank" : type;
     if (!['obj', 'truefalse', 'fillblank', 'theory'].includes(normalizedType)) throw new Error(`Question ${index + 1} has an unsupported type.`);
     const question = String(q.question || q.prompt || "").trim();
     if (!question) throw new Error(`Question ${index + 1} is missing its text.`);
