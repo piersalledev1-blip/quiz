@@ -348,7 +348,7 @@ Deno.serve(async (req: Request) => {
         };
         await updateJob(attachment ? "Reading and analysing the uploaded document" : "Understanding your request");
         const result = await generateWithProviders(messages, String(body.title || "").trim(), learnerName, updateJob);
-        await updateJob(result.quiz ? "Checking quiz structure and answers" : "Preparing the response", result.provider || "");
+        await updateJob(result.quiz ? "Validating question formats and answer keys" : "Preparing the response", result.provider || "");
         const assistantText = result.needsInput ? result.message : result.quiz ? "I prepared a " + result.quiz.questions.length + "-question " + result.quiz.course + " quiz draft for you." : String(result.message || "I’m ready to help.");
         await recordChatMessage(admin, userId, conversationId, "assistant", assistantText);
         return reply({ ...result, conversationId });
