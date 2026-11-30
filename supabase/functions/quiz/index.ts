@@ -172,40 +172,6 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   const nimKey = Deno.env.get("NVIDIA_NIM_API_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
-  if (nimKey) {
-    const configured = (Deno.env.get("NVIDIA_NIM_MODELS") || "").split(",").map((item) => item.trim()).filter(Boolean);
-    const configuredPrimary = Deno.env.get("NVIDIA_NIM_MODEL") || "";
-    // Keep a current hosted NIM model first; old Llama/Nemotron endpoints in
-    // existing project secrets may already have been retired by NVIDIA.
-    const models = [...new Set([
-      "nvidia/nemotron-3.5-lightning-30b-a3b",
-      ...(configuredPrimary ? [configuredPrimary] : []),
-      ...configured
-    ])].slice(0, 3);
-    for (let index = 0; index < models.length; index++) {
-      const model = models[index];
-      try {
-        await onProgress("Preparing your response…", "NVIDIA NIM");
-        const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${nimKey}`, "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(35000),
-          body: JSON.stringify({ model, temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: personalizedSystemPrompt }, ...messages] })
-        });
-        const result = providerResult("NVIDIA NIM · " + model, await readProviderResponse(response, "NVIDIA NIM"), requestedTitle, messages);
-        await onProgress("Reviewing your response…", "NVIDIA NIM");
-        return result;
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : "request failed";
-        failures.push("NVIDIA " + model + ": " + reason);
-        console.warn("[quiz-ai] NVIDIA provider failed:", model, reason.slice(0, 400));
-        // A retired model (410) or invalid key (401/403) is not worth retrying
-        // against every configured model. Continue to the next provider instead.
-        if (/request failed \((?:401|403|410)\)/.test(reason)) break;
-        if (index < models.length - 1) await onProgress("Trying another available AI service…", "NVIDIA NIM");
-      }
-    }
-  }
   if (geminiKey) {
     const configuredModel = Deno.env.get("GEMINI_MODEL") || "";
     // The project secret previously pinned Gemini 2.5 Flash, which is blocked
@@ -271,6 +237,40 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
         failures.push(reason);
         console.warn("[quiz-ai] Google Gemini provider failed:", model, reason.slice(0, 400));
         if (index < geminiModels.length - 1) await onProgress("Trying another available AI model…", "Google Gemini");
+      }
+    }
+  }
+  if (nimKey) {
+    const configured = (Deno.env.get("NVIDIA_NIM_MODELS") || "").split(",").map((item) => item.trim()).filter(Boolean);
+    const configuredPrimary = Deno.env.get("NVIDIA_NIM_MODEL") || "";
+    // Keep a current hosted NIM model first; old Llama/Nemotron endpoints in
+    // existing project secrets may already have been retired by NVIDIA.
+    const models = [...new Set([
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      ...(configuredPrimary ? [configuredPrimary] : []),
+      ...configured
+    ])].slice(0, 3);
+    for (let index = 0; index < models.length; index++) {
+      const model = models[index];
+      try {
+        await onProgress("Preparing your response…", "NVIDIA NIM");
+        const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${nimKey}`, "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(35000),
+          body: JSON.stringify({ model, temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: personalizedSystemPrompt }, ...messages] })
+        });
+        const result = providerResult("NVIDIA NIM · " + model, await readProviderResponse(response, "NVIDIA NIM"), requestedTitle, messages);
+        await onProgress("Reviewing your response…", "NVIDIA NIM");
+        return result;
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : "request failed";
+        failures.push("NVIDIA " + model + ": " + reason);
+        console.warn("[quiz-ai] NVIDIA provider failed:", model, reason.slice(0, 400));
+        // A retired model (410) or invalid key (401/403) is not worth retrying
+        // against every configured model. Continue to the next provider instead.
+        if (/request failed \((?:401|403|410)\)/.test(reason)) break;
+        if (index < models.length - 1) await onProgress("Trying another available AI service…", "NVIDIA NIM");
       }
     }
   }
