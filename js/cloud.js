@@ -370,6 +370,7 @@ RULES:
   let aiWidgetOpen = false;
   let aiWidgetBusy = false;
   let aiWidgetActivity = "idle";
+  let aiWidgetActivityText = "";
   let aiWidgetHistoryLoading = false;
   const aiLearnerDisplayName = String(localStorage.getItem("as_user") || "").trim();
   const aiWidgetWelcome = "Hello" + (aiLearnerDisplayName ? " " + aiLearnerDisplayName : "") + "! 👋 I’m your quiz-building partner. Tell me what you’re working on, and we’ll work through it together.";
@@ -387,10 +388,7 @@ RULES:
   }
   function aiWidgetStatusText() {
     if (aiWidgetBusy) {
-      if (aiWidgetActivity === "creating") return "Creating your quiz…";
-      if (aiWidgetActivity === "reading") return "Reading your document…";
-      if (aiWidgetActivity === "processing") return "Working with your document…";
-      return "AI is thinking…";
+      return aiWidgetActivityText || (aiWidgetActivity === "creating" ? "Saving your quiz…" : aiWidgetActivity === "reading" ? "Reading your document…" : aiWidgetActivity === "processing" ? "Analysing your document…" : "Thinking…");
     }
     if (aiWidgetFaceState === "error") return "Something went wrong";
     if (aiWidgetFaceState === "needsInfo") return "Waiting for your reply";
@@ -418,13 +416,13 @@ RULES:
         html += '<article class="ai-chat-row ' + (message.role === "user" ? "is-user" : "is-assistant") + '">' + (message.role === "user" ? '<span class="ai-chat-avatar">You</span>' : '') + '<div class="ai-chat-bubble"><span class="ai-chat-name">' + (message.role === "user" ? "You" : "Assessment Studio AI") + '</span>' + attachmentCard + '<p>' + esc(message.content) + '</p>' + (Array.isArray(message.sources) && message.sources.length ? '<div class="ai-chat-sources"><b>Sources</b>' + message.sources.filter((source) => source && (["http:","https:"].includes((() => { try { return new URL(String(source.url || "")).protocol; } catch (_error) { return ""; } })()))).slice(0, 8).map((source) => '<a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.title || source.url) + '</a>').join("") + '</div>' : '') + (message.searchSuggestionHtml ? '<iframe class="ai-chat-search-suggestion" title="Google Search suggestions" sandbox="allow-popups" referrerpolicy="no-referrer" srcdoc="' + esc(message.searchSuggestionHtml) + '"></iframe>' : '') + '</div></article>';
       });
       if (aiWidgetBusy) {
-        const activityLabel = aiWidgetActivity === "creating" ? "Creating your quiz" : aiWidgetActivity === "reading" ? "Reading your document" : aiWidgetActivity === "processing" ? "Working with your document" : "Thinking through your request";
+        const activityLabel = aiWidgetStatusText();
         html += '<article class="ai-chat-row is-assistant"><div class="ai-chat-bubble ai-chat-progress"><span class="ai-chat-name">Assessment Studio AI</span><p class="ai-widget-thinking"><i></i><i></i><i></i><span>' + activityLabel + '…</span></p></div></article>';
       }
       if (aiWidgetQuiz && !aiWidgetDurationChosen) {
         const hasObjective = aiWidgetQuiz.questions.some((q) => q.type !== "theory");
         const hasTheory = aiWidgetQuiz.questions.some((q) => q.type === "theory");
-        html += '<section class="ai-widget-inline-choice"><div><b>⏱ Set the time limit</b><p>How many minutes should students get for each section?</p></div><div class="ai-widget-duration-options">' + [10,15,20,30,45,60].map((m) => '<button type="button" data-ai-widget="duration" data-minutes="' + m + '">' + m + ' min</button>').join("") + '</div><small>' + (hasObjective && hasTheory ? "This time limit applies separately to the objective and theory sections." : hasTheory ? "Time limit for the theory section." : "Time limit for the objective section.") + '</small></section>';
+        html += '<section class="ai-widget-inline-choice"><div><b>⏱ Set a custom time limit</b><p>Choose any duration up to 24 hours' + (hasObjective && hasTheory ? ' for each section.' : '.') + '</p></div><div class="ai-widget-custom-time"><label>Hours<input id="aiWidgetHours" type="number" min="0" max="24" step="1" value="' + Math.floor(aiWidgetDuration / 60) + '"></label><label>Minutes<input id="aiWidgetMinutes" type="number" min="0" max="59" step="1" value="' + (aiWidgetDuration % 60) + '"></label><button type="button" data-ai-widget="duration">Use this time</button></div><small>' + (hasObjective && hasTheory ? "The selected duration applies separately to objective and theory sections." : hasTheory ? "Time limit for the theory section." : "Time limit for the objective section.") + '</small></section>';
       }
       if (aiWidgetQuiz && aiWidgetDurationChosen) {
         const objectiveCount = aiWidgetQuiz.questions.filter((q) => q.type !== "theory").length;
@@ -493,8 +491,24 @@ RULES:
       aiWidgetBusy = true;
     }
     renderAiWidget();
+    const jobId = crypto.randomUUID();
+    let keepPolling = true;
+    const progressPoll = (async () => {
+      while (keepPolling) {
+        try {
+          const progress = await api("ai_job_status", { jobId });
+          const job = progress.job;
+          if (job?.stage && job.stage !== aiWidgetActivityText) {
+            aiWidgetActivityText = String(job.stage).slice(0, 180);
+            renderAiWidget();
+          }
+        } catch (_error) { /* Progress is supplemental; generation remains the source of truth. */ }
+        await new Promise((resolve) => setTimeout(resolve, 850));
+      }
+    })();
     try {
       const result = await api("ai_generate", {
+        jobId,
         title: $("aiWidgetTitle")?.value?.trim() || "",
         conversationId: aiWidgetConversationId || undefined,
         messages: aiWidgetMessages.map(({ role, content }) => ({ role, content })),
@@ -521,8 +535,11 @@ RULES:
       aiWidgetFaceState = "error";
       aiWidgetMessages.push({ role: "assistant", content: "I couldn’t finish that just now. Your message is saved—please try again." });
     } finally {
+      keepPolling = false;
+      await progressPoll;
       aiWidgetBusy = false;
       aiWidgetActivity = "idle";
+      aiWidgetActivityText = "";
       renderAiWidget();
     }
   }
@@ -638,7 +655,7 @@ RULES:
         let type = String(q.type || "").trim().toLowerCase().replace(/[\s_-]/g, "");
         if (["multiplechoice", "mcq", "objective", "multiplechoicequestion"].includes(type)) type = "obj";
         if (["true/false", "truefalse", "trueorfalse", "tf"].includes(type)) type = "truefalse";
-        if (!["obj", "truefalse", "theory"].includes(type)) throw new Error("unsupported question type");
+        if (!["obj", "truefalse", "fillblank", "theory"].includes(type)) throw new Error("unsupported question type");
         const answerValue = pick(q, ["answer", "correct_answer", "correctAnswer", "correct answer", "correct_option", "correctOption"]);
         const explanation = String(pick(q, ["explanation", "reason", "solution"]) || "").trim();
         const item = { number: index + 1, type, question: String(questionText).trim(), answer: answerValue, explanation };
@@ -674,6 +691,17 @@ RULES:
           const answer = typeof answerValue === "boolean" ? String(answerValue) : String(answerValue || "").trim().toLowerCase();
           item.answer = answer;
           if (!["true", "false"].includes(answer)) throw new Error("answer must be true or false");
+        } else if (type === "fillblank") {
+          const accepted = Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers : [answerValue];
+          const acceptedAnswers = [...new Set(accepted.map((value) => String(value ?? "").trim()).filter(Boolean))].slice(0, 10);
+          if (!acceptedAnswers.length) throw new Error("missing exact fill-in answer");
+          item.answer = acceptedAnswers[0];
+          item.acceptedAnswers = acceptedAnswers;
+          if (Array.isArray(q.options) && q.options.length) {
+            const options = [...new Set(q.options.map((value) => String(value).trim()).filter(Boolean))].slice(0, 26);
+            if (options.length < 2 || !options.some((value) => value.toLowerCase() === acceptedAnswers[0].toLowerCase())) throw new Error("invalid word-bank options");
+            item.options = options;
+          }
         } else {
           item.answer = String(pick(q, ["answer", "model_answer", "modelAnswer", "sample_answer", "sampleAnswer", "solution"]) || "").trim();
           if (!item.answer) throw new Error("missing model answer");
@@ -760,11 +788,18 @@ RULES:
     const sectionLabel = section === "theory" ? "Theory section" : "Objective section";
     let html = '<div class="cloud-page cloud-runner-page"><div class="cloud-runner-top"><button data-cloud="pause">← Save and exit</button><div><b>' + esc(active.title) + '</b><span class="cloud-timer-section">' + sectionLabel + '</span><span id="cloudTimer">' + fmtTime(remaining) + '</span></div><button class="sync-button is-synced" data-cloud="sync-now" aria-label="Progress synced">Synced</button></div>';
     html += '<div class="assessment-progress"><span style="width:' + ((current+1)/total*100) + '%"></span></div><p class="muted small">Question ' + (current+1) + ' of ' + total + ' · ' + answered + ' answered</p>';
-    html += '<article class="card cloud-question"><span class="status">' + esc(q.type === "theory" ? "Theory" : q.type === "truefalse" ? "True or false" : "Multiple choice") + '</span><h2>' + esc(q.question) + '</h2>';
+    html += '<article class="card cloud-question"><span class="status">' + esc(q.type === "theory" ? "Theory" : q.type === "truefalse" ? "True or false" : q.type === "fillblank" ? (Array.isArray(q.options) ? "Choose from the word bank" : "Fill in the blank") : "Multiple choice") + '</span><h2>' + esc(q.question) + '</h2>';
     if (q.type === "obj") {
       for (const [key,value] of Object.entries(q.options)) { const selected = answers[String(q.number)] === key; html += '<label class="cloud-option' + (selected ? ' selected' : '') + '"><input type="radio" name="cloudAnswer" value="' + esc(key) + '" ' + (selected ? "checked" : "") + '><span class="cloud-option-text"><b>' + esc(key) + '.</b> ' + esc(value) + '</span></label>'; }
     } else if (q.type === "truefalse") {
       for (const value of ["true","false"]) { const selected = answers[String(q.number)] === value; html += '<label class="cloud-option' + (selected ? ' selected' : '') + '"><input type="radio" name="cloudAnswer" value="' + value + '" ' + (selected ? "checked" : "") + '><span class="cloud-option-text">' + (value === "true" ? "True" : "False") + '</span></label>'; }
+    } else if (q.type === "fillblank") {
+      const given = answers[String(q.number)] || "";
+      if (Array.isArray(q.options) && q.options.length) {
+        html += '<label class="cloud-fillblank-label" for="cloudFillAnswer">Choose the missing word</label><select id="cloudFillAnswer" name="cloudAnswer" class="cloud-fillblank-input"><option value="">Choose an answer…</option>' + q.options.map((option) => '<option value="' + esc(option) + '" ' + (given === option ? "selected" : "") + '>' + esc(option) + '</option>').join("") + '</select>';
+      } else {
+        html += '<label class="cloud-fillblank-label" for="cloudFillAnswer">Your answer</label><input id="cloudFillAnswer" name="cloudAnswer" class="cloud-fillblank-input" type="text" autocomplete="off" value="' + esc(given) + '" placeholder="Type the missing answer…">';
+      }
     } else {
       html += '<p class="muted">Think through your answer or write it on paper. The model answer will be available after you submit.</p>';
     }
@@ -1258,9 +1293,16 @@ RULES:
       if (action === "close") { aiWidgetOpen = false; aiWidgetFaceState = "idle"; }
       if (action === "save") { saveAiWidgetQuiz().catch((error) => alert(error.message)); return; }
       if (action === "duration") {
-        aiWidgetDuration = Math.max(1, Math.min(1440, Number(widgetButton.dataset.minutes) || 30));
+        const hours = Math.max(0, Math.min(24, Math.floor(Number($("aiWidgetHours")?.value) || 0)));
+        const minutes = Math.max(0, Math.min(59, Math.floor(Number($("aiWidgetMinutes")?.value) || 0)));
+        const totalMinutes = hours * 60 + minutes;
+        if (!totalMinutes || totalMinutes > 1440) {
+          aiWidgetActivityText = "Choose a duration between 1 minute and 24 hours.";
+          renderAiWidget(); return;
+        }
+        aiWidgetDuration = totalMinutes;
         aiWidgetDurationChosen = true;
-        aiWidgetMessages.push({ role: "assistant", content: "Great — " + aiWidgetDuration + " minutes for each applicable section. Review the quiz below and press Create quiz when you’re happy with it." });
+        aiWidgetMessages.push({ role: "assistant", content: "Time limit set to " + (hours ? hours + " hour" + (hours === 1 ? "" : "s") : "") + (hours && minutes ? " " : "") + (minutes ? minutes + " minute" + (minutes === 1 ? "" : "s") : "") + " for each applicable section. Review the quiz and press Create quiz when you’re ready." });
         renderAiWidget(); return;
       }
       if (action === "change-time") { aiWidgetDurationChosen = false; renderAiWidget(); return; }
@@ -1288,6 +1330,10 @@ RULES:
 
   });
   document.addEventListener("input", (event) => {
+    if (event.target.name === "cloudAnswer" && active && active.questions[current]?.type === "fillblank" && event.target.tagName === "INPUT") {
+      answers[String(active.questions[current].number)] = event.target.value;
+      saveLocalProgress();
+    }
     if (event.target.id === "cloudJson" && pendingQuiz) {
       pendingQuiz = null;
       $("cloudTimerSetup")?.classList.add("hidden");
