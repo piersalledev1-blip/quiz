@@ -503,6 +503,24 @@ RULES:
       aiWidgetHistoryLoading = false;
     }
   }
+  function sendAiWidgetMessage(event) {
+    event.preventDefault();
+    const input = $("aiWidgetPrompt");
+    const message = String(input?.value || "").trim();
+    if (!message || aiWidgetBusy) return;
+    // Clear the composer before rendering; requestAiWidget immediately marks
+    // the conversation busy and preserves the current chat position.
+    if (input) input.value = "";
+    requestAiWidget(message).catch((error) => {
+      aiWidgetBusy = false;
+      aiWidgetActivity = "idle";
+      aiWidgetActivityText = "";
+      aiWidgetFaceState = "error";
+      aiWidgetMessages.push({ role: "assistant", content: error?.message || "I couldn’t send that message. Please try again." });
+      renderAiWidget();
+    });
+  }
+
   async function requestAiWidget(message, attachment = null, messageAlreadyAdded = false) {
     if ((!message && !attachment) || (aiWidgetBusy && !messageAlreadyAdded)) return;
     if (!messageAlreadyAdded) aiWidgetMessages.push({ role: "user", content: message || "Document uploaded", attachment: attachment ? { name: attachment.name, type: attachment.type, status: "attached" } : null });
@@ -1369,8 +1387,10 @@ RULES:
   document.addEventListener("submit", async (event) => {
     if (event.target.id === "cloudQuizForm") saveQuiz(event);
     if (event.target.id === "cloudAssistantForm") sendAssistantMessage(event);
-    if (event.target.id === "aiWidgetForm") sendAiWidgetMessage(event);
-
+    if (event.target.id === "aiWidgetForm") {
+      event.preventDefault();
+      sendAiWidgetMessage(event);
+    }
   });
   document.addEventListener("input", (event) => {
     if (event.target.name === "cloudAnswer" && active && active.questions[current]?.type === "fillblank" && event.target.tagName === "INPUT") {
