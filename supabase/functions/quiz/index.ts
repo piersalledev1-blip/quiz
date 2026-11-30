@@ -181,10 +181,16 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   throw new Error("All configured AI providers were unavailable. Please try again.");
 }
 
-async function recordChatMessage(admin: any, userId: string, conversationId: string, role: "user" | "assistant", content: string) {
+async function recordChatMessage(admin: any, userId: string, conversationId: string, role: "user" | "assistant", content: string, attachment?: { name: string; type: string; text: string } | null) {
   const text = String(content || "").trim().slice(0, 20000);
   if (!text) return;
-  const { error } = await admin.from("ai_chat_messages").insert({ user_id: userId, conversation_id: conversationId, role, content: text });
+  const row: Record<string, unknown> = { user_id: userId, conversation_id: conversationId, role, content: text };
+  if (role === "user" && attachment?.text) {
+    row.attachment_name = attachment.name.slice(0, 255);
+    row.attachment_type = attachment.type.slice(0, 120);
+    row.attachment_text = attachment.text.slice(0, 100000);
+  }
+  const { error } = await admin.from("ai_chat_messages").insert(row);
   if (error) throw new Error("Could not save assistant conversation history.");
 }
 
@@ -229,7 +235,7 @@ Deno.serve(async (req: Request) => {
         conversationId = latest?.conversation_id || "";
       }
       if (!conversationId) return reply({ conversationId: null, messages: [] });
-      const { data, error } = await admin.from("ai_chat_messages").select("role,content,created_at").eq("user_id", userId).eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(100);
+      const { data, error } = await admin.from("ai_chat_messages").select("role,content,created_at,attachment_name,attachment_type").eq("user_id", userId).eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(100);
       if (error) return reply({ error: "Could not load your assistant history." }, 500);
       return reply({ conversationId, messages: data || [] });
     }
@@ -237,17 +243,50 @@ Deno.serve(async (req: Request) => {
     if (action === "ai_generate") {
       const conversationId = String(body.conversationId || crypto.randomUUID());
       const rawMessages = Array.isArray(body.messages) ? body.messages : [];
-      const messages: ChatMessage[] = rawMessages.slice(-20).map((message: any) => ({ role: message?.role === "assistant" ? "assistant" : "user", content: String(message?.content || "").trim().slice(0, 20000) })).filter((message: ChatMessage) => message.content);
-      const lastUserMessage = messages[messages.length - 1];
-      if (!messages.length || !lastUserMessage || lastUserMessage.role !== "user") return reply({ error: "Write a request for the quiz assistant first." }, 400);
+      const latest = rawMessages[rawMessages.length - 1];
+      const userText = String(latest?.content || "").trim().slice(0, 20000);
+      if (!userText || latest?.role === "assistant") return reply({ error: "Write a request for the quiz assistant first." }, 400);
+
+      const rawAttachment = body.attachment && typeof body.attachment === "object" ? body.attachment : null;
+      const attachmentText = String(rawAttachment?.text || "").trim().slice(0, 100000);
+      const attachment = attachmentText ? {
+        name: String(rawAttachment?.name || "Uploaded document").trim().slice(0, 255),
+        type: String(rawAttachment?.type || "application/octet-stream").trim().slice(0, 120),
+        text: attachmentText,
+      } : null;
+
       try {
-        await recordChatMessage(admin, userId, conversationId, "user", lastUserMessage.content);
+        // Build context from the server-side conversation history. This means
+        // uploaded document text survives refreshes and is not dependent on
+        // the browser keeping the full transcript in memory.
+        const { data: previousRows, error: historyError } = await admin.from("ai_chat_messages")
+          .select("role,content,attachment_name,attachment_text")
+          .eq("user_id", userId).eq("conversation_id", conversationId)
+          .order("created_at", { ascending: false }).limit(19);
+        if (historyError) throw new Error("Could not load the previous conversation.");
+
+        const messages: ChatMessage[] = (previousRows || []).reverse().map((row: any) => ({
+          role: row.role === "assistant" ? "assistant" : "user",
+          content: row.attachment_text
+            ? String(row.content || "") + "\n\n[Attached document: " + String(row.attachment_name || "document") + "]\n" + String(row.attachment_text).slice(0, 100000)
+            : String(row.content || ""),
+        })).filter((message: ChatMessage) => message.content);
+
+        messages.push({
+          role: "user",
+          content: attachment
+            ? userText + "\n\n[Attached document: " + attachment.name + "]\n" + attachment.text
+            : userText,
+        });
+
+        await recordChatMessage(admin, userId, conversationId, "user", userText, attachment);
         const result = await generateWithProviders(messages, String(body.title || "").trim(), learnerName);
-        const assistantText = result.needsInput ? result.message : result.quiz ? "I prepared a " + result.quiz.questions.length + "-question " + result.quiz.course + " quiz draft for you." : "I’m ready to help.";
+        const assistantText = result.needsInput ? result.message : result.quiz ? "I prepared a " + result.quiz.questions.length + "-question " + result.quiz.course + " quiz draft for you." : String(result.message || "I’m ready to help.");
         await recordChatMessage(admin, userId, conversationId, "assistant", assistantText);
         return reply({ ...result, conversationId });
       } catch (error) {
-        return reply({ error: error instanceof Error ? error.message : "The AI assistant could not create a quiz." }, 503);
+        console.error("[quiz-ai] generation failed", error);
+        return reply({ error: "I couldn’t finish that just now. Your message is saved—please try again." }, 503);
       }
     }
 
