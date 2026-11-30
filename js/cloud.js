@@ -489,6 +489,7 @@ RULES:
     if (!aiWidgetBusy) {
       aiWidgetFaceState = "thinking";
       aiWidgetActivity = attachment ? "processing" : "thinking";
+      aiWidgetActivityText = attachment ? "Sending your document for analysis…" : "Understanding your request…";
       aiWidgetBusy = true;
     }
     renderAiWidget();
@@ -615,7 +616,7 @@ RULES:
     const theory = hasTheory ? aiWidgetDuration : 0;
     const title = $("aiWidgetTitle")?.value.trim() || aiWidgetQuiz.title;
     if (!title) return;
-    aiWidgetBusy = true; aiWidgetActivity = "creating"; aiWidgetFaceState = "creating"; renderAiWidget();
+    aiWidgetBusy = true; aiWidgetActivity = "creating"; aiWidgetActivityText = "Saving your quiz to the dashboard…"; aiWidgetFaceState = "creating"; renderAiWidget();
     try {
       const result = await api("create_quiz", { title, course: aiWidgetQuiz.course, tags: aiWidgetQuiz.tags, questions: aiWidgetQuiz.questions, objectiveTimeLimitMinutes: objective, theoryTimeLimitMinutes: theory });
       aiWidgetFaceState = "success";
@@ -623,7 +624,7 @@ RULES:
       aiWidgetQuiz = null; aiWidgetDurationChosen = false;
       await load();
     } catch (error) { aiWidgetFaceState = "error"; aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t save that quiz yet." }); }
-    finally { aiWidgetBusy = false; aiWidgetActivity = "idle"; renderAiWidget(); }
+    finally { aiWidgetBusy = false; aiWidgetActivity = "idle"; aiWidgetActivityText = ""; renderAiWidget(); }
   }
   function resetAiWidget() {
     aiWidgetMessages = [{ role: "assistant", content: "Hello" + (aiLearnerDisplayName ? " " + aiLearnerDisplayName : "") + "! 👋 What course or topic should we build a quiz around?" }];
