@@ -544,7 +544,7 @@ RULES:
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
         pages.push(content.items.map((item) => item.str || "").join(" "));
-        if (pages.join("\n").length > 100000) break;
+        if (pages.join("\n").length > 100000) throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
       }
       text = pages.join("\n\n");
     } else {
@@ -552,7 +552,7 @@ RULES:
     }
     text = String(text || "").replace(/\u0000/g, "").trim();
     if (!text) throw new Error(isPdf ? "I couldn’t find selectable text in that PDF. If it is a scanned document, upload a text-based PDF or paste the questions here." : "That file appears to be empty.");
-    if (text.length > 100000) text = text.slice(0, 100000);
+    if (text.length > 100000) throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
     return text;
   }
 
