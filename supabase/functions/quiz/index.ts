@@ -298,7 +298,7 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   throw new Error("All configured AI providers failed. Check the provider-specific log entries for model availability, authentication, quota or billing errors.");
 }
 
-async function recordChatMessage(admin: any, userId: string, conversationId: string, role: "user" | "assistant", content: string, attachment?: { name: string; type: string; text: string } | null) {
+async function recordChatMessage(admin: any, userId: string, conversationId: string, role: "user" | "assistant", content: string, attachment?: { name: string; type: string; text: string } | null, quizDraft?: unknown) {
   const text = String(content || "").trim().slice(0, 20000);
   if (!text && !(role === "user" && attachment?.text)) return;
   const row: Record<string, unknown> = { user_id: userId, conversation_id: conversationId, role, content: text };
@@ -307,6 +307,7 @@ async function recordChatMessage(admin: any, userId: string, conversationId: str
     row.attachment_type = attachment.type.slice(0, 120);
     row.attachment_text = attachment.text.slice(0, 100000);
   }
+  if (role === "assistant" && quizDraft && typeof quizDraft === "object") row.quiz_draft = quizDraft;
   const { error } = await admin.from("ai_chat_messages").insert(row);
   if (error) throw new Error("Could not save assistant conversation history.");
 }
@@ -352,7 +353,7 @@ Deno.serve(async (req: Request) => {
         conversationId = latest?.conversation_id || "";
       }
       if (!conversationId) return reply({ conversationId: null, messages: [] });
-      const { data, error } = await admin.from("ai_chat_messages").select("role,content,created_at,attachment_name,attachment_type").eq("user_id", userId).eq("conversation_id", conversationId).order("created_at", { ascending: false }).limit(100);
+      const { data, error } = await admin.from("ai_chat_messages").select("role,content,created_at,attachment_name,attachment_type,quiz_draft").eq("user_id", userId).eq("conversation_id", conversationId).order("created_at", { ascending: false }).limit(100);
       if (error) return reply({ error: "Could not load your assistant history." }, 500);
       return reply({ conversationId, messages: (data || []).reverse() });
     }
@@ -415,7 +416,7 @@ Deno.serve(async (req: Request) => {
         const result = await generateWithProviders(messages, String(body.title || "").trim(), learnerName, updateJob);
         await updateJob(result.quiz ? "Validating question formats and answer keys" : "Preparing the response", result.provider || "");
         const assistantText = result.needsInput ? result.message : result.quiz ? "I prepared a " + result.quiz.questions.length + "-question " + result.quiz.course + " quiz draft for you." : String(result.message || "I’m ready to help.");
-        await recordChatMessage(admin, userId, conversationId, "assistant", assistantText);
+        await recordChatMessage(admin, userId, conversationId, "assistant", assistantText, null, result.quiz || null);
         return reply({ ...result, conversationId });
       } catch (error) {
         const failureMessage = "I couldn’t complete the request because the AI service is temporarily unavailable. Your message and uploaded document are saved, so you do not need to upload them again.";
@@ -466,6 +467,30 @@ Deno.serve(async (req: Request) => {
       if (!source) return reply({ error: "Could not generate a unique sharing code. Try again." }, 500);
       const { data: copy, error: copyError } = await admin.from("user_quizzes").insert({ user_id: userId, source_quiz_id: source.id, title, course, tags, questions, time_limit_seconds: totalSeconds, remaining_seconds: objectiveSeconds || theorySeconds, objective_time_limit_seconds: objectiveSeconds, theory_time_limit_seconds: theorySeconds, remaining_objective_seconds: objectiveSeconds, remaining_theory_seconds: theorySeconds, current_section: firstSection }).select("*").single();
       if (copyError) { await admin.from("quizzes").delete().eq("id", source.id).eq("owner_id", userId); return reply({ error: "The quiz was not fully saved. Please try again." }, 500); }
+      const conversationId = String(body.conversationId || "");
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
+        const { data: latestDraft } = await admin.from("ai_chat_messages")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("conversation_id", conversationId)
+          .eq("role", "assistant")
+          .not("quiz_draft", "is", null)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (latestDraft) {
+          const { error: clearDraftError } = await admin.from("ai_chat_messages")
+            .update({ quiz_draft: null })
+            .eq("id", latestDraft.id)
+            .eq("user_id", userId);
+          if (clearDraftError) console.warn("[quiz-ai] saved quiz but could not clear its chat draft", clearDraftError.message);
+        }
+        try {
+          await recordChatMessage(admin, userId, conversationId, "assistant", "Your quiz has been created and added to your dashboard. Share code: " + source.share_code + ".");
+        } catch (historyError) {
+          console.warn("[quiz-ai] saved quiz but could not append the chat confirmation", historyError);
+        }
+      }
       return reply({ quiz: copy, shareCode: source.share_code }, 201);
     }
 
