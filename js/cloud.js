@@ -450,7 +450,7 @@ RULES:
         const theoryCount = aiWidgetQuiz.questions.length - objectiveCount;
         html += '<section class="ai-widget-draft"><div class="ai-widget-draft-top"><span class="ai-widget-draft-icon">✓</span><div><b>Your quiz is ready</b><small>Review the details before adding it to your dashboard.</small></div></div><label for="aiWidgetTitle">Quiz title</label><input id="aiWidgetTitle" maxlength="140" value="' + esc(aiWidgetQuiz.title) + '" placeholder="Give your quiz a name"><div class="ai-widget-draft-stats"><span><b>' + aiWidgetQuiz.questions.length + '</b> questions</span><span><b>' + aiWidgetDuration + ' min</b> per section</span>' + (objectiveCount ? '<span>' + objectiveCount + ' objective</span>' : '') + (theoryCount ? '<span>' + theoryCount + ' theory</span>' : '') + '</div><button class="ai-widget-create" type="button" data-ai-widget="save" ' + (aiWidgetBusy ? "disabled" : "") + '>Create quiz <span>→</span></button><button class="ai-widget-edit" type="button" data-ai-widget="change-time">Change time limit</button></section>';
       }
-      html += '</div><form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><div class="ai-widget-compose-box"><textarea id="aiWidgetPrompt" rows="1" maxlength="6000" placeholder="Message your AI assistant…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><label class="ai-widget-upload" title="Attach question material"><span aria-hidden="true">＋</span><input id="aiWidgetFile" type="file" accept=".txt,.json,.csv,.md,.pdf,application/json,text/plain,text/csv,text/markdown,application/pdf" ' + (aiWidgetBusy ? "disabled" : "") + '></label><button class="ai-widget-send" type="submit" aria-label="Send message" ' + (aiWidgetBusy ? "disabled" : "") + '><span>↑</span></button></div><div class="ai-widget-compose-hint">Enter to send · Shift + Enter for a new line</div></form></section>';
+      html += '</div><form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><div class="ai-widget-compose-box"><textarea id="aiWidgetPrompt" rows="1" maxlength="6000" placeholder="Message your AI assistant…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><label class="ai-widget-upload" title="Attach question material"><span aria-hidden="true">＋</span><input id="aiWidgetFile" type="file" accept=".txt,.json,.csv,.md,.pdf,.docx,application/json,text/plain,text/csv,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" ' + (aiWidgetBusy ? "disabled" : "") + '></label><button class="ai-widget-send" type="submit" aria-label="Send message" ' + (aiWidgetBusy ? "disabled" : "") + '><span>↑</span></button></div><div class="ai-widget-compose-hint">Enter to send · Shift + Enter for a new line</div></form></section>';
     }
     root.innerHTML = html;
     // Bind directly to the newly rendered form so submission is always intercepted,
@@ -574,9 +574,9 @@ RULES:
         aiWidgetDurationChosen = false;
         aiWidgetMessages.push({ role: "assistant", content: (result.searched ? "I researched the topic and prepared your quiz draft. Check the sources below. " : "") + "Choose a time limit below, then review the details before creating it.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
       }
-    } catch (_error) {
+    } catch (error) {
       aiWidgetFaceState = "error";
-      aiWidgetMessages.push({ role: "assistant", content: "I couldn’t finish that just now. Your message is saved—please try again." });
+      aiWidgetMessages.push({ role: "assistant", content: error?.message || "I couldn’t finish that just now. Your message is saved—please try again." });
     } finally {
       keepPolling = false;
       await progressPoll;
