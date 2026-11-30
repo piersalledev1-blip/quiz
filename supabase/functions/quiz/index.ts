@@ -178,25 +178,25 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
     for (let index = 0; index < models.length; index++) {
       const model = models[index];
       try {
-        await onProgress("Sending request to NVIDIA model " + model + " (" + (index + 1) + "/" + models.length + ")", "NVIDIA NIM");
+        await onProgress("Preparing your response…", "NVIDIA NIM");
         const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
           method: "POST",
           headers: { "Authorization": `Bearer ${nimKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({ model, temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: personalizedSystemPrompt }, ...messages] })
         });
         const result = providerResult("NVIDIA NIM · " + model, await readProviderResponse(response, "NVIDIA NIM"), requestedTitle, messages);
-        await onProgress("NVIDIA model " + model + " returned a response", "NVIDIA NIM");
+        await onProgress("Reviewing your response…", "NVIDIA NIM");
         return result;
       } catch (error) {
         failures.push("NVIDIA " + model + ": " + (error instanceof Error ? error.message : "request failed"));
-        if (index < models.length - 1) await onProgress("NVIDIA model failed · trying the next NVIDIA model", "NVIDIA NIM");
+        if (index < models.length - 1) await onProgress("Still working on your request…", "NVIDIA NIM");
       }
     }
   }
   if (geminiKey) {
     try {
-      await onProgress(nimKey ? "NVIDIA models unavailable · switching to Gemini" : "Sending request to Gemini", "Google Gemini");
-      await onProgress("Checking whether current web research is needed (Google Search is available)", "Google Gemini");
+      await onProgress("Preparing your response…", "Google Gemini");
+      await onProgress("Checking the information needed for your request…", "Google Gemini");
       const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
       const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
@@ -210,23 +210,23 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
       const grounding = data?.candidates?.[0]?.groundingMetadata || data?.candidates?.[0]?.grounding_metadata || {};
       const sources = Array.isArray(grounding.groundingChunks) ? grounding.groundingChunks.map((chunk: any) => chunk?.web).filter((web: any) => web?.uri && ["http:","https:"].includes((() => { try { return new URL(String(web.uri)).protocol; } catch { return ""; } })())).map((web: any) => ({ title: String(web.title || web.uri).slice(0, 300), url: String(web.uri) })).filter((source: any, index: number, all: any[]) => all.findIndex((item: any) => item.url === source.url) === index).slice(0, 8) : [];
       const searchQueries = Array.isArray(grounding.webSearchQueries) ? grounding.webSearchQueries.map((query: any) => String(query)).filter(Boolean).slice(0, 5) : [];
-      if (sources.length) await onProgress("Reading " + sources.length + " web pages returned by Google Search", "Google Gemini");
-      else if (searchQueries.length) await onProgress("Google Search was used · organising the returned research context", "Google Gemini");
-      else await onProgress("Gemini is preparing the response", "Google Gemini");
+      if (sources.length) await onProgress("Reviewing relevant information…", "Google Gemini");
+      else if (searchQueries.length) await onProgress("Organising the information…", "Google Gemini");
+      else await onProgress("Preparing your response…", "Google Gemini");
       return { ...providerResult("Google Gemini", JSON.parse(cleanJsonText(generatedText)), requestedTitle, messages), sources, searchQueries, searchSuggestionHtml: String(grounding.searchEntryPoint?.renderedContent || ""), searched: sources.length > 0 || searchQueries.length > 0 };
     } catch (error) { failures.push(error instanceof Error ? error.message : "Google Gemini failed"); }
   }
   if (openRouterKey) {
     try {
-      await onProgress("Earlier providers unavailable · switching to OpenRouter", "OpenRouter");
-      await onProgress("Sending request to OpenRouter", "OpenRouter");
+      await onProgress("Preparing your response…", "OpenRouter");
+      await onProgress("Working on your request…", "OpenRouter");
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: { "Authorization": `Bearer ${openRouterKey}`, "Content-Type": "application/json", "HTTP-Referer": Deno.env.get("OPENROUTER_SITE_URL") || "https://assessment-studio.pages.dev", "X-Title": "Assessment Studio" },
         body: JSON.stringify({ model: Deno.env.get("OPENROUTER_MODEL") || "openai/gpt-4o-mini", temperature: 0.2, response_format: { type: "json_object" }, messages: [{ role: "system", content: personalizedSystemPrompt }, ...messages] })
       });
       const result = providerResult("OpenRouter", await readProviderResponse(response, "OpenRouter"), requestedTitle, messages);
-      await onProgress("OpenRouter returned a response", "OpenRouter");
+      await onProgress("Reviewing your response…", "OpenRouter");
       return result;
     } catch (error) { failures.push(error instanceof Error ? error.message : "OpenRouter failed"); }
   }
