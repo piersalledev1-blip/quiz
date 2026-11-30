@@ -188,7 +188,9 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
         await onProgress("Reviewing your response…", "NVIDIA NIM");
         return result;
       } catch (error) {
-        failures.push("NVIDIA " + model + ": " + (error instanceof Error ? error.message : "request failed"));
+        const reason = error instanceof Error ? error.message : "request failed";
+        failures.push("NVIDIA " + model + ": " + reason);
+        console.warn("[quiz-ai] NVIDIA provider failed:", model, reason.slice(0, 400));
         if (index < models.length - 1) await onProgress("Still working on your request…", "NVIDIA NIM");
       }
     }
@@ -199,12 +201,25 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
       await onProgress("Checking the information needed for your request…", "Google Gemini");
       const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
       const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
+      // Gemini 2.5 does not support Google Search grounding and JSON response mode
+      // in the same request. Uploaded-document reviews and approvals should use
+      // the supplied source text directly, with structured JSON output enabled.
+      const hasDocumentContext = messages.some((message) => /\\[(?:Uploaded|Attached) document:/i.test(message.content));
+      const requestBody = {
+        systemInstruction: { parts: [{ text: personalizedSystemPrompt }] },
+        contents,
+        ...(hasDocumentContext ? {} : { tools: [{ google_search: {} }] }),
+        generationConfig: {
+          temperature: 0.2,
+          ...(hasDocumentContext ? { responseMimeType: "application/json" } : {})
+        }
+      };
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: personalizedSystemPrompt }] }, contents, tools: [{ google_search: {} }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } })
+        body: JSON.stringify(requestBody)
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(`Google Gemini request failed (${response.status}).`);
+      if (!response.ok) throw new Error(`Google Gemini request failed (${response.status}): ${String(data?.error?.message || "provider rejected the request").slice(0, 300)}`);
       const generatedText = data?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || "").join("");
       if (!generatedText) throw new Error("Google Gemini returned no content.");
       const grounding = data?.candidates?.[0]?.groundingMetadata || data?.candidates?.[0]?.grounding_metadata || {};
@@ -214,7 +229,11 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
       else if (searchQueries.length) await onProgress("Organising the information…", "Google Gemini");
       else await onProgress("Preparing your response…", "Google Gemini");
       return { ...providerResult("Google Gemini", JSON.parse(cleanJsonText(generatedText)), requestedTitle, messages), sources, searchQueries, searchSuggestionHtml: String(grounding.searchEntryPoint?.renderedContent || ""), searched: sources.length > 0 || searchQueries.length > 0 };
-    } catch (error) { failures.push(error instanceof Error ? error.message : "Google Gemini failed"); }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Google Gemini failed";
+      failures.push(reason);
+      console.warn("[quiz-ai] Google Gemini provider failed:", reason.slice(0, 400));
+    }
   }
   if (openRouterKey) {
     try {
@@ -228,7 +247,11 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
       const result = providerResult("OpenRouter", await readProviderResponse(response, "OpenRouter"), requestedTitle, messages);
       await onProgress("Reviewing your response…", "OpenRouter");
       return result;
-    } catch (error) { failures.push(error instanceof Error ? error.message : "OpenRouter failed"); }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "OpenRouter failed";
+      failures.push(reason);
+      console.warn("[quiz-ai] OpenRouter provider failed:", reason.slice(0, 400));
+    }
   }
   if (!nimKey && !geminiKey && !openRouterKey) throw new Error("No AI provider is configured yet.");
   throw new Error("All configured AI providers were unavailable. Please try again.");
