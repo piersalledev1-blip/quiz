@@ -24,12 +24,15 @@ Use this exact structure:
   "questions": [
     {"number":1,"type":"obj","question":"Question text","options":{"A":"Option A","B":"Option B","C":"Option C","D":"Option D"},"answer":"B","explanation":"One or two sentences explaining why B is correct."},
     {"number":2,"type":"truefalse","question":"Statement text","answer":"true","explanation":"One or two sentences explaining why."},
-    {"number":3,"type":"theory","question":"Theory question text","answer":"A clear model answer."}
+    {"number":3,"type":"fillblank","question":"DNA stands for _____.","answer":"Deoxyribonucleic acid","acceptedAnswers":["Deoxyribonucleic acid"]},
+    {"number":4,"type":"fillblank","question":"Choose the missing word: The cell's _____ controls its activities.","answer":"nucleus","options":["nucleus","membrane","cytoplasm"]},
+    {"number":5,"type":"theory","question":"Theory question text","answer":"A clear model answer."}
   ]
 }
 
 RULES:
-- The type must be exactly one of: obj, truefalse, theory.
+- The type must be exactly one of: obj, truefalse, fillblank, theory.
+- For fillblank, write the blank directly into the question using _____. Use answer for the exact correct text. Add acceptedAnswers only for legitimate equivalent answers. The checker ignores letter case and surrounding whitespace, but spelling must otherwise be exact. If learners should choose from a word bank, add an options array containing the choices and the correct answer.
 - Number every question sequentially, starting at 1.
 - The course field must name the course or subject understood from the conversation. The website supplies no course or topic form field, so include this metadata in the JSON.
 - Add up to 10 short topic tags in the tags array. If tags are not useful, use an empty array.
@@ -74,6 +77,7 @@ RULES:
   let pendingQuiz = null;
   let assistantMessages = [];
   let assistantBusy = false;
+  let assistantActivityText = "";
   let assistantQuiz = null;
   let syncInProgress = false;
   let syncButtonProgress = 0;
@@ -310,11 +314,11 @@ RULES:
     let html = '<div class="cloud-page assistant-page"><button class="text-link" data-cloud="back">← Dashboard</button><div class="assistant-intro"><span class="assistant-kicker">ASSESSMENT STUDIO AI</span><h1>Build a quiz by talking it through</h1><p>Tell the assistant what you want. It remembers this conversation, asks only for missing details, and prepares a quiz for your dashboard.</p></div><div class="assistant-layout"><section class="card assistant-chat"><div class="assistant-chat-head"><div><span class="assistant-face assistant-face-header" aria-hidden="true"></span><h2>Quiz assistant</h2><p class="muted small">NVIDIA NIM first · Gemini next · OpenRouter fallback</p></div><button type="button" data-cloud="assistant-reset">New conversation</button></div><div class="assistant-messages" aria-live="polite">';
     if (!assistantMessages.length) html += '<div class="assistant-empty"><span>✦</span><p>Try “Create 10 maths questions on quadratic equations, OBJ only, medium difficulty.”</p></div>';
     assistantMessages.forEach((message) => { html += '<div class="assistant-message ' + message.role + '"><span>' + (message.role === "user" ? "You" : "Assistant") + '</span><p>' + esc(message.content) + '</p></div>'; });
-    if (assistantBusy) html += '<div class="assistant-message assistant"><span>Assistant</span><p class="assistant-thinking">Thinking through the requirements…</p></div>';
+    if (assistantBusy) html += '<div class="assistant-message assistant"><span>Assistant</span><p class="assistant-thinking">' + esc(assistantActivityText || "Understanding your request…") + '</p></div>';
     html += '</div><form id="cloudAssistantForm" class="assistant-composer"><label class="sr-only" for="assistantPrompt">Message the quiz assistant</label><textarea id="assistantPrompt" rows="3" maxlength="6000" placeholder="Describe the quiz you want…" ' + (assistantBusy ? "disabled" : "") + '></textarea><div class="assistant-composer-foot"><span class="muted small">The course and topics come from the conversation.</span><button class="primary" type="submit" ' + (assistantBusy ? "disabled" : "") + '>' + (assistantBusy ? "Generating…" : "Send request") + '</button></div></form></section>';
     html += '<section class="card assistant-preview"><div class="assistant-preview-head"><span class="assistant-kicker">PREVIEW</span><h2>' + (assistantQuiz ? 'Your quiz draft' : 'Your draft will appear here') + '</h2></div>';
     if (!assistantQuiz) html += '<p class="muted">Once the requirements are clear, the assistant will show the course, topics and question mix here for review before anything is saved.</p>';
-    else { html += '<label for="cloudTitle">Quiz name</label><input id="cloudTitle" maxlength="140" value="' + esc(title) + '" placeholder="e.g. Introduction to Computing"><div class="assistant-quiz-meta"><span>' + esc(assistantQuiz.course) + '</span><span>' + assistantQuiz.questions.length + ' questions</span></div><div class="assistant-tag-list">' + assistantQuiz.tags.map((tag) => '<span>' + esc(tag) + '</span>').join('') + '</div><ol class="assistant-question-list">' + assistantQuiz.questions.slice(0, 5).map((q) => '<li><b>' + esc(q.type === 'obj' ? 'OBJ' : q.type === 'truefalse' ? 'T/F' : 'Theory') + '</b> ' + esc(q.question) + '</li>').join('') + (assistantQuiz.questions.length > 5 ? '<li class="muted">+' + (assistantQuiz.questions.length - 5) + ' more questions</li>' : '') + '</ol><p id="cloudFormMessage" class="cloud-message" role="status"></p><div id="cloudTimerSetup" class="assistant-timer-setup hidden" aria-live="polite"></div>'; }
+    else { html += '<label for="cloudTitle">Quiz name</label><input id="cloudTitle" maxlength="140" value="' + esc(title) + '" placeholder="e.g. Introduction to Computing"><div class="assistant-quiz-meta"><span>' + esc(assistantQuiz.course) + '</span><span>' + assistantQuiz.questions.length + ' questions</span></div><div class="assistant-tag-list">' + assistantQuiz.tags.map((tag) => '<span>' + esc(tag) + '</span>').join('') + '</div><ol class="assistant-question-list">' + assistantQuiz.questions.slice(0, 5).map((q) => '<li><b>' + esc(q.type === 'obj' ? 'OBJ' : q.type === 'truefalse' ? 'T/F' : q.type === 'fillblank' ? 'Fill in' : 'Theory') + '</b> ' + esc(q.question) + '</li>').join('') + (assistantQuiz.questions.length > 5 ? '<li class="muted">+' + (assistantQuiz.questions.length - 5) + ' more questions</li>' : '') + '</ol><p id="cloudFormMessage" class="cloud-message" role="status"></p><div id="cloudTimerSetup" class="assistant-timer-setup hidden" aria-live="polite"></div>'; }
     html += '</section></div><details class="assistant-manual"><summary>Use manual JSON instead</summary><form id="cloudQuizForm" class="card cloud-form"><p class="muted small">This fallback keeps the original import workflow available.</p><label for="cloudManualTitle">Quiz name</label><input id="cloudManualTitle" maxlength="140" placeholder="e.g. Introduction to Computing"><textarea id="cloudJson" rows="8" placeholder="Paste the AI-generated JSON here..."></textarea><input id="cloudFile" type="file" accept=".json,application/json"><p id="cloudManualMessage" class="cloud-message" role="status"></p><button class="primary" type="submit">Validate questions</button><div id="cloudManualTimerSetup" class="assistant-timer-setup hidden" aria-live="polite"></div></form></details></div>';
     host.innerHTML = html;
     window.assistantFace?.refresh();
@@ -337,9 +341,25 @@ RULES:
     const text = (input?.value || "").trim();
     if (!text || assistantBusy) return;
     assistantMessages.push({ role: "user", content: text });
-    assistantBusy = true; renderAssistant();
+    assistantBusy = true;
+    assistantActivityText = "Understanding your request…";
+    renderAssistant();
+    const jobId = crypto.randomUUID();
+    let keepPolling = true;
+    const progressPoll = (async () => {
+      while (keepPolling) {
+        try {
+          const progress = await api("ai_job_status", { jobId });
+          if (progress.job?.stage && progress.job.stage !== assistantActivityText) {
+            assistantActivityText = String(progress.job.stage).slice(0, 180);
+            renderAssistant();
+          }
+        } catch (_error) { /* Keep the response path independent from progress polling. */ }
+        await new Promise((resolve) => setTimeout(resolve, 850));
+      }
+    })();
     try {
-      const result = await api("ai_generate", { title: $("cloudTitle")?.value?.trim() || "", messages: assistantMessages });
+      const result = await api("ai_generate", { jobId, title: $("cloudTitle")?.value?.trim() || "", messages: assistantMessages });
       if (result.needsInput) {
         assistantMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, text) || "Tell me a little more about the quiz you want." });
         return;
@@ -353,7 +373,7 @@ RULES:
       pendingQuiz = { title: assistantQuiz.title, course: assistantQuiz.course, tags: assistantQuiz.tags, questions: assistantQuiz.questions, warnings: normalized.warnings || [] };
       assistantMessages.push({ role: "assistant", content: "Nice 😎 I prepared a " + assistantQuiz.questions.length + "-question " + assistantQuiz.course + " quiz tailored to your request. Review the draft, name it, and set the timer before saving it to your dashboard." });
     } catch (error) { assistantMessages.push({ role: "assistant", content: error.message || "I could not generate that quiz. Try again with a little more detail." }); }
-    finally { assistantBusy = false; renderAssistant(); }
+    finally { keepPolling = false; await progressPoll; assistantBusy = false; assistantActivityText = ""; renderAssistant(); }
   }
   function prepareTimerSetup() {
     const timerSetup = $("cloudTimerSetup");
