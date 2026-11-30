@@ -369,6 +369,8 @@ RULES:
   function addPage() { assistantMessages = [{ role: "assistant", content: "Hi! 👋 I can help you understand a topic, work through a question, or create a quiz for your course. What are you working on?" }]; assistantQuiz = null; pendingQuiz = null; renderAssistant(); }
   let aiWidgetOpen = false;
   let aiWidgetBusy = false;
+  let aiWidgetActivity = "idle";
+  let aiWidgetHistoryLoading = false;
   const aiLearnerDisplayName = String(localStorage.getItem("as_user") || "").trim();
   const aiWidgetWelcome = "Hello" + (aiLearnerDisplayName ? " " + aiLearnerDisplayName : "") + "! 👋 I’m your quiz-building partner. Tell me what you’re working on, and we’ll work through it together.";
   let aiWidgetMessages = [{ role: "assistant", content: aiWidgetWelcome }];
@@ -382,6 +384,13 @@ RULES:
     const viewport = window.visualViewport;
     const height = viewport ? viewport.height : window.innerHeight;
     document.documentElement.style.setProperty("--ai-viewport-height", Math.max(240, height) + "px");
+  }
+  function aiWidgetStatusText() {
+    if (aiWidgetBusy) return aiWidgetActivity === "creating" ? "Creating your quiz…" : "AI is thinking…";
+    if (aiWidgetFaceState === "error") return "Something went wrong";
+    if (aiWidgetFaceState === "needsInfo") return "Waiting for your reply";
+    if (aiWidgetQuiz) return "Quiz draft ready";
+    return "Ready when you are";
   }
   function renderAiWidget() {
     syncAiWidgetViewport();
@@ -397,11 +406,14 @@ RULES:
       : null;
     let html = '<button class="ai-widget-launcher" type="button" data-ai-widget="toggle" aria-label="Assessment Studio AI" aria-expanded="' + (aiWidgetOpen ? "true" : "false") + '" aria-controls="aiWidgetPanel"><span class="assistant-face assistant-face-launcher" aria-hidden="true"></span><span class="ai-widget-launcher-label">Talk to AI</span></button><span class="assistant-face-status" aria-live="polite" aria-atomic="true"></span>';
     if (aiWidgetOpen) {
-      html += '<div class="ai-widget-scrim" data-ai-widget="close" aria-hidden="true"></div><section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-modal="true" aria-label="Assessment Studio AI quiz assistant"><header class="ai-widget-header"><div class="ai-widget-brand"><span class="assistant-face assistant-face-header" aria-hidden="true"></span><div><span class="ai-widget-eyebrow">ASSESSMENT STUDIO</span><h2>Quiz assistant</h2><p><i class="ai-widget-live-dot"></i> Here to help you build a great quiz</p></div></div><div class="ai-widget-header-actions"><button type="button" class="ai-widget-close" data-ai-widget="close" aria-label="Close quiz assistant">×</button></div></header><div class="ai-widget-messages" id="aiWidgetMessages" aria-live="polite" aria-relevant="additions text">';
+      html += '<div class="ai-widget-scrim" data-ai-widget="close" aria-hidden="true"></div><section id="aiWidgetPanel" class="ai-widget-panel" role="dialog" aria-modal="true" aria-label="Assessment Studio AI quiz assistant"><header class="ai-widget-header"><div class="ai-widget-brand"><span class="assistant-face assistant-face-header" aria-hidden="true"></span><div><span class="ai-widget-eyebrow">ASSESSMENT STUDIO</span><h2>Quiz assistant</h2><p class="ai-widget-status-line ' + (aiWidgetBusy ? "is-busy" : "") + '"><i class="ai-widget-live-dot"></i><span>' + esc(aiWidgetStatusText()) + '</span></p></div></div><div class="ai-widget-header-actions"><button type="button" class="ai-widget-close" data-ai-widget="close" aria-label="Close quiz assistant">×</button></div></header><div class="ai-widget-messages" id="aiWidgetMessages" aria-live="polite" aria-relevant="additions text">';
       aiWidgetMessages.forEach((message) => {
         html += '<article class="ai-chat-row ' + (message.role === "user" ? "is-user" : "is-assistant") + '">' + (message.role === "user" ? '<span class="ai-chat-avatar">You</span>' : '') + '<div class="ai-chat-bubble"><span class="ai-chat-name">' + (message.role === "user" ? "You" : "Assessment Studio AI") + '</span><p>' + esc(message.content) + '</p>' + (Array.isArray(message.sources) && message.sources.length ? '<div class="ai-chat-sources"><b>Sources</b>' + message.sources.filter((source) => source && (["http:","https:"].includes((() => { try { return new URL(String(source.url || "")).protocol; } catch (_error) { return ""; } })()))).slice(0, 8).map((source) => '<a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.title || source.url) + '</a>').join("") + '</div>' : '') + (message.searchSuggestionHtml ? '<iframe class="ai-chat-search-suggestion" title="Google Search suggestions" sandbox="allow-popups" referrerpolicy="no-referrer" srcdoc="' + esc(message.searchSuggestionHtml) + '"></iframe>' : '') + '</div></article>';
       });
-      if (aiWidgetBusy) html += '<article class="ai-chat-row is-assistant"><div class="ai-chat-bubble"><span class="ai-chat-name">Assessment Studio AI</span><p class="ai-widget-thinking"><i></i><i></i><i></i> Thinking</p></div></article>';
+      if (aiWidgetBusy) {
+        const activityLabel = aiWidgetActivity === "creating" ? "Creating your quiz" : "Thinking through your request";
+        html += '<article class="ai-chat-row is-assistant"><div class="ai-chat-bubble ai-chat-progress"><span class="ai-chat-name">Assessment Studio AI</span><p class="ai-widget-thinking"><i></i><i></i><i></i><span>' + activityLabel + '…</span></p></div></article>';
+      }
       if (aiWidgetQuiz && !aiWidgetDurationChosen) {
         const hasObjective = aiWidgetQuiz.questions.some((q) => q.type !== "theory");
         const hasTheory = aiWidgetQuiz.questions.some((q) => q.type === "theory");
@@ -416,7 +428,7 @@ RULES:
     }
     root.innerHTML = html;
     window.assistantFace?.refresh();
-    window.assistantFace?.setState(aiWidgetBusy ? "thinking" : aiWidgetFaceState);
+    window.assistantFace?.setState(aiWidgetBusy ? (aiWidgetActivity === "creating" ? "creating" : "thinking") : aiWidgetFaceState);
     document.body.classList.toggle("ai-widget-open", aiWidgetOpen);
     const messages = root.querySelector(".ai-widget-messages");
     if (messages) {
@@ -446,9 +458,9 @@ RULES:
       }
     }
   }
-  async function loadAiWidgetHistory() {
-    if (aiWidgetHistoryLoaded || !window.assessmentCloudRequest) return;
-    aiWidgetHistoryLoaded = true;
+  async function loadAiWidgetHistory(force = false) {
+    if (aiWidgetHistoryLoading || (aiWidgetHistoryLoaded && !force) || !window.assessmentCloudRequest || aiWidgetBusy) return;
+    aiWidgetHistoryLoading = true;
     const userId = localStorage.getItem("as_user_id") || "unknown";
     const storageKey = "assessment-ai-conversation:" + userId;
     aiWidgetConversationId = localStorage.getItem(storageKey) || "";
@@ -456,12 +468,19 @@ RULES:
       const result = await api("list_ai_chat", { conversationId: aiWidgetConversationId || undefined });
       if (result.conversationId) { aiWidgetConversationId = result.conversationId; localStorage.setItem(storageKey, aiWidgetConversationId); }
       if (Array.isArray(result.messages) && result.messages.length) aiWidgetMessages = result.messages.map((message) => ({ role: message.role === "assistant" ? "assistant" : "user", content: message.content }));
+      aiWidgetHistoryLoaded = true;
       renderAiWidget();
-    } catch (_error) { /* Keep the local welcome message if history is unavailable. */ }
+    } catch (_error) {
+      // Leave history eligible for another attempt when the panel is reopened.
+      aiWidgetHistoryLoaded = false;
+    } finally {
+      aiWidgetHistoryLoading = false;
+    }
   }
   async function requestAiWidget(message) {
     if (!message || aiWidgetBusy) return;
-    aiWidgetFaceState = "listening";
+    aiWidgetFaceState = "thinking";
+    aiWidgetActivity = "thinking";
     aiWidgetMessages.push({ role: "user", content: message });
     aiWidgetBusy = true; renderAiWidget();
     try {
@@ -484,7 +503,7 @@ RULES:
         aiWidgetMessages.push({ role: "assistant", content: (result.searched ? "I researched the topic and prepared your quiz draft. Check the sources below. " : "") + "Choose a time limit below, then review the details before creating it.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
       }
     } catch (error) { aiWidgetFaceState = "error"; aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t create that quiz yet. Try again." }); }
-    finally { aiWidgetBusy = false; renderAiWidget(); }
+    finally { aiWidgetBusy = false; aiWidgetActivity = "idle"; renderAiWidget(); }
   }
   async function sendAiWidgetMessage(event) {
     event.preventDefault();
@@ -510,7 +529,7 @@ RULES:
     const theory = hasTheory ? aiWidgetDuration : 0;
     const title = $("aiWidgetTitle")?.value.trim() || aiWidgetQuiz.title;
     if (!title) return;
-    aiWidgetBusy = true; renderAiWidget();
+    aiWidgetBusy = true; aiWidgetActivity = "creating"; aiWidgetFaceState = "creating"; renderAiWidget();
     try {
       const result = await api("create_quiz", { title, course: aiWidgetQuiz.course, tags: aiWidgetQuiz.tags, questions: aiWidgetQuiz.questions, objectiveTimeLimitMinutes: objective, theoryTimeLimitMinutes: theory });
       aiWidgetFaceState = "success";
@@ -518,7 +537,7 @@ RULES:
       aiWidgetQuiz = null; aiWidgetDurationChosen = false;
       await load();
     } catch (error) { aiWidgetFaceState = "error"; aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t save that quiz yet." }); }
-    finally { aiWidgetBusy = false; renderAiWidget(); }
+    finally { aiWidgetBusy = false; aiWidgetActivity = "idle"; renderAiWidget(); }
   }
   function resetAiWidget() {
     aiWidgetMessages = [{ role: "assistant", content: "Hello" + (aiLearnerDisplayName ? " " + aiLearnerDisplayName : "") + "! 👋 What course or topic should we build a quiz around?" }];
@@ -1179,7 +1198,7 @@ RULES:
       }
       if (action === "change-time") { aiWidgetDurationChosen = false; renderAiWidget(); return; }
       renderAiWidget();
-      if (action === "toggle" && aiWidgetOpen) loadAiWidgetHistory();
+      if (action === "toggle" && aiWidgetOpen) loadAiWidgetHistory(true);
       return;
     }
     document.querySelectorAll('.cloud-more[open]').forEach((details) => {
@@ -1260,7 +1279,7 @@ RULES:
     window.visualViewport.addEventListener("scroll", syncAiWidgetViewport);
   }
   window.addEventListener("resize", syncAiWidgetViewport);
-  window.addEventListener("assessment:authenticated", () => { loadAiWidgetHistory(); load().catch((e) => console.error(e)); });
+  window.addEventListener("assessment:authenticated", () => { loadAiWidgetHistory(true); load().catch((e) => console.error(e)); });
   const refreshVisibleDashboard = () => {
     if (document.hidden || active || page !== "dashboard" || !window.assessmentCloudRequest || !$("cloudQuizPanel")) return;
     load().catch((error) => console.warn("Dashboard sync failed:", error));
