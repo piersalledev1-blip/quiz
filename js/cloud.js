@@ -496,7 +496,25 @@ RULES:
     try {
       const result = await api("list_ai_chat", { conversationId: aiWidgetConversationId || undefined });
       if (result.conversationId) { aiWidgetConversationId = result.conversationId; localStorage.setItem(storageKey, aiWidgetConversationId); }
-      if (Array.isArray(result.messages) && result.messages.length) aiWidgetMessages = result.messages.map((message) => ({ role: message.role === "assistant" ? "assistant" : "user", content: message.content, attachment: message.attachment_name ? { name: message.attachment_name, type: message.attachment_type || "Document", status: "attached" } : null }));
+      if (Array.isArray(result.messages) && result.messages.length) {
+        aiWidgetMessages = result.messages.map((message) => ({
+          role: message.role === "assistant" ? "assistant" : "user",
+          content: message.content,
+          attachment: message.attachment_name ? { name: message.attachment_name, type: message.attachment_type || "Document", status: "attached" } : null
+        }));
+        // Restore only the latest assistant turn's draft. A later save or
+        // clarification message supersedes any older generated draft.
+        const latestAssistant = result.messages.slice().reverse().find((message) => message.role === "assistant");
+        aiWidgetQuiz = latestAssistant?.quiz_draft && Array.isArray(latestAssistant.quiz_draft.questions)
+          ? (() => {
+              const normalized = normalizeQuiz(latestAssistant.quiz_draft);
+              return { title: normalized.title || "Generated quiz", course: normalized.course, tags: normalized.tags, questions: normalized.questions };
+            })()
+          : null;
+        aiWidgetDuration = 30;
+        aiWidgetDurationChosen = false;
+        aiWidgetFaceState = aiWidgetQuiz ? "success" : "idle";
+      }
       aiWidgetHistoryLoaded = true;
       renderAiWidget();
     } catch (_error) {
@@ -675,7 +693,7 @@ RULES:
     if (!title) return;
     aiWidgetBusy = true; aiWidgetActivity = "creating"; aiWidgetActivityText = "Saving your quiz to the dashboard…"; aiWidgetFaceState = "creating"; renderAiWidget();
     try {
-      const result = await api("create_quiz", { title, course: aiWidgetQuiz.course, tags: aiWidgetQuiz.tags, questions: aiWidgetQuiz.questions, objectiveTimeLimitMinutes: objective, theoryTimeLimitMinutes: theory });
+      const result = await api("create_quiz", { title, course: aiWidgetQuiz.course, tags: aiWidgetQuiz.tags, questions: aiWidgetQuiz.questions, objectiveTimeLimitMinutes: objective, theoryTimeLimitMinutes: theory, conversationId: aiWidgetConversationId || undefined });
       aiWidgetFaceState = "success";
       aiWidgetMessages.push({ role: "assistant", content: "Your quiz has been created and added to your dashboard. Share code: " + result.shareCode + ". You can keep chatting or close this window and start using it." });
       aiWidgetQuiz = null; aiWidgetDurationChosen = false;
