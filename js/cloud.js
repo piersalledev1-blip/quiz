@@ -422,7 +422,8 @@ RULES:
       if (aiWidgetQuiz && !aiWidgetDurationChosen) {
         const hasObjective = aiWidgetQuiz.questions.some((q) => q.type !== "theory");
         const hasTheory = aiWidgetQuiz.questions.some((q) => q.type === "theory");
-        html += '<section class="ai-widget-inline-choice"><div><b>⏱ Set a custom time limit</b><p>Choose any duration up to 24 hours' + (hasObjective && hasTheory ? ' for each section.' : '.') + '</p></div><div class="ai-widget-custom-time"><label>Hours<input id="aiWidgetHours" type="number" min="0" max="24" step="1" value="' + Math.floor(aiWidgetDuration / 60) + '"></label><label>Minutes<input id="aiWidgetMinutes" type="number" min="0" max="59" step="1" value="' + (aiWidgetDuration % 60) + '"></label><button type="button" data-ai-widget="duration">Use this time</button></div><small>' + (hasObjective && hasTheory ? "The selected duration applies separately to objective and theory sections." : hasTheory ? "Time limit for the theory section." : "Time limit for the objective section.") + '</small></section>';
+        const maxHours = hasObjective && hasTheory ? 12 : 24;
+        html += '<section class="ai-widget-inline-choice"><div><b>⏱ Set a custom time limit</b><p>Choose any duration up to ' + maxHours + ' hours' + (hasObjective && hasTheory ? ' for each section.' : '.') + '</p></div><div class="ai-widget-custom-time"><label>Hours<input id="aiWidgetHours" type="number" min="0" max="' + maxHours + '" step="1" value="' + Math.floor(aiWidgetDuration / 60) + '"></label><label>Minutes<input id="aiWidgetMinutes" type="number" min="0" max="59" step="1" value="' + (aiWidgetDuration % 60) + '"></label><button type="button" data-ai-widget="duration">Use this time</button></div><small>' + (hasObjective && hasTheory ? "The selected duration applies separately to objective and theory sections." : hasTheory ? "Time limit for the theory section." : "Time limit for the objective section.") + '</small></section>';
       }
       if (aiWidgetQuiz && aiWidgetDurationChosen) {
         const objectiveCount = aiWidgetQuiz.questions.filter((q) => q.type !== "theory").length;
@@ -602,6 +603,7 @@ RULES:
       aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t read that document. Please try another file." });
       aiWidgetBusy = false;
       aiWidgetActivity = "idle";
+      aiWidgetActivityText = "";
       renderAiWidget();
     }
   }
@@ -1070,9 +1072,9 @@ RULES:
     let html = '<div class="cloud-page"><button class="text-link" data-cloud="back">← Dashboard</button><h1>' + esc(q.title) + '</h1><p class="muted">Review the correct answers and explanations.</p>';
     questions.forEach((item) => {
       const given = answers[String(item.number)];
-      let correct = item.type === "obj" ? item.answer + ". " + item.options[item.answer] : item.type === "truefalse" ? item.answer.toUpperCase() : item.answer;
+      let correct = item.type === "obj" ? item.answer + ". " + item.options[item.answer] : item.type === "truefalse" ? item.answer.toUpperCase() : item.type === "fillblank" ? (Array.isArray(item.acceptedAnswers) ? item.acceptedAnswers : [item.answer]).join(" / ") : item.answer;
       let selected = item.type === "obj" ? (given ? given + ". " + item.options[given] : "Unanswered") : given == null ? "Unanswered" : String(given);
-      const isCorrect = item.type === "theory" ? null : String(given).toLowerCase() === String(item.answer).toLowerCase();
+      const isCorrect = item.type === "theory" ? null : item.type === "fillblank" ? (Array.isArray(item.acceptedAnswers) ? item.acceptedAnswers : [item.answer]).some((accepted) => String(given ?? "").trim().toLowerCase() === String(accepted ?? "").trim().toLowerCase()) : String(given ?? "").trim().toLowerCase() === String(item.answer).toLowerCase();
       html += '<article class="card cloud-review-q"><h3>' + item.number + '. ' + esc(item.question) + '</h3><p><b>Your answer:</b> ' + esc(selected) + '</p><p><b>' + (item.type === "theory" ? "Model answer:" : "Correct answer:") + '</b> ' + esc(correct) + '</p>';
       if (item.explanation) html += '<p class="muted">' + esc(item.explanation) + '</p>';
       if (isCorrect !== null) html += '<span class="cloud-status ' + (isCorrect ? "completed" : "pending") + '">' + (isCorrect ? "Correct" : "Incorrect") + '</span>';
@@ -1296,7 +1298,10 @@ RULES:
         const hours = Math.max(0, Math.min(24, Math.floor(Number($("aiWidgetHours")?.value) || 0)));
         const minutes = Math.max(0, Math.min(59, Math.floor(Number($("aiWidgetMinutes")?.value) || 0)));
         const totalMinutes = hours * 60 + minutes;
-        if (!totalMinutes || totalMinutes > 1440) {
+        const hasObjective = aiWidgetQuiz?.questions.some((q) => q.type !== "theory");
+        const hasTheory = aiWidgetQuiz?.questions.some((q) => q.type === "theory");
+        const maxMinutes = hasObjective && hasTheory ? 720 : 1440;
+        if (!totalMinutes || totalMinutes > maxMinutes) {
           aiWidgetActivityText = "Choose a duration between 1 minute and 24 hours.";
           renderAiWidget(); return;
         }
