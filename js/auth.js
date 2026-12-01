@@ -192,6 +192,8 @@
       try { await fetch(PROJECT_URL + "/auth/v1/logout", { method: "POST", cache: "no-store",
         headers: { "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token } }); } catch (_error) {}
     }
+    const aiSessionKey = "assessment-ai-session:" + (sessionGet("as_user_id") || "unknown");
+    sessionRemove(aiSessionKey);
     clearSession(); location.reload();
   });
   async function validateSession() {
