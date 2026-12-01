@@ -501,7 +501,10 @@ RULES:
     try {
       const result = await api("ai_generate", {
         title: $("aiWidgetTitle")?.value?.trim() || "",
-        messages: aiWidgetMessages.map(({ role, content }) => ({ role, content })),
+        messages: aiWidgetMessages.map(({ role, content, contextText }) => ({
+          role,
+          content: contextText ? String(content || "") + "\n\n" + contextText : content
+        })),
         attachment: attachment ? { name: attachment.name, type: attachment.type, text: attachment.text } : undefined
       });
       if (result.needsInput) {
@@ -584,13 +587,17 @@ RULES:
     }
     const message = "";
     const attachment = { name: file.name, type: file.type || "Document", sizeLabel: Math.max(1, Math.round(file.size / 1024)) + " KB", status: "reading" };
-    aiWidgetMessages.push({ role: "user", content: message, attachment });
+    const documentMessage = { role: "user", content: "Document uploaded", attachment };
+    aiWidgetMessages.push(documentMessage);
     aiWidgetBusy = true;
     aiWidgetFaceState = "thinking";
     aiWidgetActivity = "reading";
     renderAiWidget();
     try {
       const extractedText = await extractAiWidgetDocumentText(file);
+      // Keep source text only in this open browser session for follow-up turns.
+      // The renderer ignores contextText, so the full document never appears in chat.
+      documentMessage.contextText = extractedText;
       aiWidgetActivity = "processing";
       aiWidgetActivityText = "Preparing your response…";
       attachment.status = "attached";
