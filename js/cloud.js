@@ -384,6 +384,31 @@ RULES:
   let aiWidgetDuration = 30;
   let aiWidgetDurationChosen = false;
   let aiWidgetFaceState = "idle";
+  const aiSessionStorageKey = "assessment-ai-session:" + ((window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "unknown");
+  function saveAiWidgetSession() {
+    try {
+      sessionStorage.setItem(aiSessionStorageKey, JSON.stringify({
+        messages: aiWidgetMessages,
+        quiz: aiWidgetQuiz,
+        duration: aiWidgetDuration,
+        durationChosen: aiWidgetDurationChosen,
+        savedAt: Date.now()
+      }));
+    } catch (_error) { /* Storage is best-effort; the live in-memory session still works. */ }
+  }
+  function restoreAiWidgetSession() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(aiSessionStorageKey) || "null");
+      if (!saved || !Array.isArray(saved.messages) || !saved.messages.length) return;
+      if (Date.now() - Number(saved.savedAt || 0) > 12 * 60 * 60 * 1000) { sessionStorage.removeItem(aiSessionStorageKey); return; }
+      aiWidgetMessages = saved.messages.filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string").slice(-40);
+      if (!aiWidgetMessages.length) aiWidgetMessages = [{ role: "assistant", content: aiWidgetWelcome }];
+      aiWidgetQuiz = saved.quiz && Array.isArray(saved.quiz.questions) ? saved.quiz : null;
+      aiWidgetDuration = Number(saved.duration) > 0 ? Number(saved.duration) : 30;
+      aiWidgetDurationChosen = Boolean(saved.durationChosen);
+    } catch (_error) { sessionStorage.removeItem(aiSessionStorageKey); }
+  }
+  restoreAiWidgetSession();
   function syncAiWidgetViewport() {
     const viewport = window.visualViewport;
     const height = viewport ? viewport.height : window.innerHeight;
@@ -399,6 +424,7 @@ RULES:
     return "Ready when you are";
   }
   function renderAiWidget() {
+    saveAiWidgetSession();
     syncAiWidgetViewport();
     const root = $("aiWidgetRoot");
     if (!root) return;
@@ -1411,7 +1437,7 @@ RULES:
     window.visualViewport.addEventListener("scroll", syncAiWidgetViewport);
   }
   window.addEventListener("resize", syncAiWidgetViewport);
-  window.addEventListener("assessment:authenticated", () => { load().catch((e) => console.error(e)); });
+  window.addEventListener("assessment:authenticated", () => { restoreAiWidgetSession(); renderAiWidget(); load().catch((e) => console.error(e)); });
   const refreshVisibleDashboard = () => {
     if (document.hidden || active || page !== "dashboard" || !window.assessmentCloudRequest || !$("cloudQuizPanel")) return;
     load().catch((error) => console.warn("Dashboard sync failed:", error));
