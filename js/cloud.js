@@ -409,7 +409,17 @@ RULES:
       const saved = JSON.parse(sessionStorage.getItem(aiSessionStorageKey) || "null");
       if (!saved || !Array.isArray(saved.messages) || !saved.messages.length) return;
       if (Date.now() - Number(saved.savedAt || 0) > 12 * 60 * 60 * 1000) { sessionStorage.removeItem(aiSessionStorageKey); return; }
-      aiWidgetMessages = saved.messages.filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string").slice(-40);
+      aiWidgetMessages = saved.messages
+        .filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string")
+        .map((item) => ({
+          role: item.role,
+          content: item.content,
+          attachment: item.attachment || undefined,
+          contextText: typeof item.contextText === "string" ? item.contextText : undefined,
+          sources: Array.isArray(item.sources) ? item.sources : undefined,
+          searchSuggestionHtml: item.searchSuggestionHtml || undefined,
+        }))
+        .slice(-40);
       if (!aiWidgetMessages.length) aiWidgetMessages = [{ role: "assistant", content: aiWidgetWelcome }];
       aiWidgetQuiz = saved.quiz && Array.isArray(saved.quiz.questions) ? saved.quiz : null;
       aiWidgetDuration = Number(saved.duration) > 0 ? Number(saved.duration) : 30;
