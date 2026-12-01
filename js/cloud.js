@@ -499,12 +499,22 @@ RULES:
     }
     renderAiWidget();
     try {
+      const messages = aiWidgetMessages.map(({ role, content, contextText }) => ({
+        role,
+        content: contextText ? String(content || "") + "\n\n" + contextText : content
+      }));
+      // For a later approval or follow-up, repeat the document in the current
+      // in-memory turn so the model has it without server-side history.
+      if (!attachment) {
+        const documentContext = [...aiWidgetMessages].reverse().find((item) => item.contextText)?.contextText;
+        const latestUser = [...messages].reverse().find((item) => item.role === "user");
+        if (documentContext && latestUser && !String(latestUser.content || "").includes(documentContext)) {
+          latestUser.content = String(latestUser.content || "") + "\n\n" + documentContext;
+        }
+      }
       const result = await api("ai_generate", {
         title: $("aiWidgetTitle")?.value?.trim() || "",
-        messages: aiWidgetMessages.map(({ role, content, contextText }) => ({
-          role,
-          content: contextText ? String(content || "") + "\n\n" + contextText : content
-        })),
+        messages,
         attachment: attachment ? { name: attachment.name, type: attachment.type, text: attachment.text } : undefined
       });
       if (result.needsInput) {
