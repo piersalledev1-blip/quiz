@@ -344,22 +344,8 @@ RULES:
     assistantBusy = true;
     assistantActivityText = "Understanding your request…";
     renderAssistant();
-    const jobId = crypto.randomUUID();
-    let keepPolling = true;
-    const progressPoll = (async () => {
-      while (keepPolling) {
-        try {
-          const progress = await api("ai_job_status", { jobId });
-          if (progress.job?.stage && progress.job.stage !== assistantActivityText) {
-            assistantActivityText = String(progress.job.stage).slice(0, 180);
-            renderAssistant();
-          }
-        } catch (_error) { /* Keep the response path independent from progress polling. */ }
-        await new Promise((resolve) => setTimeout(resolve, 850));
-      }
-    })();
     try {
-      const result = await api("ai_generate", { jobId, title: $("cloudTitle")?.value?.trim() || "", messages: assistantMessages });
+      const result = await api("ai_generate", { title: $("cloudTitle")?.value?.trim() || "", messages: [{ role: "user", content: text }] });
       if (result.needsInput) {
         assistantMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, text) || "Tell me a little more about the quiz you want." });
         return;
@@ -373,7 +359,7 @@ RULES:
       pendingQuiz = { title: assistantQuiz.title, course: assistantQuiz.course, tags: assistantQuiz.tags, questions: assistantQuiz.questions, warnings: normalized.warnings || [] };
       assistantMessages.push({ role: "assistant", content: "Nice 😎 I prepared a " + assistantQuiz.questions.length + "-question " + assistantQuiz.course + " quiz tailored to your request. Review the draft, name it, and set the timer before saving it to your dashboard." });
     } catch (error) { assistantMessages.push({ role: "assistant", content: error.message || "I could not generate that quiz. Try again with a little more detail." }); }
-    finally { keepPolling = false; await progressPoll; assistantBusy = false; assistantActivityText = ""; renderAssistant(); }
+    finally { assistantBusy = false; assistantActivityText = ""; renderAssistant(); }
   }
   function prepareTimerSetup() {
     const timerSetup = $("cloudTimerSetup");
@@ -391,7 +377,6 @@ RULES:
   let aiWidgetBusy = false;
   let aiWidgetActivity = "idle";
   let aiWidgetActivityText = "";
-  let aiWidgetHistoryLoading = false;
   const aiLearnerDisplayName = String((window.assessmentSessionGet ? window.assessmentSessionGet("as_user") : sessionStorage.getItem("as_user")) || "").trim();
   const aiWidgetWelcome = "Hello" + (aiLearnerDisplayName ? " " + aiLearnerDisplayName : "") + "! 👋 I’m your quiz-building partner. Tell me what you’re working on, and we’ll work through it together.";
   let aiWidgetMessages = [{ role: "assistant", content: aiWidgetWelcome }];
@@ -399,8 +384,6 @@ RULES:
   let aiWidgetDuration = 30;
   let aiWidgetDurationChosen = false;
   let aiWidgetFaceState = "idle";
-  let aiWidgetConversationId = "";
-  let aiWidgetHistoryLoaded = false;
   function syncAiWidgetViewport() {
     const viewport = window.visualViewport;
     const height = viewport ? viewport.height : window.innerHeight;
@@ -487,43 +470,6 @@ RULES:
       }
     }
   }
-  async function loadAiWidgetHistory(force = false) {
-    if (aiWidgetHistoryLoading || (aiWidgetHistoryLoaded && !force) || !window.assessmentCloudRequest || aiWidgetBusy) return;
-    aiWidgetHistoryLoading = true;
-    const userId = (window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "unknown";
-    const storageKey = "assessment-ai-conversation:" + userId;
-    aiWidgetConversationId = localStorage.getItem(storageKey) || "";
-    try {
-      const result = await api("list_ai_chat", { conversationId: aiWidgetConversationId || undefined });
-      if (result.conversationId) { aiWidgetConversationId = result.conversationId; localStorage.setItem(storageKey, aiWidgetConversationId); }
-      if (Array.isArray(result.messages) && result.messages.length) {
-        aiWidgetMessages = result.messages.map((message) => ({
-          role: message.role === "assistant" ? "assistant" : "user",
-          content: message.content,
-          attachment: message.attachment_name ? { name: message.attachment_name, type: message.attachment_type || "Document", status: "attached" } : null
-        }));
-        // Restore only the latest assistant turn's draft. A later save or
-        // clarification message supersedes any older generated draft.
-        const latestAssistant = result.messages.slice().reverse().find((message) => message.role === "assistant");
-        aiWidgetQuiz = latestAssistant?.quiz_draft && Array.isArray(latestAssistant.quiz_draft.questions)
-          ? (() => {
-              const normalized = normalizeQuiz(latestAssistant.quiz_draft);
-              return { title: normalized.title || "Generated quiz", course: normalized.course, tags: normalized.tags, questions: normalized.questions };
-            })()
-          : null;
-        aiWidgetDuration = 30;
-        aiWidgetDurationChosen = false;
-        aiWidgetFaceState = aiWidgetQuiz ? "success" : "idle";
-      }
-      aiWidgetHistoryLoaded = true;
-      renderAiWidget();
-    } catch (_error) {
-      // Leave history eligible for another attempt when the panel is reopened.
-      aiWidgetHistoryLoaded = false;
-    } finally {
-      aiWidgetHistoryLoading = false;
-    }
-  }
   function sendAiWidgetMessage(event) {
     event.preventDefault();
     const input = $("aiWidgetPrompt");
@@ -552,39 +498,12 @@ RULES:
       aiWidgetBusy = true;
     }
     renderAiWidget();
-    // Allocate and persist the conversation ID before the network request.
-    // If the first document review fails, a retry must still use the same
-    // server-side conversation so its saved attachment remains available.
-    if (!aiWidgetConversationId) aiWidgetConversationId = crypto.randomUUID();
-    const conversationUserId = (window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "unknown";
-    localStorage.setItem("assessment-ai-conversation:" + conversationUserId, aiWidgetConversationId);
-    const jobId = crypto.randomUUID();
-    let keepPolling = true;
-    const progressPoll = (async () => {
-      while (keepPolling) {
-        try {
-          const progress = await api("ai_job_status", { jobId });
-          const job = progress.job;
-          if (job?.stage && job.stage !== aiWidgetActivityText) {
-            aiWidgetActivityText = String(job.stage).slice(0, 180);
-            renderAiWidget();
-          }
-        } catch (_error) { /* Progress is supplemental; generation remains the source of truth. */ }
-        await new Promise((resolve) => setTimeout(resolve, 850));
-      }
-    })();
     try {
       const result = await api("ai_generate", {
-        jobId,
         title: $("aiWidgetTitle")?.value?.trim() || "",
-        conversationId: aiWidgetConversationId,
-        messages: aiWidgetMessages.map(({ role, content }) => ({ role, content })),
+        messages: [{ role: "user", content: message }],
         attachment: attachment ? { name: attachment.name, type: attachment.type, text: attachment.text } : undefined
       });
-      if (result.conversationId) {
-        aiWidgetConversationId = result.conversationId;
-        localStorage.setItem("assessment-ai-conversation:" + ((window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "unknown"), aiWidgetConversationId);
-      }
       if (result.needsInput) {
         aiWidgetFaceState = "needsInfo";
         aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message) || "Tell me a little more about what you need.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
@@ -600,10 +519,8 @@ RULES:
       }
     } catch (error) {
       aiWidgetFaceState = "error";
-      aiWidgetMessages.push({ role: "assistant", content: error?.message || "I couldn’t finish that just now. Your message is saved—please try again." });
+      aiWidgetMessages.push({ role: "assistant", content: error?.message || "I couldn’t finish that just now. Please try again." });
     } finally {
-      keepPolling = false;
-      await progressPoll;
       aiWidgetBusy = false;
       aiWidgetActivity = "idle";
       aiWidgetActivityText = "";
@@ -699,7 +616,7 @@ RULES:
     if (!title) return;
     aiWidgetBusy = true; aiWidgetActivity = "creating"; aiWidgetActivityText = "Saving your quiz to the dashboard…"; aiWidgetFaceState = "creating"; renderAiWidget();
     try {
-      const result = await api("create_quiz", { title, course: aiWidgetQuiz.course, tags: aiWidgetQuiz.tags, questions: aiWidgetQuiz.questions, objectiveTimeLimitMinutes: objective, theoryTimeLimitMinutes: theory, conversationId: aiWidgetConversationId || undefined });
+      const result = await api("create_quiz", { title, course: aiWidgetQuiz.course, tags: aiWidgetQuiz.tags, questions: aiWidgetQuiz.questions, objectiveTimeLimitMinutes: objective, theoryTimeLimitMinutes: theory });
       aiWidgetFaceState = "success";
       aiWidgetMessages.push({ role: "assistant", content: "Your quiz has been created and added to your dashboard. Share code: " + result.shareCode + ". You can keep chatting or close this window and start using it." });
       aiWidgetQuiz = null; aiWidgetDurationChosen = false;
@@ -1395,7 +1312,6 @@ RULES:
       }
       if (action === "change-time") { aiWidgetDurationChosen = false; renderAiWidget(); return; }
       renderAiWidget();
-      if (action === "toggle" && aiWidgetOpen) loadAiWidgetHistory(true);
       return;
     }
     document.querySelectorAll('.cloud-more[open]').forEach((details) => {
@@ -1478,7 +1394,7 @@ RULES:
     window.visualViewport.addEventListener("scroll", syncAiWidgetViewport);
   }
   window.addEventListener("resize", syncAiWidgetViewport);
-  window.addEventListener("assessment:authenticated", () => { loadAiWidgetHistory(true); load().catch((e) => console.error(e)); });
+  window.addEventListener("assessment:authenticated", () => { load().catch((e) => console.error(e)); });
   const refreshVisibleDashboard = () => {
     if (document.hidden || active || page !== "dashboard" || !window.assessmentCloudRequest || !$("cloudQuizPanel")) return;
     load().catch((error) => console.warn("Dashboard sync failed:", error));
