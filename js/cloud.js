@@ -345,7 +345,7 @@ RULES:
     assistantActivityText = "Understanding your request…";
     renderAssistant();
     try {
-      const result = await api("ai_generate", { title: $("cloudTitle")?.value?.trim() || "", messages: [{ role: "user", content: text }] });
+      const result = await api("ai_generate", { title: $("cloudTitle")?.value?.trim() || "", messages: assistantMessages.map(({ role, content }) => ({ role, content })) });
       if (result.needsInput) {
         assistantMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, text) || "Tell me a little more about the quiz you want." });
         return;
@@ -501,7 +501,7 @@ RULES:
     try {
       const result = await api("ai_generate", {
         title: $("aiWidgetTitle")?.value?.trim() || "",
-        messages: [{ role: "user", content: message }],
+        messages: aiWidgetMessages.map(({ role, content }) => ({ role, content })),
         attachment: attachment ? { name: attachment.name, type: attachment.type, text: attachment.text } : undefined
       });
       if (result.needsInput) {
