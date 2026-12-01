@@ -384,7 +384,15 @@ RULES:
   let aiWidgetDuration = 30;
   let aiWidgetDurationChosen = false;
   let aiWidgetFaceState = "idle";
-  const aiSessionStorageKey = "assessment-ai-session:" + ((window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "unknown");
+  let aiSessionUserId = (window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "";
+  let aiSessionStorageKey = "assessment-ai-session:" + (aiSessionUserId || "unknown");
+  function refreshAiSessionStorageKey() {
+    const nextUserId = (window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "";
+    if (nextUserId === aiSessionUserId) return false;
+    aiSessionUserId = nextUserId;
+    aiSessionStorageKey = "assessment-ai-session:" + (aiSessionUserId || "unknown");
+    return true;
+  }
   function saveAiWidgetSession() {
     try {
       sessionStorage.setItem(aiSessionStorageKey, JSON.stringify({
@@ -1437,7 +1445,7 @@ RULES:
     window.visualViewport.addEventListener("scroll", syncAiWidgetViewport);
   }
   window.addEventListener("resize", syncAiWidgetViewport);
-  window.addEventListener("assessment:authenticated", () => { restoreAiWidgetSession(); renderAiWidget(); load().catch((e) => console.error(e)); });
+  window.addEventListener("assessment:authenticated", () => { refreshAiSessionStorageKey(); restoreAiWidgetSession(); renderAiWidget(); load().catch((e) => console.error(e)); });
   const refreshVisibleDashboard = () => {
     if (document.hidden || active || page !== "dashboard" || !window.assessmentCloudRequest || !$("cloudQuizPanel")) return;
     load().catch((error) => console.warn("Dashboard sync failed:", error));
