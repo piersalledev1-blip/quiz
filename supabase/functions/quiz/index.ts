@@ -300,20 +300,6 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   throw new Error("All configured AI providers failed. Check the provider-specific log entries for model availability, authentication, quota or billing errors.");
 }
 
-async function recordChatMessage(admin: any, userId: string, conversationId: string, role: "user" | "assistant", content: string, attachment?: { name: string; type: string; text: string } | null, quizDraft?: unknown) {
-  const text = String(content || "").trim().slice(0, 20000);
-  if (!text && !(role === "user" && attachment?.text)) return;
-  const row: Record<string, unknown> = { user_id: userId, conversation_id: conversationId, role, content: text };
-  if (role === "user" && attachment?.text) {
-    row.attachment_name = attachment.name.slice(0, 255);
-    row.attachment_type = attachment.type.slice(0, 120);
-    row.attachment_text = attachment.text.slice(0, 100000);
-  }
-  if (role === "assistant" && quizDraft && typeof quizDraft === "object") row.quiz_draft = quizDraft;
-  const { error } = await admin.from("ai_chat_messages").insert(row);
-  if (error) throw new Error("Could not save assistant conversation history.");
-}
-
 async function checkQuizAvailability(admin: any, userId: string, quizId: string) {
   const { data: quiz, error } = await admin.from("user_quizzes").select("*").eq("id", quizId).eq("user_id", userId).maybeSingle();
   if (error) return { ok: false, status: 503, error: "Quiz availability could not be checked. Please try again." };
@@ -347,29 +333,7 @@ Deno.serve(async (req: Request) => {
     const { data: learnerProfile } = await admin.from("profiles").select("display_name").eq("id", userId).maybeSingle();
     const learnerName = String(learnerProfile?.display_name || auth.user.user_metadata?.display_name || "").trim().slice(0, 60);
 
-    if (action === "list_ai_chat") {
-      const requestedConversation = String(body.conversationId || "").trim();
-      let conversationId = requestedConversation;
-      if (!conversationId) {
-        const { data: latest } = await admin.from("ai_chat_messages").select("conversation_id").eq("user_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-        conversationId = latest?.conversation_id || "";
-      }
-      if (!conversationId) return reply({ conversationId: null, messages: [] });
-      const { data, error } = await admin.from("ai_chat_messages").select("role,content,created_at,attachment_name,attachment_type,quiz_draft").eq("user_id", userId).eq("conversation_id", conversationId).order("created_at", { ascending: false }).limit(100);
-      if (error) return reply({ error: "Could not load your assistant history." }, 500);
-      return reply({ conversationId, messages: (data || []).reverse() });
-    }
-
-    if (action === "ai_job_status") {
-      const jobId = String(body.jobId || "");
-      if (!jobId) return reply({ error: "Progress session not found." }, 400);
-      const { data, error } = await admin.from("ai_chat_jobs").select("stage,provider,updated_at").eq("job_id", jobId).eq("user_id", userId).maybeSingle();
-      if (error) return reply({ error: "Could not check assistant progress." }, 503);
-      return reply({ job: data || null });
-    }
-
     if (action === "ai_generate") {
-      const conversationId = String(body.conversationId || crypto.randomUUID());
       const rawMessages = Array.isArray(body.messages) ? body.messages : [];
       const latest = rawMessages[rawMessages.length - 1];
       const userText = String(latest?.content || "").trim().slice(0, 20000);
@@ -384,74 +348,19 @@ Deno.serve(async (req: Request) => {
       if ((!userText && !attachment) || latest?.role === "assistant") return reply({ error: attachment ? "The uploaded document could not be read." : "Write a request for the quiz assistant first." }, 400);
 
       try {
-        // Build context from the server-side conversation history. This means
-        // uploaded document text survives refreshes and is not dependent on
-        // the browser keeping the full transcript in memory.
-        const [recentHistory, latestAttachment] = await Promise.all([
-          admin.from("ai_chat_messages")
-            .select("id,role,content,attachment_name,attachment_text,created_at")
-            .eq("user_id", userId).eq("conversation_id", conversationId)
-            .order("created_at", { ascending: false }).limit(19),
-          // Keep the most recent uploaded document available even after a long
-          // discussion pushes its original message outside the recent-history window.
-          admin.from("ai_chat_messages")
-            .select("id,role,content,attachment_name,attachment_text,created_at")
-            .eq("user_id", userId).eq("conversation_id", conversationId)
-            .not("attachment_text", "is", null)
-            .order("created_at", { ascending: false }).limit(1).maybeSingle()
-        ]);
-        if (recentHistory.error || latestAttachment.error) throw new Error("Could not load the previous conversation.");
-        const historyById = new Map<string, any>();
-        for (const row of recentHistory.data || []) historyById.set(String(row.id), row);
-        if (latestAttachment.data) historyById.set(String(latestAttachment.data.id), latestAttachment.data);
-        const previousRows = Array.from(historyById.values()).sort((a, b) =>
-          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-        );
-
-        const messages: ChatMessage[] = previousRows.map((row: any) => ({
-          role: row.role === "assistant" ? "assistant" : "user",
-          content: row.attachment_text
-            ? String(row.content || "") + "\n\n[Attached document: " + String(row.attachment_name || "document") + "]\n" + String(row.attachment_text).slice(0, 100000)
-            : String(row.content || ""),
-        })).filter((message: ChatMessage) => message.content);
-
-        messages.push({
+        const messages: ChatMessage[] = [{
           role: "user",
           content: attachment
-            ? userText + "\n\n[Uploaded document: " + attachment.name + "]\n" + attachment.text
+            ? (userText ? userText + "\n\n" : "") + attachment.text
             : userText,
-        });
-
-        await recordChatMessage(admin, userId, conversationId, "user", userText || (attachment ? "Document uploaded" : ""), attachment);
-        const jobId = String(body.jobId || "");
-        const updateJob = async (stage: string, provider = "") => {
-          if (!jobId) return;
-          const { error: jobError } = await admin.from("ai_chat_jobs").upsert({ job_id: jobId, user_id: userId, stage: stage.slice(0, 180), provider: provider.slice(0, 80), updated_at: new Date().toISOString() }, { onConflict: "job_id" });
-          if (jobError) console.warn("[quiz-ai] progress update failed", jobError.message);
-        };
-        await updateJob(attachment ? "Reading and analysing the uploaded document" : "Understanding your request");
-        const result = await generateWithProviders(messages, String(body.title || "").trim(), learnerName, updateJob);
-        await updateJob(result.quiz ? "Validating question formats and answer keys" : "Preparing the response", result.provider || "");
-        const assistantText = result.needsInput ? result.message : result.quiz ? "I prepared a " + result.quiz.questions.length + "-question " + result.quiz.course + " quiz draft for you." : String(result.message || "I’m ready to help.");
-        await recordChatMessage(admin, userId, conversationId, "assistant", assistantText, null, result.quiz || null);
-        return reply({ ...result, conversationId });
+        }];
+        const noProgress = async (_stage: string, _provider = "") => {};
+        const result = await generateWithProviders(messages, String(body.title || "").trim(), learnerName, noProgress);
+        return reply({ ...result });
       } catch (error) {
-        const failureMessage = "I couldn’t complete the request because the AI service is temporarily unavailable. Your message and uploaded document are saved, so you do not need to upload them again.";
-        const failedJobId = String(body.jobId || "");
-        if (failedJobId) {
-          const { error: jobError } = await admin.from("ai_chat_jobs").upsert({
-            job_id: failedJobId,
-            user_id: userId,
-            stage: "AI service unavailable · request saved for retry",
-            provider: "Unavailable",
-            updated_at: new Date().toISOString()
-          }, { onConflict: "job_id" });
-          if (jobError) console.warn("[quiz-ai] failed to mark job as failed", jobError.message);
-        }
-        try { await recordChatMessage(admin, userId, conversationId, "assistant", failureMessage); }
-        catch (historyError) { console.warn("[quiz-ai] could not save failure notice", historyError); }
+        const failureMessage = "I couldn’t complete that right now. Please try again.";
         console.error("[quiz-ai] generation failed", error);
-        return reply({ error: failureMessage, code: "AI_PROVIDER_UNAVAILABLE", conversationId }, 503);
+        return reply({ error: failureMessage, code: "AI_PROVIDER_UNAVAILABLE" }, 503);
       }
     }
 
@@ -484,30 +393,6 @@ Deno.serve(async (req: Request) => {
       if (!source) return reply({ error: "Could not generate a unique sharing code. Try again." }, 500);
       const { data: copy, error: copyError } = await admin.from("user_quizzes").insert({ user_id: userId, source_quiz_id: source.id, title, course, tags, questions, time_limit_seconds: totalSeconds, remaining_seconds: objectiveSeconds || theorySeconds, objective_time_limit_seconds: objectiveSeconds, theory_time_limit_seconds: theorySeconds, remaining_objective_seconds: objectiveSeconds, remaining_theory_seconds: theorySeconds, current_section: firstSection }).select("*").single();
       if (copyError) { await admin.from("quizzes").delete().eq("id", source.id).eq("owner_id", userId); return reply({ error: "The quiz was not fully saved. Please try again." }, 500); }
-      const conversationId = String(body.conversationId || "");
-      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
-        const { data: latestDraft } = await admin.from("ai_chat_messages")
-          .select("id")
-          .eq("user_id", userId)
-          .eq("conversation_id", conversationId)
-          .eq("role", "assistant")
-          .not("quiz_draft", "is", null)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (latestDraft) {
-          const { error: clearDraftError } = await admin.from("ai_chat_messages")
-            .update({ quiz_draft: null })
-            .eq("id", latestDraft.id)
-            .eq("user_id", userId);
-          if (clearDraftError) console.warn("[quiz-ai] saved quiz but could not clear its chat draft", clearDraftError.message);
-        }
-        try {
-          await recordChatMessage(admin, userId, conversationId, "assistant", "Your quiz has been created and added to your dashboard. Share code: " + source.share_code + ".");
-        } catch (historyError) {
-          console.warn("[quiz-ai] saved quiz but could not append the chat confirmation", historyError);
-        }
-      }
       return reply({ quiz: copy, shareCode: source.share_code }, 201);
     }
 
