@@ -348,12 +348,35 @@ Deno.serve(async (req: Request) => {
       if ((!userText && !attachment) || latest?.role === "assistant") return reply({ error: attachment ? "The uploaded document could not be read." : "Write a request for the quiz assistant first." }, 400);
 
       try {
-        const messages: ChatMessage[] = [{
-          role: "user",
-          content: attachment
-            ? (userText ? userText + "\n\n" : "") + attachment.text
-            : userText,
-        }];
+        // Preserve the complete conversation instead of sending only the latest
+        // message. The client already sends the conversation transcript, and the
+        // model system prompt explicitly relies on earlier turns for context.
+        const messages: ChatMessage[] = rawMessages
+          .filter((item: any) => item && (item.role === "user" || item.role === "assistant"))
+          .map((item: any) => ({
+            role: item.role,
+            content: String(item.content || "").trim().slice(0, 100000),
+          }))
+          .filter((item: ChatMessage) => item.content);
+
+        if (attachment) {
+          // The uploaded document belongs to the latest learner turn. Attach its
+          // extracted text to that turn so the first response can review it.
+          const lastUserIndex = messages.map((item) => item.role).lastIndexOf("user");
+          if (lastUserIndex >= 0) {
+            const existing = messages[lastUserIndex].content;
+            const documentMarker = attachment.text.slice(0, 120);
+            if (!existing.includes(documentMarker)) {
+              messages[lastUserIndex] = {
+                ...messages[lastUserIndex],
+                content: (existing ? existing + "\n\n" : "") + attachment.text,
+              };
+            }
+          } else {
+            messages.push({ role: "user", content: attachment.text });
+          }
+        }
+
         const noProgress = async (_stage: string, _provider = "") => {};
         const result = await generateWithProviders(messages, String(body.title || "").trim(), learnerName, noProgress);
         return reply({ ...result });
