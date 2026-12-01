@@ -665,7 +665,7 @@ RULES:
       renderAiWidget();
       return;
     }
-    const message = "Please review the uploaded document and explain what quiz you can create from it. Do not generate the quiz until I approve.";
+    const message = "";
     const attachment = { name: file.name, type: file.type || "Document", sizeLabel: Math.max(1, Math.round(file.size / 1024)) + " KB", status: "reading" };
     aiWidgetMessages.push({ role: "user", content: message, attachment });
     aiWidgetBusy = true;
@@ -675,7 +675,7 @@ RULES:
     try {
       const extractedText = await extractAiWidgetDocumentText(file);
       aiWidgetActivity = "processing";
-      aiWidgetActivityText = "Document extracted · sending it for analysis…";
+      aiWidgetActivityText = "Preparing your response…";
       attachment.status = "attached";
       renderAiWidget();
       await requestAiWidget(message, { name: file.name, type: file.type || "text/plain", text: extractedText }, true);
