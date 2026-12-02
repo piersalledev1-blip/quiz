@@ -616,11 +616,21 @@ RULES:
     }
   }
 
+  const AI_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+  const AI_TEXT_FILE_MAX_BYTES = 2 * 1024 * 1024;
+
   async function extractAiWidgetDocumentText(file) {
-    if (file.size > 10 * 1024 * 1024) throw new Error("That file is too large. Please upload a document under 10 MB.");
+    if (!file || typeof file.size !== "number") throw new Error("The uploaded file could not be read.");
+    if (file.size > AI_UPLOAD_MAX_BYTES) throw new Error("That file is too large. Please upload a document under 10 MB.");
     const name = String(file.name || "document");
     const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(name);
     const isDocx = /\.docx$/i.test(name) || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const isTextLike = !isPdf && !isDocx;
+
+    if (isTextLike && file.size > AI_TEXT_FILE_MAX_BYTES) {
+      throw new Error("That text file is too large. Please upload a text document under 2 MB.");
+    }
+
     let text = "";
     if (isPdf) {
       aiWidgetActivity = "reading";
@@ -629,17 +639,33 @@ RULES:
       const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
       pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
       const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-      if (pdf.numPages > 100) throw new Error("This PDF has more than 100 pages. Please split it into smaller documents.");
-      const pages = [];
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-        aiWidgetActivityText = "Reading page " + pageNumber + " of " + pdf.numPages + "…";
-        renderAiWidget();
-        const page = await pdf.getPage(pageNumber);
-        const content = await page.getTextContent();
-        pages.push(content.items.map((item) => item.str || "").join(" "));
-        if (pages.join("\n").length > AI_DOCUMENT_MAX_CHARS) throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
+      if (pdf.numPages > 100) {
+        await pdf.destroy().catch(() => {});
+        throw new Error("This PDF has more than 100 pages. Please split it into smaller documents.");
       }
-      text = pages.join("\n\n");
+      const pageTexts = [];
+      let extractedChars = 0;
+      try {
+        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+          aiWidgetActivityText = "Reading page " + pageNumber + " of " + pdf.numPages + "…";
+          renderAiWidget();
+          const page = await pdf.getPage(pageNumber);
+          try {
+            const content = await page.getTextContent();
+            const pageText = content.items.map((item) => item.str || "").join(" ");
+            extractedChars += pageText.length;
+            if (extractedChars > AI_DOCUMENT_MAX_CHARS) {
+              throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
+            }
+            pageTexts.push(pageText);
+          } finally {
+            page.cleanup?.();
+          }
+        }
+        text = pageTexts.join("\n\n");
+      } finally {
+        await pdf.destroy().catch(() => {});
+      }
     } else if (isDocx) {
       aiWidgetActivity = "reading";
       aiWidgetActivityText = "Extracting text from " + name + "…";
@@ -654,12 +680,18 @@ RULES:
       renderAiWidget();
       text = await file.text();
     }
+
     text = String(text || "").replace(/\u0000/g, "").trim();
-    if (!text) throw new Error(isPdf ? "I couldn’t find selectable text in that PDF. If it is a scanned document, upload a text-based PDF or paste the questions here." : "That file appears to be empty.");
-    if (text.length > AI_DOCUMENT_MAX_CHARS) throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
+    if (!text) {
+      throw new Error(isPdf
+        ? "I couldn’t find selectable text in that PDF. If it is a scanned document, upload a text-based PDF or paste the questions here."
+        : "That file appears to be empty.");
+    }
+    if (text.length > AI_DOCUMENT_MAX_CHARS) {
+      throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
+    }
     return text;
   }
-
   async function uploadAiWidgetQuestions(event) {
     const file = event.target.files?.[0];
     event.target.value = "";
