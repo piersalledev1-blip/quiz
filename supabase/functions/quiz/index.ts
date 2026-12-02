@@ -323,6 +323,8 @@ Deno.serve(async (req: Request) => {
     const secretKey = secrets.default;
     if (!secretKey) throw new Error("Server database access is not configured.");
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const contentLength = Number(req.headers.get("content-length") || 0);
+    if (contentLength > 1500000) return reply({ error: "This request is too large. Shorten the document or conversation and try again.", code: "REQUEST_TOO_LARGE" }, 413);
     const body = await req.json();
     const action = String(body.action || "");
     if (action === "health_ping") {
@@ -344,7 +346,7 @@ Deno.serve(async (req: Request) => {
       const userText = String(latest?.content || "").trim().slice(0, 20000);
 
       const rawAttachment = body.attachment && typeof body.attachment === "object" ? body.attachment : null;
-      const attachmentText = String(rawAttachment?.text || "").trim().slice(0, 100000);
+      const attachmentText = String(rawAttachment?.text || "").trim().slice(0, 90000);
       const attachment = attachmentText ? {
         name: String(rawAttachment?.name || "Uploaded document").trim().slice(0, 255),
         type: String(rawAttachment?.type || "application/octet-stream").trim().slice(0, 120),
@@ -356,13 +358,37 @@ Deno.serve(async (req: Request) => {
         // Preserve the complete conversation instead of sending only the latest
         // message. The client already sends the conversation transcript, and the
         // model system prompt explicitly relies on earlier turns for context.
-        const messages: ChatMessage[] = rawMessages
+        const MAX_DOCUMENT_CHARS = 90000;
+        const MAX_MESSAGE_CHARS = 20000;
+        const MAX_CONVERSATION_CHARS = 120000;
+        const trimForAi = (value: string, limit: number) => {
+          const text = String(value || "");
+          if (text.length <= limit) return text;
+          const head = Math.floor(limit * 0.72);
+          const tail = limit - head;
+          return text.slice(0, head) + "\n\n[Earlier content trimmed for reliability]\n\n" + text.slice(-tail);
+        };
+        const normalizedMessages: ChatMessage[] = rawMessages
           .filter((item: any) => item && (item.role === "user" || item.role === "assistant"))
           .map((item: any) => ({
             role: item.role,
-            content: String(item.content || "").trim().slice(0, 100000),
+            content: trimForAi(String(item.content || "").trim(), MAX_MESSAGE_CHARS),
           }))
           .filter((item: ChatMessage) => item.content);
+        const documentMessage = normalizedMessages.find((item) => /\[(?:Uploaded|Attached) document:/i.test(item.content));
+        const recentMessages: ChatMessage[] = [];
+        let recentChars = 0;
+        for (let index = normalizedMessages.length - 1; index >= 0; index--) {
+          const item = normalizedMessages[index];
+          if (item === documentMessage) continue;
+          if (recentChars + item.content.length > MAX_CONVERSATION_CHARS) break;
+          recentMessages.unshift(item);
+          recentChars += item.content.length;
+        }
+        const messages: ChatMessage[] = documentMessage
+          ? [ { role: "user", content: trimForAi(documentMessage.content, MAX_DOCUMENT_CHARS) }, ...recentMessages ]
+          : recentMessages;
+        if (messages.length > 12) messages.splice(0, messages.length - 12);
 
         if (attachment) {
           // The uploaded document belongs to the latest learner turn. Attach its
