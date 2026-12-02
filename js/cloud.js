@@ -235,7 +235,6 @@ RULES:
     html += '<div class="cloud-filter"><label for="cloudCourseFilter">Course</label><select id="cloudCourseFilter"><option value="all">All courses</option>' +
       courseNames.map((name) => '<option value="' + esc(name) + '" ' + (courseFilter === name ? "selected" : "") + '>' + esc(name) + '</option>').join("") +
       '</select></div></div>';
-    html += '<div class="cloud-summary" aria-label="Quiz summary"><div><strong>' + completedQuizzes.length + '</strong><span>Quizzes taken</span></div><div><strong>' + (averageScore === null ? "—" : averageScore + "%") + '</strong><span>Average score</span></div></div>';
     const visibleQuizzes = courseFilter === "all" ? quizzes : quizzes.filter((q) => (String(q.course || "General").trim() || "General") === courseFilter);
     if (!visibleQuizzes.length) {
       html += courseFilter === "all"
