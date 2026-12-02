@@ -384,6 +384,7 @@ RULES:
   let aiWidgetDuration = 30;
   let aiWidgetDurationChosen = false;
   let aiWidgetFaceState = "idle";
+  let aiWidgetUsage = null;
   let aiSessionUserId = (window.assessmentSessionGet ? window.assessmentSessionGet("as_user_id") : sessionStorage.getItem("as_user_id")) || "";
   let aiSessionStorageKey = "assessment-ai-session:" + (aiSessionUserId || "unknown");
   function refreshAiSessionStorageKey() {
@@ -434,7 +435,24 @@ RULES:
   }
   function aiWidgetStatusText() {
     if (aiWidgetBusy) {
-      return aiWidgetActivityText || (aiWidgetActivity === "creating" ? "Saving your quiz…" : aiWidgetActivity === "reading" ? "Reading your document…" : aiWidgetActivity === "processing" ? "Analysing your document…" : "Thinking…");
+      // Show a descriptive activity text if available, otherwise use default
+      if (aiWidgetActivityText) return aiWidgetActivityText;
+      switch (aiWidgetActivity) {
+        case "creating":
+          return "Generating your quiz questions…";
+        case "reading":
+          return "Reading your uploaded document…";
+        case "processing":
+          return "Processing your request…";
+        case "editing":
+          return "Saving your changes…";
+        case "uploading":
+          return "Uploading your document…";
+        case "approving":
+          return "Reviewing document approval…";
+        default:
+          return "Thinking…";
+      }
     }
     if (aiWidgetFaceState === "error") return "Something went wrong";
     if (aiWidgetFaceState === "needsInfo") return "Waiting for your reply";
@@ -477,7 +495,10 @@ RULES:
         const theoryCount = aiWidgetQuiz.questions.length - objectiveCount;
         html += '<section class="ai-widget-draft"><div class="ai-widget-draft-top"><span class="ai-widget-draft-icon">✓</span><div><b>Your quiz is ready</b><small>Review the details before adding it to your dashboard.</small></div></div><label for="aiWidgetTitle">Quiz title</label><input id="aiWidgetTitle" maxlength="140" value="' + esc(aiWidgetQuiz.title) + '" placeholder="Give your quiz a name"><div class="ai-widget-draft-stats"><span><b>' + aiWidgetQuiz.questions.length + '</b> questions</span><span><b>' + aiWidgetDuration + ' min</b> per section</span>' + (objectiveCount ? '<span>' + objectiveCount + ' objective</span>' : '') + (theoryCount ? '<span>' + theoryCount + ' theory</span>' : '') + '</div><button class="ai-widget-create" type="button" data-ai-widget="save" ' + (aiWidgetBusy ? "disabled" : "") + '>Create quiz <span>→</span></button><button class="ai-widget-edit" type="button" data-ai-widget="change-time">Change time limit</button></section>';
       }
-      html += '</div><form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><div class="ai-widget-compose-box"><textarea id="aiWidgetPrompt" rows="1" maxlength="6000" placeholder="Message your AI assistant…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><label class="ai-widget-upload" title="Attach question material"><span aria-hidden="true">＋</span><input id="aiWidgetFile" type="file" accept=".txt,.json,.csv,.md,.pdf,.docx,application/json,text/plain,text/csv,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" ' + (aiWidgetBusy ? "disabled" : "") + '></label><button class="ai-widget-send" type="submit" aria-label="Send message" ' + (aiWidgetBusy ? "disabled" : "") + '><span>↑</span></button></div><div class="ai-widget-compose-hint">Enter to send · Shift + Enter for a new line</div></form></section>';
+      const usageNote = aiWidgetUsage && Number.isFinite(Number(aiWidgetUsage.limit)) && Number(aiWidgetUsage.limit) > 0
+        ? '<div class="ai-widget-compose-hint">' + Math.max(0, Number(aiWidgetUsage.limit) - Number(aiWidgetUsage.used || 0)) + ' of ' + aiWidgetUsage.limit + ' AI messages left today</div>'
+        : '';
+      html += '</div><form id="aiWidgetForm" class="ai-widget-composer"><label class="sr-only" for="aiWidgetPrompt">Message the quiz assistant</label><div class="ai-widget-compose-box"><textarea id="aiWidgetPrompt" rows="1" maxlength="6000" placeholder="Message your AI assistant…" ' + (aiWidgetBusy ? "disabled" : "") + '></textarea><label class="ai-widget-upload" title="Attach question material"><span aria-hidden="true">＋</span><input id="aiWidgetFile" type="file" accept=".txt,.json,.csv,.md,.pdf,.docx,application/json,text/plain,text/csv,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" ' + (aiWidgetBusy ? "disabled" : "") + '></label><button class="ai-widget-send" type="submit" aria-label="Send message" ' + (aiWidgetBusy ? "disabled" : "") + '><span>↑</span></button></div>' + usageNote + '</form></section>';
     }
     root.innerHTML = html;
     // Bind directly to the newly rendered form so submission is always intercepted,
@@ -532,8 +553,8 @@ RULES:
     });
   }
 
-  const AI_DOCUMENT_MAX_CHARS = 90000;
-  const AI_CONVERSATION_MAX_CHARS = 120000;
+  const AI_DOCUMENT_MAX_CHARS = 200000;
+  const AI_CONVERSATION_MAX_CHARS = 250000;
   const AI_RECENT_MESSAGE_LIMIT = 12;
 
   function buildAiWidgetMessages() {
@@ -596,17 +617,22 @@ RULES:
         attachment: attachment ? { name: attachment.name, type: attachment.type, text: attachment.text } : undefined
       });
       if (result.needsInput) {
+        aiWidgetUsage = result.usage || null;
         aiWidgetFaceState = "needsInfo";
         aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message) || "Tell me a little more about what you need.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
       } else if (result.message && !result.quiz) {
+        aiWidgetUsage = result.usage || null;
         aiWidgetFaceState = "idle";
         aiWidgetMessages.push({ role: "assistant", content: safeAssistantMessage(result.message, message), sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
       } else {
+        aiWidgetUsage = result.usage || null;
         aiWidgetFaceState = "success";
         const normalized = normalizeQuiz(result.quiz);
         aiWidgetQuiz = { title: normalized.title || "Generated quiz", course: normalized.course, tags: normalized.tags, questions: normalized.questions };
         aiWidgetDurationChosen = false;
-        aiWidgetMessages.push({ role: "assistant", content: (result.searched ? "I researched the topic and prepared your quiz draft. Check the sources below. " : "") + "Choose a time limit below, then review the details before creating it.", sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
+        const skipped = Array.isArray(normalized.warnings) ? normalized.warnings : [];
+        const warningNote = skipped.length ? " I skipped " + skipped.length + " question" + (skipped.length === 1 ? "" : "s") + " that did not pass validation." : "";
+        aiWidgetMessages.push({ role: "assistant", content: (result.searched ? "I researched the topic and prepared your quiz draft. Check the sources below. " : "") + "Choose a time limit below, then review the details before creating it." + warningNote, sources: Array.isArray(result.sources) ? result.sources : [], searchSuggestionHtml: result.searchSuggestionHtml || "" });
       }
     } catch (error) {
       aiWidgetFaceState = "error";
@@ -657,10 +683,10 @@ RULES:
             const content = await page.getTextContent();
             const pageText = content.items.map((item) => item.str || "").join(" ");
             extractedChars += pageText.length;
-            if (extractedChars > AI_DOCUMENT_MAX_CHARS) {
-              throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
-            }
             pageTexts.push(pageText);
+            if (extractedChars > AI_DOCUMENT_MAX_CHARS) {
+              throw new Error("This document contains too much text to process reliably in one pass. Try splitting into smaller sections or paste key questions here.");
+            }
           } finally {
             page.cleanup?.();
           }
@@ -686,12 +712,13 @@ RULES:
 
     text = String(text || "").replace(/\u0000/g, "").trim();
     if (!text) {
-      throw new Error(isPdf
-        ? "I couldn’t find selectable text in that PDF. If it is a scanned document, upload a text-based PDF or paste the questions here."
-        : "That file appears to be empty.");
+      const pdfHint = isPdf
+        ? "That PDF appears to be image-based (scanned). Please upload a PDF with selectable/text-based content, or paste the questions here."
+        : "That file appears to contain no readable text. Please try a different file or paste the questions here.";
+      throw new Error(pdfHint);
     }
     if (text.length > AI_DOCUMENT_MAX_CHARS) {
-      throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
+      throw new Error("This document contains too much text to process reliably in one pass. Try splitting it into smaller sections, or paste the key questions here.");
     }
     return text;
   }
@@ -727,7 +754,12 @@ RULES:
     } catch (error) {
       attachment.status = "failed";
       aiWidgetFaceState = "error";
-      aiWidgetMessages.push({ role: "assistant", content: error.message || "I couldn’t read that document. Please try another file." });
+      const errorMsg = error.message || "I couldn't read that document. Please try another file.";
+      if (error.message && error.message.includes("too much text")) {
+        aiWidgetMessages.push({ role: "assistant", content: errorMsg + " Try splitting the document into smaller sections, or paste the key questions here." });
+      } else {
+        aiWidgetMessages.push({ role: "assistant", content: errorMsg });
+      }
       aiWidgetBusy = false;
       aiWidgetActivity = "idle";
       aiWidgetActivityText = "";
