@@ -302,10 +302,36 @@ function practiceExit() {
 /* ---------------- dashboard ---------------- */
 function dashboard() {
   const displayName = (window.assessmentSessionGet ? window.assessmentSessionGet("as_user") : sessionStorage.getItem("as_user")) || "Student";
-  const initial = esc((displayName.trim().charAt(0) || "S").toUpperCase());
-  return '<div class="dashboard-page"><div class="dashboard-identity"><div class="user-avatar" aria-hidden="true">' + initial + '</div>' +
-    header("Welcome, " + esc(displayName), "") +
-    '</div><div id="cloudQuizPanel"></div></div>';
+  const course = pack.course || DEFAULT_COURSE.course;
+  const courseName = esc(course.name || course.code || "Your course");
+  const courseCode = esc(course.code || "ASSESSMENT STUDIO");
+  const description = esc(course.description || "A focused space to practise, assess your understanding and review your learning.");
+  return '<div class="dashboard-page">' +
+    '<section class="dashboard-banner" aria-labelledby="dashboardWelcome">' +
+      '<div class="dashboard-banner-copy"><span class="dashboard-eyebrow">YOUR LEARNING SPACE</span>' +
+      '<p class="dashboard-greeting">Welcome back, ' + esc(displayName) + '</p>' +
+      '<h1 id="dashboardWelcome">' + courseName + '</h1>' +
+      '<p class="dashboard-banner-description">' + description + '</p>' +
+      '<div class="dashboard-banner-actions"><button class="dashboard-primary-action" type="button" data-cloud="add">Create an assessment <span aria-hidden="true">↗</span></button>' +
+      '<button class="dashboard-quiet-action" type="button" onclick="document.getElementById(\'cloudCode\')?.focus()">Join with a code</button></div></div>' +
+      '<div class="dashboard-banner-art" aria-hidden="true"><span>∑</span><i>π</i><b>√</b></div>' +
+      '<span class="dashboard-course-code">' + courseCode + '</span>' +
+    '</section>' +
+    '<section class="dashboard-overview" aria-labelledby="dashboardOverviewTitle">' +
+      '<div class="dashboard-section-heading"><div><span class="dashboard-eyebrow dashboard-eyebrow-light">OVERVIEW</span>' +
+      '<h2 id="dashboardOverviewTitle">Your assessments</h2><p>Pick up where you left off or explore your saved quizzes.</p></div></div>' +
+      '<div id="cloudQuizPanel" aria-live="polite"></div>' +
+    '</section>' +
+    '<section class="dashboard-quick-access" aria-labelledby="dashboardQuickTitle">' +
+      '<div class="dashboard-section-heading"><div><span class="dashboard-eyebrow dashboard-eyebrow-light">QUICK ACCESS</span>' +
+      '<h2 id="dashboardQuickTitle">What would you like to do?</h2><p>Useful actions, one click away.</p></div></div>' +
+      '<div class="dashboard-quick-grid">' +
+        '<article class="dashboard-quick-card"><span class="dashboard-quick-icon" aria-hidden="true">✦</span><div><h3>AI assessment assistant</h3><p>Build a quiz from a topic, course outline or study material.</p></div><button type="button" data-cloud="add">Open assistant <span aria-hidden="true">→</span></button></article>' +
+        '<article class="dashboard-quick-card"><span class="dashboard-quick-icon" aria-hidden="true">⌁</span><div><h3>Join a shared quiz</h3><p>Enter a classmate’s quiz code and add it to your study space.</p></div><button type="button" onclick="document.getElementById(\'cloudCode\')?.focus()">Enter quiz code <span aria-hidden="true">→</span></button></article>' +
+        '<article class="dashboard-quick-card"><span class="dashboard-quick-icon" aria-hidden="true">⚙</span><div><h3>Personalise your space</h3><p>Manage your account and learning preferences.</p></div><button type="button" onclick="go(\'settings\')">Open settings <span aria-hidden="true">→</span></button></article>' +
+      '</div>' +
+    '</section>' +
+  '</div>';
 }
 function assessmentsPage() {
   const hasObjective = bank.length > 0;
