@@ -532,6 +532,41 @@ RULES:
     });
   }
 
+  const AI_DOCUMENT_MAX_CHARS = 90000;
+  const AI_CONVERSATION_MAX_CHARS = 120000;
+  const AI_RECENT_MESSAGE_LIMIT = 12;
+
+  function buildAiWidgetMessages() {
+    const recent = aiWidgetMessages.slice(-AI_RECENT_MESSAGE_LIMIT);
+    const documentMessages = aiWidgetMessages.filter((item) => item && item.contextText);
+    const selected = [];
+    const seen = new Set();
+    for (const item of [...documentMessages, ...recent]) {
+      if (!item || seen.has(item)) continue;
+      seen.add(item);
+      selected.push(item);
+    }
+    const messages = selected.map(({ role, content, contextText }) => ({
+      role,
+      content: contextText ? String(content || "") + "\n\n" + String(contextText).slice(0, AI_DOCUMENT_MAX_CHARS) : String(content || "")
+    })).filter((item) => item.content.trim());
+
+    // Preserve the document and the latest learner request while trimming old
+    // conversational turns. This prevents every follow-up from growing without
+    // bound and keeps the model focused on the active task.
+    let total = messages.reduce((sum, item) => sum + item.content.length, 0);
+    if (total <= AI_CONVERSATION_MAX_CHARS) return messages;
+    const documentIndexes = new Set(messages.map((item, index) => /\[(?:Uploaded|Attached) document:/i.test(item.content) ? index : -1).filter((index) => index >= 0));
+    const latestUserIndex = [...messages].map((item) => item.role).lastIndexOf("user");
+    for (let index = 0; index < messages.length && total > AI_CONVERSATION_MAX_CHARS; index++) {
+      if (documentIndexes.has(index) || index === latestUserIndex) continue;
+      const removable = messages[index].content.length;
+      messages[index].content = "";
+      total -= removable;
+    }
+    return messages.filter((item) => item.content.trim());
+  }
+
   async function requestAiWidget(message, attachment = null, messageAlreadyAdded = false) {
     if ((!message && !attachment) || (aiWidgetBusy && !messageAlreadyAdded)) return;
     if (!messageAlreadyAdded) aiWidgetMessages.push({ role: "user", content: message || "Document uploaded", attachment: attachment ? { name: attachment.name, type: attachment.type, status: "attached" } : null });
@@ -543,10 +578,7 @@ RULES:
     }
     renderAiWidget();
     try {
-      const messages = aiWidgetMessages.map(({ role, content, contextText }) => ({
-        role,
-        content: contextText ? String(content || "") + "\n\n" + contextText : content
-      }));
+      const messages = buildAiWidgetMessages();
       // Make the approval turn unambiguous to the backend/model while keeping
       // the learner-facing chat message unchanged.
       const hasUploadedDocument = messages.some((item) => /\[(?:Uploaded|Attached) document:/i.test(String(item.content || "")));
@@ -605,7 +637,7 @@ RULES:
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
         pages.push(content.items.map((item) => item.str || "").join(" "));
-        if (pages.join("\n").length > 100000) throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
+        if (pages.join("\n").length > AI_DOCUMENT_MAX_CHARS) throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
       }
       text = pages.join("\n\n");
     } else if (isDocx) {
@@ -624,7 +656,7 @@ RULES:
     }
     text = String(text || "").replace(/\u0000/g, "").trim();
     if (!text) throw new Error(isPdf ? "I couldn’t find selectable text in that PDF. If it is a scanned document, upload a text-based PDF or paste the questions here." : "That file appears to be empty.");
-    if (text.length > 100000) throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
+    if (text.length > AI_DOCUMENT_MAX_CHARS) throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
     return text;
   }
 
@@ -650,7 +682,7 @@ RULES:
       const extractedText = await extractAiWidgetDocumentText(file);
       // Keep source text only in this open browser session for follow-up turns.
       // The renderer ignores contextText, so the full document never appears in chat.
-      const documentContext = "[Uploaded document: " + file.name + "]\n" + extractedText;
+      const documentContext = "[Uploaded document: " + file.name + "]\n" + extractedText.slice(0, AI_DOCUMENT_MAX_CHARS);
       documentMessage.contextText = documentContext;
       aiWidgetActivity = "processing";
       aiWidgetActivityText = "Preparing your response…";
