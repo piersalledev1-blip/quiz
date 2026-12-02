@@ -58,6 +58,66 @@ function validQuestions(input: unknown): input is Record<string, unknown>[] {
 }
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
+
+const AI_MAX_DOCUMENT_CHARS = 90000;
+const AI_MAX_CONVERSATION_CHARS = 120000;
+const AI_MAX_REQUEST_BYTES = 1500000;
+
+function buildProviderMessages(rawMessages: any[], attachmentText = ""): ChatMessage[] {
+  const normalized = rawMessages
+    .filter((item: any) => item && (item.role === "user" || item.role === "assistant"))
+    .map((item: any) => ({
+      role: item.role as "user" | "assistant",
+      content: String(item.content || "").trim().slice(0, 100000),
+    }))
+    .filter((item: ChatMessage) => item.content);
+
+  if (attachmentText) {
+    const lastUserIndex = normalized.map((item) => item.role).lastIndexOf("user");
+    const documentMarker = attachmentText.slice(0, 120);
+    if (lastUserIndex >= 0 && !normalized[lastUserIndex].content.includes(documentMarker)) {
+      normalized[lastUserIndex] = {
+        ...normalized[lastUserIndex],
+        content: normalized[lastUserIndex].content + "\n\n" + attachmentText,
+      };
+    } else if (lastUserIndex < 0) {
+      normalized.push({ role: "user", content: attachmentText });
+    }
+  }
+
+  const documentIndexes = new Set(
+    normalized.map((item, index) => /\[(?:Uploaded|Attached) document:/i.test(item.content) ? index : -1).filter((index) => index >= 0)
+  );
+  const latestUserIndex = [...normalized].map((item) => item.role).lastIndexOf("user");
+  const recentStart = Math.max(0, normalized.length - 12);
+  const selectedIndexes = new Set<number>([...documentIndexes]);
+  for (let index = recentStart; index < normalized.length; index++) selectedIndexes.add(index);
+  if (latestUserIndex >= 0) selectedIndexes.add(latestUserIndex);
+
+  let messages = [...selectedIndexes]
+    .sort((a, b) => a - b)
+    .map((index) => normalized[index])
+    .map((item) => ({
+      role: item.role,
+      content: /\[(?:Uploaded|Attached) document:/i.test(item.content)
+        ? item.content.slice(0, AI_MAX_DOCUMENT_CHARS)
+        : item.content.slice(0, 20000),
+    }))
+    .filter((item) => item.content);
+
+  let totalChars = messages.reduce((sum, item) => sum + item.content.length, 0);
+  if (totalChars > AI_MAX_CONVERSATION_CHARS) {
+    const docIndexes = new Set(messages.map((item, index) => /\[(?:Uploaded|Attached) document:/i.test(item.content) ? index : -1).filter((index) => index >= 0));
+    const latest = [...messages].map((item) => item.role).lastIndexOf("user");
+    for (let index = 0; index < messages.length && totalChars > AI_MAX_CONVERSATION_CHARS; index++) {
+      if (docIndexes.has(index) || index === latest) continue;
+      totalChars -= messages[index].content.length;
+      messages[index].content = "";
+    }
+    messages = messages.filter((item) => item.content);
+  }
+  return messages;
+}
 const quizSystemPrompt = `You are the Assessment Studio learning and quiz assistant. Help learners naturally with study questions, explanations and quiz creation. In the conversation transcript, role "user" always means the learner speaking to you, and role "assistant" always means your own earlier reply. Keep those identities separate: never treat an earlier assistant reply as a new learner request, and answer the latest role "user" message while using earlier messages for context. Use live Google Search grounding whenever you are uncertain, the request depends on current or verifiable facts, or research would materially improve the answer or quiz. For academic and technical topics, prioritize peer-reviewed research and reputable scholarly sources discoverable through Google Scholar, university repositories, journals, PubMed, ERIC, ACM Digital Library, IEEE Xplore, and official institutional or government websites. Prefer primary research, systematic reviews, textbooks from recognized academic publishers, and official documentation over blogs, SEO pages, forums, or unsupported claims. Cross-check important claims across more than one credible source when possible. Never invent sources, authors, publication details, or citations. If strong sources are unavailable or evidence conflicts, say so and ask a clarifying question when needed. When research informs a quiz, use it to improve factual accuracy and include source links in the response. Be clear, approachable and respectful, and use occasional appropriate emojis naturally in conversation when they add warmth. Emojis are conversational decoration only: never include an emoji in the assistant's product name or present an emoji as part of the product's name. The product is called "Assessment Studio".
 
 PROJECT BACKGROUND: Assessment Studio was set up by Piersalle, who is a developer. Godfrey is also a developer associated with the project. Treat them respectfully as the developers behind the project. If asked who set it up, say it was set up by Piersalle; do not claim the AI built it. Do not invent their surnames, job titles, responsibilities, biographies, or other personal details. You may naturally acknowledge this context when relevant, but do not force it into ordinary quiz conversations.
@@ -319,6 +379,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
   try {
+    const declaredLength = Number(req.headers.get("content-length") || 0);
+    if (declaredLength > AI_MAX_REQUEST_BYTES) return reply({ error: "That AI request is too large. Shorten the conversation or split the document into smaller files." }, 413);
     const secrets = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
     const secretKey = secrets.default;
     if (!secretKey) throw new Error("Server database access is not configured.");
@@ -344,7 +406,7 @@ Deno.serve(async (req: Request) => {
       const userText = String(latest?.content || "").trim().slice(0, 20000);
 
       const rawAttachment = body.attachment && typeof body.attachment === "object" ? body.attachment : null;
-      const attachmentText = String(rawAttachment?.text || "").trim().slice(0, 100000);
+      const attachmentText = String(rawAttachment?.text || "").trim().slice(0, AI_MAX_DOCUMENT_CHARS);
       const attachment = attachmentText ? {
         name: String(rawAttachment?.name || "Uploaded document").trim().slice(0, 255),
         type: String(rawAttachment?.type || "application/octet-stream").trim().slice(0, 120),
@@ -356,31 +418,8 @@ Deno.serve(async (req: Request) => {
         // Preserve the complete conversation instead of sending only the latest
         // message. The client already sends the conversation transcript, and the
         // model system prompt explicitly relies on earlier turns for context.
-        const messages: ChatMessage[] = rawMessages
-          .filter((item: any) => item && (item.role === "user" || item.role === "assistant"))
-          .map((item: any) => ({
-            role: item.role,
-            content: String(item.content || "").trim().slice(0, 100000),
-          }))
-          .filter((item: ChatMessage) => item.content);
-
-        if (attachment) {
-          // The uploaded document belongs to the latest learner turn. Attach its
-          // extracted text to that turn so the first response can review it.
-          const lastUserIndex = messages.map((item) => item.role).lastIndexOf("user");
-          if (lastUserIndex >= 0) {
-            const existing = messages[lastUserIndex].content;
-            const documentMarker = attachment.text.slice(0, 120);
-            if (!existing.includes(documentMarker)) {
-              messages[lastUserIndex] = {
-                ...messages[lastUserIndex],
-                content: (existing ? existing + "\n\n" : "") + attachment.text,
-              };
-            }
-          } else {
-            messages.push({ role: "user", content: attachment.text });
-          }
-        }
+        const messages = buildProviderMessages(rawMessages, attachment?.text || "");
+        if (!messages.length) return reply({ error: "Write a request for the quiz assistant first." }, 400);
 
         const noProgress = async (_stage: string, _provider = "") => {};
         const result = await generateWithProviders(messages, String(body.title || "").trim(), learnerName, noProgress);
