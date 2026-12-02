@@ -381,11 +381,18 @@ Deno.serve(async (req: Request) => {
   try {
     const declaredLength = Number(req.headers.get("content-length") || 0);
     if (declaredLength > AI_MAX_REQUEST_BYTES) return reply({ error: "That AI request is too large. Shorten the conversation or split the document into smaller files." }, 413);
+    const rawBody = await req.arrayBuffer();
+    if (rawBody.byteLength > AI_MAX_REQUEST_BYTES) return reply({ error: "That AI request is too large. Shorten the conversation or split the document into smaller files." }, 413);
+    let body: any;
+    try {
+      body = JSON.parse(new TextDecoder().decode(rawBody));
+    } catch (_error) {
+      return reply({ error: "The AI request was not valid JSON." }, 400);
+    }
     const secrets = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
     const secretKey = secrets.default;
     if (!secretKey) throw new Error("Server database access is not configured.");
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
-    const body = await req.json();
     const action = String(body.action || "");
     if (action === "health_ping") {
       const { error } = await admin.from("profiles").select("id").limit(1);
