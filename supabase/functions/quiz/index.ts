@@ -85,9 +85,11 @@ function buildProviderMessages(rawMessages: any[], attachmentText = ""): ChatMes
     }
   }
 
-  const documentIndexes = new Set(
-    normalized.map((item, index) => /\[(?:Uploaded|Attached) document:/i.test(item.content) ? index : -1).filter((index) => index >= 0)
-  );
+  // Preserve only the newest uploaded document. Older documents are stale
+  // context and can crowd out the current request or exceed the AI budget.
+  const latestDocumentIndex = [...normalized].map((item) => /\[(?:Uploaded|Attached) document:/i.test(item.content)).lastIndexOf(true);
+  const documentIndexes = new Set<number>();
+  if (latestDocumentIndex >= 0) documentIndexes.add(latestDocumentIndex);
   const latestUserIndex = [...normalized].map((item) => item.role).lastIndexOf("user");
   const recentStart = Math.max(0, normalized.length - 12);
   const selectedIndexes = new Set<number>([...documentIndexes]);
