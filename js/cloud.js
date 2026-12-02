@@ -543,10 +543,39 @@ RULES:
     }
     renderAiWidget();
     try {
-      const messages = aiWidgetMessages.map(({ role, content, contextText }) => ({
-        role,
-        content: contextText ? String(content || "") + "\n\n" + contextText : content
-      }));
+      const MAX_DOCUMENT_CONTEXT_CHARS = 90000;
+      const MAX_CONVERSATION_CHARS = 120000;
+      const MAX_MESSAGE_CHARS = 20000;
+      const trimForAi = (value, limit) => {
+        const text = String(value || "");
+        if (text.length <= limit) return text;
+        const head = Math.floor(limit * 0.72);
+        const tail = limit - head;
+        return text.slice(0, head) + "\n\n[Earlier content trimmed for reliability]\n\n" + text.slice(-tail);
+      };
+      // Keep the uploaded document plus the latest conversation turns, rather
+      // than retransmitting an unbounded chat transcript on every request.
+      const documentMessages = aiWidgetMessages
+        .filter((item) => item.contextText)
+        .slice(-1)
+        .map(({ role, content, contextText }) => ({
+          role,
+          content: trimForAi(String(content || "") + "\n\n" + String(contextText || ""), MAX_DOCUMENT_CONTEXT_CHARS)
+        }));
+      const withoutDocument = aiWidgetMessages.filter((item) => !item.contextText);
+      const recentMessages = [];
+      let recentChars = 0;
+      for (let i = withoutDocument.length - 1; i >= 0; i--) {
+        const item = withoutDocument[i];
+        const content = trimForAi(item.content, MAX_MESSAGE_CHARS);
+        if (!content) continue;
+        if (recentChars + content.length > MAX_CONVERSATION_CHARS) break;
+        recentMessages.unshift({ role: item.role, content });
+        recentChars += content.length;
+      }
+      const messages = [...documentMessages, ...recentMessages].slice(-12);
+      const latestUser = [...messages].reverse().find((item) => item.role === "user");
+      if (!latestUser) throw new Error("Your request could not be prepared. Please try again.");
       // Make the approval turn unambiguous to the backend/model while keeping
       // the learner-facing chat message unchanged.
       const hasUploadedDocument = messages.some((item) => /\[(?:Uploaded|Attached) document:/i.test(String(item.content || "")));
@@ -585,7 +614,9 @@ RULES:
   }
 
   async function extractAiWidgetDocumentText(file) {
-    if (file.size > 10 * 1024 * 1024) throw new Error("That file is too large. Please upload a document under 10 MB.");
+    const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+    const MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024;
+    if (file.size > MAX_UPLOAD_BYTES) throw new Error("That file is too large. Please upload a document under 10 MB.");
     const name = String(file.name || "document");
     const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(name);
     const isDocx = /\.docx$/i.test(name) || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -599,13 +630,20 @@ RULES:
       const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
       if (pdf.numPages > 100) throw new Error("This PDF has more than 100 pages. Please split it into smaller documents.");
       const pages = [];
+      let extractedChars = 0;
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
         aiWidgetActivityText = "Reading page " + pageNumber + " of " + pdf.numPages + "…";
         renderAiWidget();
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
-        pages.push(content.items.map((item) => item.str || "").join(" "));
-        if (pages.join("\n").length > 100000) throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
+        const pageText = content.items.map((item) => item.str || "").join(" ");
+        if (extractedChars + pageText.length > 90000) {
+          const remaining = Math.max(0, 90000 - extractedChars);
+          if (remaining > 0) pages.push(pageText.slice(0, remaining));
+          throw new Error("This document contains more than 90,000 characters of text. Please split it into smaller files.");
+        }
+        pages.push(pageText);
+        extractedChars += pageText.length;
       }
       text = pages.join("\n\n");
     } else if (isDocx) {
@@ -616,7 +654,9 @@ RULES:
       const mammoth = mammothModule.default || mammothModule;
       const extracted = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
       text = extracted.value || "";
+      if (text.length > 90000) throw new Error("This document contains more than 90,000 characters of text. Please split it into smaller files.");
     } else {
+      if (file.size > MAX_TEXT_FILE_BYTES) throw new Error("That text-based file is too large to process safely in the browser. Please split it into smaller files (2 MB or less).");
       aiWidgetActivity = "reading";
       aiWidgetActivityText = "Reading " + name + "…";
       renderAiWidget();
@@ -624,7 +664,7 @@ RULES:
     }
     text = String(text || "").replace(/\u0000/g, "").trim();
     if (!text) throw new Error(isPdf ? "I couldn’t find selectable text in that PDF. If it is a scanned document, upload a text-based PDF or paste the questions here." : "That file appears to be empty.");
-    if (text.length > 100000) throw new Error("This document contains too much text to process reliably in one pass. Please split it into smaller files.");
+    if (text.length > 90000) throw new Error("This document contains more than 90,000 characters of text. Please split it into smaller files.");
     return text;
   }
 
