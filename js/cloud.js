@@ -547,15 +547,6 @@ RULES:
         role,
         content: contextText ? String(content || "") + "\n\n" + contextText : content
       }));
-      // For a later approval or follow-up, repeat the document in the current
-      // in-memory turn so the model has it without server-side history.
-      if (!attachment) {
-        const documentContext = [...aiWidgetMessages].reverse().find((item) => item.contextText)?.contextText;
-        const latestUser = [...messages].reverse().find((item) => item.role === "user");
-        if (documentContext && latestUser && !String(latestUser.content || "").includes(documentContext)) {
-          latestUser.content = String(latestUser.content || "") + "\n\n" + documentContext;
-        }
-      }
       const result = await api("ai_generate", {
         title: $("aiWidgetTitle")?.value?.trim() || "",
         messages,
@@ -651,12 +642,13 @@ RULES:
       const extractedText = await extractAiWidgetDocumentText(file);
       // Keep source text only in this open browser session for follow-up turns.
       // The renderer ignores contextText, so the full document never appears in chat.
-      documentMessage.contextText = extractedText;
+      const documentContext = "[Uploaded document: " + file.name + "]\n" + extractedText;
+      documentMessage.contextText = documentContext;
       aiWidgetActivity = "processing";
       aiWidgetActivityText = "Preparing your response…";
       attachment.status = "attached";
       renderAiWidget();
-      await requestAiWidget(message, { name: file.name, type: file.type || "text/plain", text: extractedText }, true);
+      await requestAiWidget(message, { name: file.name, type: file.type || "text/plain", text: documentContext }, true);
     } catch (error) {
       attachment.status = "failed";
       aiWidgetFaceState = "error";

@@ -180,7 +180,7 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
     // stable models used by the production fallback chain.
     const geminiModels = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
     const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
-    const hasDocumentContext = messages.some((message) => message.content.includes("[Uploaded document:") || message.content.includes("[Attached document:"));
+    const hasDocumentContext = messages.some((message) => /\[(?:Uploaded|Attached) document:/i.test(message.content));
     for (let index = 0; index < geminiModels.length; index++) {
       const model = geminiModels[index];
       const timeoutMs = Math.min(40000, remainingProviderBudget());
