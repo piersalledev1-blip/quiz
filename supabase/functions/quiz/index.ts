@@ -169,9 +169,15 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
   // Keep the complete provider chain below the Edge Function execution limit.
   const providerBudgetEndsAt = Date.now() + 125000;
   const remainingProviderBudget = () => Math.max(0, providerBudgetEndsAt - Date.now());
-  const personalizedSystemPrompt = learnerName
+  const hasDocumentContext = messages.some((message) => /\[(?:Uploaded|Attached) document:/i.test(message.content));
+  const latestUserMessage = ([...messages].reverse().find((message) => message.role === "user")?.content || "").replace(/^\[DOCUMENT_APPROVAL_CONFIRMED\]\s*/i, "").trim();
+  const documentApprovalConfirmed = hasDocumentContext && /^(?:yes|yeah|yep|sure|okay|ok|proceed|go ahead|do it|make it|create it|create a quiz|generate it|please do|continue)(?:[.!\s].*)?$/i.test(latestUserMessage);
+  const documentApprovalInstruction = documentApprovalConfirmed
+    ? "\n\nDOCUMENT WORKFLOW OVERRIDE: The learner has explicitly approved creating a quiz from the uploaded document in the latest message. Do not ask for approval again and do not return a review message. Generate the complete quiz JSON now, using the uploaded document context from the earlier conversation."
+    : "";
+  const personalizedSystemPrompt = (learnerName
     ? quizSystemPrompt + "\n\nLEARNER CONTEXT: The learner's preferred display name is \"" + learnerName.replace(/[\\\\"]/g, "") + "\". Address them naturally by this name when greeting them or when it feels conversational. Do not use their internal account ID or generated sign-in username. Do not repeat their name in every message."
-    : quizSystemPrompt;
+    : quizSystemPrompt) + documentApprovalInstruction;
   const nimKey = Deno.env.get("NVIDIA_NIM_API_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
@@ -180,7 +186,6 @@ async function generateWithProviders(messages: ChatMessage[], requestedTitle: st
     // stable models used by the production fallback chain.
     const geminiModels = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
     const contents = messages.map((message) => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] }));
-    const hasDocumentContext = messages.some((message) => /\[(?:Uploaded|Attached) document:/i.test(message.content));
     for (let index = 0; index < geminiModels.length; index++) {
       const model = geminiModels[index];
       const timeoutMs = Math.min(40000, remainingProviderBudget());

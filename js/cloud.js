@@ -547,6 +547,14 @@ RULES:
         role,
         content: contextText ? String(content || "") + "\n\n" + contextText : content
       }));
+      // Make the approval turn unambiguous to the backend/model while keeping
+      // the learner-facing chat message unchanged.
+      const hasUploadedDocument = messages.some((item) => /\[(?:Uploaded|Attached) document:/i.test(String(item.content || "")));
+      const isDocumentApproval = hasUploadedDocument && /^(?:yes|yeah|yep|sure|okay|ok|proceed|go ahead|do it|make it|create it|create a quiz|generate it|please do|continue)(?:[.!\s].*)?$/i.test(String(message || "").trim());
+      if (isDocumentApproval) {
+        const lastUserMessage = [...messages].reverse().find((item) => item.role === "user");
+        if (lastUserMessage) lastUserMessage.content = "[DOCUMENT_APPROVAL_CONFIRMED]\n" + lastUserMessage.content;
+      }
       const result = await api("ai_generate", {
         title: $("aiWidgetTitle")?.value?.trim() || "",
         messages,
