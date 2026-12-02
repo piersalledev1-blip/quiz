@@ -538,7 +538,10 @@ RULES:
 
   function buildAiWidgetMessages() {
     const recent = aiWidgetMessages.slice(-AI_RECENT_MESSAGE_LIMIT);
-    const documentMessages = aiWidgetMessages.filter((item) => item && item.contextText);
+    // Keep only the newest uploaded document. Retaining every historical
+    // document can silently exceed the conversation budget after multiple uploads.
+    const latestDocument = [...aiWidgetMessages].reverse().find((item) => item && item.contextText);
+    const documentMessages = latestDocument ? [latestDocument] : [];
     const selected = [];
     const seen = new Set();
     for (const item of [...documentMessages, ...recent]) {
